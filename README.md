@@ -1,36 +1,138 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# เว็บไซต์สั่งจองเสื้อโปโล สำนักวิชาวิศวกรรมศาสตร์ มทส.
 
-## Getting Started
+เว็บไซต์สำหรับให้นักศึกษาสำนักวิชาวิศวกรรมศาสตร์ มหาวิทยาลัยเทคโนโลยีสุรนารี (มทส.) สั่งจองเสื้อโปโลของสำนักวิชาฯ ล่วงหน้าแบบออนไลน์ ตั้งแต่เลือกไซซ์ ชำระเงินผ่าน QR พร้อมเพย์ อัปโหลดสลิป ไปจนถึงติดตามสถานะการรับเสื้อ
 
-First, run the development server:
+> **สถานะโปรเจกต์:** อยู่ระหว่างออกแบบหน้าจอ (UI Design) ใน Figma และวางแผนการพัฒนา
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## ฟีเจอร์หลัก
+
+### สำหรับนักศึกษา
+- **สมัครสมาชิก / เข้าสู่ระบบ** ด้วยรหัสนักศึกษาหรืออีเมล
+- **เมนูสั่งจอง** แสดงรูปเสื้อ รายละเอียด และตารางไซซ์
+- **เลือกไซซ์และจำนวน** พร้อมสรุปยอดที่ต้องชำระ
+- **ชำระเงินผ่าน QR พร้อมเพย์** ตามยอดของแต่ละคำสั่งซื้อ
+- **อัปโหลดสลิป** พร้อมกรอกวันที่ เวลา และยอดที่โอน
+- **ประวัติคำสั่งซื้อ** ติดตามสถานะได้ตลอด
+- **รองรับ 2 ภาษา** สลับไทย / อังกฤษได้ (TH / EN)
+- **รองรับทั้งคอมพิวเตอร์และมือถือ**
+
+### สำหรับเจ้าหน้าที่ (Admin)
+- ดูภาพรวมจำนวนคำสั่งซื้อ ยอดชำระ และรายได้รวม
+- ตรวจสลิป เทียบยอดเงิน แล้ว **อนุมัติ** หรือ **ปฏิเสธ**
+- ดูยอดสั่งแยกตามไซซ์ เพื่อใช้สั่งผลิตกับโรงงาน
+- ค้นหาคำสั่งซื้อด้วยเลขคำสั่งซื้อหรือรหัสนักศึกษา
+- ส่งออกข้อมูลเป็นไฟล์ Excel
+
+---
+
+## ขั้นตอนการสั่งจอง
+
+```
+สมัครสมาชิก / เข้าสู่ระบบ
+        ↓
+เลือกเสื้อ → เลือกไซซ์และจำนวน
+        ↓
+สแกน QR พร้อมเพย์เพื่อชำระเงิน
+        ↓
+อัปโหลดสลิปการโอนเงิน
+        ↓
+เจ้าหน้าที่ตรวจสอบสลิป
+        ↓
+รับเสื้อเมื่อสถานะเป็น "พร้อมรับเสื้อ"
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### สถานะคำสั่งซื้อ
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| สถานะ | ความหมาย |
+|---|---|
+| 🟡 รอตรวจสอบสลิป | อัปโหลดสลิปแล้ว รอเจ้าหน้าที่ตรวจสอบ |
+| 🔵 ชำระเงินแล้ว | เจ้าหน้าที่ยืนยันการชำระเงินเรียบร้อย |
+| 🔴 สลิปไม่ถูกต้อง | สลิปมีปัญหา เช่น ยอดเงินไม่ตรง ต้องอัปโหลดสลิปใหม่ |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## การออกแบบ (Design)
 
-To learn more about Next.js, take a look at the following resources:
+ไฟล์ออกแบบหน้าจอทั้งหมดอยู่ใน Figma: [ดูไฟล์ออกแบบ](https://www.figma.com/design/XAJLRjaXN7nmz2Do3u4kUY/Untitled)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**หน้าจอที่ออกแบบแล้ว (Desktop)**
+1. เข้าสู่ระบบ
+2. สมัครสมาชิก
+3. หน้าแรก / สั่งจอง (ขั้นตอนการสั่งจอง ตารางไซซ์ และคำถามที่พบบ่อย)
+4. เลือกไซซ์
+5. ชำระเงินด้วย QR
+6. อัปโหลดสลิป
+7. คำสั่งซื้อของฉัน
+8. หน้าจัดการสำหรับเจ้าหน้าที่ (Admin)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**กำลังดำเนินการ:** หน้าจอสำหรับมือถือ และหน้าภาษาอังกฤษ
 
-## Deploy on Vercel
+### โทนสีของสำนักวิชาฯ
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| สี | รหัสสี | การใช้งาน |
+|---|---|---|
+| เลือดหมู (Burgundy) | `#800020` | สีหลัก ปุ่ม หัวข้อ |
+| ส้ม (Orange) | `#F26522` | สีเน้น ป้ายแจ้งเตือน |
+| ทอง (Gold) | `#A67436` | สีรอง |
+| เทา (Gray) | `#6D6E70` | ข้อความรอง |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**ฟอนต์:** Kanit (หัวข้อ) และ IBM Plex Sans Thai (เนื้อหา)
+
+---
+
+## เทคโนโลยีที่วางแผนใช้ (Tech Stack)
+
+| ส่วน | เทคโนโลยี | หน้าที่ |
+|---|---|---|
+| Frontend + Backend | [Next.js](https://nextjs.org/) (React) | หน้าเว็บและการทำงานฝั่งเซิร์ฟเวอร์ |
+| ฐานข้อมูล / ล็อกอิน / เก็บไฟล์ | [Supabase](https://supabase.com/) | เก็บข้อมูลผู้ใช้ คำสั่งซื้อ และไฟล์สลิป |
+| โฮสติ้ง | [Vercel](https://vercel.com/) | นำเว็บไซต์ขึ้นออนไลน์ |
+| ตกแต่งหน้าเว็บ | [Tailwind CSS](https://tailwindcss.com/) | จัดสไตล์ตามดีไซน์ใน Figma |
+| ระบบ 2 ภาษา | [next-intl](https://next-intl.dev/) | สลับภาษาไทย / อังกฤษ |
+| QR พร้อมเพย์ | `promptpay-qr` + `qrcode` | สร้าง QR ตามยอดของแต่ละคำสั่งซื้อ |
+
+---
+
+## การติดตั้งสำหรับนักพัฒนา (เมื่อเริ่มพัฒนา)
+
+> ส่วนนี้จะอัปเดตเมื่อเริ่มเขียนโค้ด
+
+```bash
+# 1. ดาวน์โหลดโปรเจกต์
+git clone <ลิงก์ repository>
+cd <ชื่อโฟลเดอร์โปรเจกต์>
+
+# 2. ติดตั้งแพ็กเกจ
+npm install
+
+# 3. ตั้งค่าตัวแปรสภาพแวดล้อม
+cp .env.example .env.local
+
+# 4. รันเว็บไซต์บนเครื่อง
+npm run dev
+```
+
+ตัวแปรที่ต้องตั้งค่าใน `.env.local`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=        # URL ของโปรเจกต์ Supabase
+NEXT_PUBLIC_SUPABASE_ANON_KEY=   # Public key ของ Supabase
+SUPABASE_SERVICE_ROLE_KEY=       # Key ฝั่งเซิร์ฟเวอร์ (ห้ามเปิดเผย)
+PROMPTPAY_ID=                    # หมายเลขพร้อมเพย์ของสำนักวิชาฯ
+```
+
+---
+
+## ความปลอดภัยและข้อมูลส่วนบุคคล (PDPA)
+
+เว็บไซต์นี้เก็บข้อมูลส่วนบุคคล เช่น ชื่อ รหัสนักศึกษา เบอร์โทรศัพท์ และสลิปการโอนเงิน จึงมีแนวทางดังนี้
+- ใช้ข้อมูลเพื่อการสั่งจองและติดต่อเรื่องการรับเสื้อเท่านั้น
+- นักศึกษาเห็นได้เฉพาะคำสั่งซื้อของตนเอง
+- เฉพาะเจ้าหน้าที่เท่านั้นที่ดูสลิปได้
+- ลบข้อมูลเมื่อสิ้นสุดรอบการจำหน่าย
+
+---
+
+© 2569 Institute of Engineering, Suranaree University of Technology
