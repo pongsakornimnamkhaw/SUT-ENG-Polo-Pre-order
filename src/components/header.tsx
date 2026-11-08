@@ -67,8 +67,8 @@ const DEFAULT_LANGUAGES: LanguageOption[] = [
 ];
 
 const DEFAULT_USER: UserProfile = {
-  name: "สมชาย ใจดี",
-  avatarText: "ส",
+  name: "ทดสอบ UI",
+  avatarText: "U",
 };
 
 export default function Header({
@@ -83,8 +83,7 @@ export default function Header({
   user = DEFAULT_USER,
   onUserClick,
   customChevronIcon,
-  className = "",
-}: HeaderProps) {
+  className = "", }: HeaderProps) {
   return (
     <header
       className={`w-full h-[80px] bg-white border-b border-[#E6DDDA] flex items-center justify-between px-[120px] ${className}`}

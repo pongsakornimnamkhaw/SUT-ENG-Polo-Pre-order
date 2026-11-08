@@ -1,4 +1,17 @@
-// หน้าแรก / สั่งจอง
+// หน้าแรก / Home
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+
 export default function HomePage() {
-  return <main>หน้าแรก / สั่งจอง</main>;
+  return ( 
+    <div className="flex min-h-screen flex-col bg-page">
+      <Header />
+      <main className="flex-1 px-4 py-8 max-w-7xl mx-auto w-full">
+        <h1 className="font-heading text-2xl font-semibold text-black">
+          หน้าแรก / สั่งจอง
+        </h1>
+      </main>
+      <Footer />
+    </div>
+  );
 }
