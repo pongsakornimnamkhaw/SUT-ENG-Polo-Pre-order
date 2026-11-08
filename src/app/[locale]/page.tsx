@@ -3,6 +3,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
 import Button from "@/components/Button";
+import StepCard from "@/components/StepCard";
+
 import Link from "next/link";
 
 export default function HomePage() {
@@ -66,7 +68,160 @@ export default function HomePage() {
         </section>
 
         {/* Section 2 */}
+        <section className="w-full bg-white flex justify-center">
+          <div className="w-full max-w-[1440px] px-6 sm:px-10 lg:px-[120px] py-12 lg:py-[72px]">
+            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-bold text-muted leading-tight flex flex-col gap-1">
+              <span>ขั้นตอนการสั่งจอง</span>
+            </h1>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 pt-6 lg:pt-12">
+              <StepCard
+                stepNumber={1}
+                title="เลือกไซซ์"
+                description="เลือกขนาดและจำนวนเสื้อที่ต้องการ"
+              />
+              <StepCard
+                stepNumber={2}
+                icon={
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="w-[34px] h-[34px] text-[#800020]"
+                    aria-hidden="true"
+                  >
+                    <path d="M13,21V19h2v2H13Zm-2-2V14h2v5H11Zm8-3V12h2v4H19Zm-2-4V10h2v2H17ZM5,14V12H7v2H5ZM3,12V10H5v2H3Zm9-7V3h2V5H12ZM4.5,7.5h3v-3h-3v3ZM3,9V3H9V9H3ZM4.5,19.5h3v-3h-3v3ZM3,21V15H9v6H3ZM16.5,7.5h3v-3h-3v3ZM15,9V3h6V9H15Zm2,12V18H15V16h4v3h2v2H17Zm-4-7V12h4v2H13ZM9,14V12H7V10h6v2H11v2H9Zm1-5V5h2V7h2V9H10ZM5.25,6.75V5.25h1.5v1.5H5.25Zm0,12v-1.5h1.5v1.5H5.25Zm12-12V5.25h1.5v1.5h-1.5Z" />
+                  </svg>
+                }
+                title="สแกนจ่าย"
+                description="สแกน QR Code พร้อมเพย์ตามยอดที่แสดง"
+              />
+              <StepCard
+                stepNumber={3}
+                icon={
+                  <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    viewBox="0 0 24 24" height="24px" width="24px" 
+                    fill="currentColor" 
+                    className="w-[34px] h-[34px] text-[#800020]">
+                    <path d="M11,16V7.85l-2.6,2.6L7,9l5-5l5,5l-1.4,1.45L13,7.85V16H11ZM6,20q-0.82,0-1.41-0.59T4,18V15H6v3H18V15h2v3q0,0.82-0.59,1.41T18,20H6Z"/>
+                  </svg>
+                }
+                title="อัปโหลดสลิป"
+                description="แนปหลักฐานการโอนเงินเพื่อยืนยันการสั่งจอง"
+              />
+              <StepCard
+                stepNumber={4}
+                icon={
+                  <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    viewBox="0 0 24 24" 
+                    height="24px" width="24px" 
+                    fill="currentColor" 
+                    className="w-[34px] h-[34px] text-[#800020]">
+                    <path d="M11,19.43V12.58L5,9.1v6.85l6,3.48Zm2,0l6-3.48V9.1l-6,3.47v6.85Zm-2,2.3L4,17.7q-0.47-0.27-0.74-0.72Q3,16.52 3,15.98V8.02q0-0.55 0.26-1T4,6.3l7-4.03Q11.48,2 12,2q0.53,0 1,0.27L20,6.3q0.48,0.27 0.74,0.72t0.26,1v7.95q0,0.55-0.26,1T20,17.7l-7,4.03Q12.53,22 12,22t-1-0.27Zm5-13.2l1.93-1.1L12,4L10.05,5.13L16,8.52Zm-4,2.33l1.95-1.13L8.03,6.3L6.08,7.43L12,10.85Z"/>
+                  </svg>
+                }
+                title="รับเสื้อ"
+                description="ตรวจสอบสถานะและรอรับเสื้อตามวันนัดหมาย"
+              />
+            </div>
+          </div>
+        </section>
 
+        {/* Section 3: เสื้อที่เปิดให้สั่งจอง */}
+        <section className="w-full bg-white flex justify-center border-t border-[#E6DDDA]/60">
+          <div className="w-full max-w-[1440px] px-6 sm:px-10 lg:px-[120px] py-12 lg:py-[72px]">
+            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-bold text-muted leading-tight flex flex-col gap-1">
+              <span>เสื้อที่เปิดให้สั่งจอง</span>
+            </h1>
+            {/* Horizontal Product Showcase Card (1200x404px) */}
+            <div className="box-border w-full max-w-[1200px] min-h-[404px] bg-white border border-[#E6DDDA] rounded-[16px] p-6 lg:p-[24px_40px_24px_24px] flex flex-col md:flex-row items-center gap-6 lg:gap-[40px] mt-8 lg:mt-12">
+              {/* Left: Shirt Photo (280x354px) */}
+              <div className="relative w-[280px] h-[354px] bg-[#F7E9EC] rounded-[16px] overflow-hidden flex items-center justify-center shrink-0">
+                <div className="flex flex-col items-center justify-center gap-2 text-center text-[#800020] p-4">
+                  <svg
+                    width="48"
+                    height="48"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-[#800020]"
+                    aria-hidden="true"
+                  >
+                    <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+                    <path d="M12 2v8" />
+                    <path d="M9 10h6" />
+                  </svg>
+                  <span className="font-sans font-medium text-[15px] leading-[25px]">
+                    รูปภาพเสื้อโปโล
+                    <br />
+                    (280 × 354)
+                  </span>
+                </div>
+              </div>
+
+              {/* Right: Info & Action Section (width: 814px) */}
+              <div className="flex flex-col items-start gap-[16px] flex-1 w-full">
+                <div className="flex items-center px-[10px] py-[4px] bg-[#F7E9EC] rounded-[6px]">
+                  <span className="font-sans font-semibold text-[13px] leading-[21px] text-[#800020]">
+                    เปิดจอง
+                  </span>
+                </div>
+
+                <h2 className="font-heading font-semibold text-[22px] sm:text-[26px] leading-[39px] text-[#1E1A1B]">
+                  เสื้อโปโลสำนักวิชาวิศวกรรมศาสตร์ (สีเลือดหมู)
+                </h2>
+
+                <p className="font-sans font-normal text-[15px] sm:text-[16px] leading-[155%] text-[#625B5D]">
+                  ปักโลโก้สำนักวิชาที่อกซ้าย ปักชื่อ Institute of Engineering, SUT ที่แขนเสื้อ ปกขลิบสีขาว
+                </p>
+
+                <div className="flex flex-wrap items-center gap-[8px]">
+                  {["S", "M", "L", "XL", "2XL", "3XL"].map((size) => (
+                    <div
+                      key={size}
+                      className="box-border flex items-center justify-center px-[12px] py-[6px] border border-[#E6DDDA] rounded-[8px] bg-white text-[#625B5D] font-sans font-medium text-[14px] leading-[23px]"
+                    >
+                      {size}
+                    </div>
+                  ))}
+                </div>
+
+                {/* 5. Price & Button Row */}
+                <div className="w-full flex items-center justify-between pt-2">
+                  <div className="flex items-baseline gap-[6px]">
+                    <span className="font-heading font-semibold text-[34px] leading-[51px] text-[#800020]">
+                      350
+                    </span>
+                    <span className="font-sans font-normal text-[16px] leading-[26px] text-[#625B5D]">
+                      บาท
+                    </span>
+                  </div>
+
+                  {/* Action Button */}
+                  <Link href="/order/size">
+                    <Button
+                      variant="Primary"
+                      label="สั่งจองเลย"
+                      className="!px-[28px] !py-[14px] !h-[54px] !rounded-[12px]"
+                    />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div className="w-full max-w-[1440px] bg-white px-6 sm:px-10 lg:px-[120px] py-12 lg:py-[72px]">
+            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-bold text-muted leading-tight flex flex-col gap-1">
+              <span>ขั้นตอนการสั่งจอง</span>
+            </h1>
+          </div>
+        </section>
       </main>
 
       <Footer />
