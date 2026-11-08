@@ -1,4 +1,5 @@
 import FormField from "@/components/FormField";
+import Button from "@/components/Button";
 
 export default function LoginPage() {
     return (
@@ -12,12 +13,12 @@ export default function LoginPage() {
           <form className="mt-6 flex flex-col gap-4">
             <FormField label="รหัสนักศึกษาหรืออีเมล" type="text"/>
             <FormField label="รหัสผ่าน" type="password"/>
-            <button
-              type="button"
-              className="rounded-lg bg-burgundy px-4 py-2 font-medium text-white hover:opacity-90 transition cursor-pointer"
-            >
-              เข้าสู่ระบบ
-            </button>
+            <Button
+              type="submit"
+              variant="Primary"
+              label="เข้าสู่ระบบ"
+              fullWidth
+            />
           </form>
         </div>
       </main>
