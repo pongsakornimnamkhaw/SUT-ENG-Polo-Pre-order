@@ -1,0 +1,193 @@
+"use client";
+
+import React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import Button from "@/components/Button";
+
+export interface ProductCardProps {
+  /** Image URL or path */
+  imageSrc?: string;
+  /** Image alternative text */
+  imageAlt?: string;
+  /** Custom image or photo element */
+  customImage?: React.ReactNode;
+
+  /** Product title / name (e.g. "เสื้อโปโลวิศวกรรมศาสตร์ 2569") */
+  title?: string;
+  subtitle?: string;
+  description?: string;
+
+  /** Current price (e.g. 350 or "350 บาท") */
+  price?: string | number;
+  originalPrice?: string | number;
+
+  /** Status badge / tag text (e.g. "เปิดรับจอง", "Pre-Order", "ยอดนิยม") */
+  badgeText?: string;
+  customBadge?: React.ReactNode;
+
+  /** Action button label */
+  actionLabel?: string;
+  actionVariant?: "Primary" | "Secondary" | "Ghost";
+  onActionClick?: () => void;
+  /** Link href when action button is clicked (e.g. "/order/size") */
+  actionHref?: string;
+  customAction?: React.ReactNode;
+
+  /** Link URL when whole card is clicked */
+  href?: string;
+  onClick?: () => void;
+
+  className?: string;
+}
+
+export default function ProductCard({
+  imageSrc,
+  imageAlt = "SUT Engineering Polo Shirt",
+  customImage,
+  title = "เสื้อโปโลวิศวกรรมศาสตร์ มทส.",
+  subtitle = "SUT Engineering Polo Shirt",
+  description,
+  price = "350",
+  originalPrice,
+  badgeText = "Pre-Order",
+  customBadge,
+  actionLabel = "สั่งจองเลย",
+  actionVariant = "Primary",
+  onActionClick,
+  actionHref,
+  customAction,
+  href,
+  onClick,
+  className = "",
+}: ProductCardProps) {
+  const cardContent = (
+    <div
+      onClick={onClick}
+      className={`group flex flex-col w-[300px] rounded-[16px] bg-white border border-[#E6DDDA] overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 ${
+        onClick || href ? "cursor-pointer" : ""
+      } ${className}`}
+    >
+      {/* Photo Container (Width: 300px, Height: 380px, BG: #F7E9EC) */}
+      <div className="relative w-[300px] h-[380px] bg-[#F7E9EC] flex items-center justify-center overflow-hidden shrink-0">
+        {customImage ? (
+          customImage
+        ) : imageSrc ? (
+          <Image
+            src={imageSrc}
+            alt={imageAlt}
+            width={300}
+            height={380}
+            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+          />
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-3 text-[#800020]/60 p-6">
+            <svg
+              className="w-24 h-24 stroke-current"
+              viewBox="0 0 24 24"
+              fill="none"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+              <path d="M12 2v8" />
+              <path d="M9 10h6" />
+            </svg>
+            <span className="font-sans text-xs font-medium text-[#800020]/75">
+              300 × 380 px
+            </span>
+          </div>
+        )}
+
+        {/* Badge (Top-Left overlay) */}
+        {(customBadge || badgeText) && (
+          <div className="absolute top-3 left-3">
+            {customBadge ? (
+              customBadge
+            ) : (
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#800020] text-white shadow-sm">
+                {badgeText}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Content Section */}
+      <div className="flex flex-col p-5 gap-3 flex-1 justify-between bg-white">
+        <div className="flex flex-col gap-1">
+          {/* Subtitle / Category */}
+          {subtitle && (
+            <p className="font-sans text-xs text-[#6D6E70] line-clamp-1">
+              {subtitle}
+            </p>
+          )}
+
+          {/* Title */}
+          <h3 className="font-heading font-semibold text-lg text-[#1E1A1B] leading-tight line-clamp-2">
+            {title}
+          </h3>
+
+          {/* Description */}
+          {description && (
+            <p className="font-sans text-sm text-[#6D6E70] line-clamp-2 mt-1">
+              {description}
+            </p>
+          )}
+        </div>
+
+        {/* Footer: Price & Action */}
+        <div className="flex items-center justify-between pt-2 border-t border-[#F3EEEC] mt-2">
+          <div className="flex flex-col">
+            <span className="text-[11px] text-[#6D6E70]">ราคา</span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-heading font-bold text-xl text-[#800020]">
+                ฿{price}
+              </span>
+              {originalPrice && (
+                <span className="font-sans text-xs text-[#6D6E70] line-through">
+                  ฿{originalPrice}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Action Button */}
+          {customAction ? (
+            customAction
+          ) : actionHref ? (
+            <Link
+              href={actionHref}
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center justify-center bg-[#800020] text-white hover:bg-[#6e001c] active:bg-[#5a0017] px-4 py-2 text-sm font-semibold rounded-[10px] transition-colors"
+            >
+              {actionLabel}
+            </Link>
+          ) : (
+            <Button
+              variant={actionVariant}
+              label={actionLabel}
+              onClick={(e) => {
+                e.stopPropagation();
+                onActionClick?.();
+              }}
+              className="!px-4 !py-2 !text-sm !rounded-[10px]"
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (href) {
+    return (
+      <Link href={href} className="inline-block no-underline">
+        {cardContent}
+      </Link>
+    );
+  }
+
+  return cardContent;
+}
