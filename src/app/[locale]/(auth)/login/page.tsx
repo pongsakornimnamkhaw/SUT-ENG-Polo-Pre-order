@@ -1,5 +1,7 @@
 import FormField from "@/components/FormField";
 import Button from "@/components/Button";
+import Checkbox from "@/components/Checkbox";
+import Link from "next/link";
 
 export default function LoginPage() {
   return (
@@ -12,10 +14,23 @@ export default function LoginPage() {
       <form className="mt-6 flex flex-col gap-4">
         <FormField label="รหัสนักศึกษาหรืออีเมล" type="text" placeholder="B69XXXXX หรือ name@g.sut.ac.th" />
         <FormField label="รหัสผ่าน" type="password" placeholder="••••••••" />
+        <div className="flex items-center text-sm py-1">
+          <Checkbox label="จดจำฉันไว้"/>
+          <span className="ml-auto text-accent font-semibold">
+            ลืมรหัสผ่าน
+          </span>
+        </div>
         <Button
           fullWidth
           label="เข้าสู่ระบบ"
+          type="submit"
         />
+        <p className="text-center mt-4 text-secondary text-sm">
+          ยังไม่มีบัญชี?
+          <Link href="/th/register" className="ml-1 text-accent font-semibold hover:underline">
+            สมัครสมาชิก
+          </Link>
+        </p>
       </form>
     </div>
   );

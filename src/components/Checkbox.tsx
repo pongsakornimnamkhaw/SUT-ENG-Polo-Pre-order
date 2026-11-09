@@ -1,0 +1,28 @@
+type CheckboxProps = {
+    label: string;
+    required?:boolean;
+};
+
+export default function Checkbox({ label , required=false }: CheckboxProps) {
+    return (
+        <label className="flex items-center gap-2">
+            <span className="relative flex">
+                <input
+                    type="checkbox"
+                    className="peer appearance-none size-4 rounded border border-zinc-300 checked:bg-burgundy checked:border-burgundy"
+                    required={required}
+                />
+                <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    className="absolute inset-0 size-4 text-white hidden peer-checked:block pointer-events-none"
+                >
+                    <path d="M4 8.5l2.5 2.5L12 5.5" />
+                </svg>
+            </span>
+            <span className="text-secondary">{label}</span>
+        </label>
+    );
+}

@@ -7,7 +7,7 @@ type SelectFieldProps = {
 export default function SelectField({ label, placeholder, options }: SelectFieldProps) {
     return (
         <label className="flex flex-col gap-1">
-            <span className="font-medium">{label}</span>
+            <span className="font-medium text-secondary">{label}</span>
             <select defaultValue="" className="rounded-lg border border-zinc-200 px-3 py-3 invalid:text-zinc-400" required>
                 <option value="" disabled>{placeholder}</option>
                 {options.map((option) => (

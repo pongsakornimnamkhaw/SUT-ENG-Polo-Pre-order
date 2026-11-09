@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 height={94}
                 className="w-full max-w-100 h-auto"
             />
-            <div className="w-full max-w-90 aspect-[3/4] bg-white rounded-2xl flex flex-col items-center justify-center">
+            <div className="w-full max-w-90 aspect-[3/4] bg-white rounded-2xl flex flex-col items-center justify-center border-3 border-zinc-400">
                 <Image
                     src="/Burgundy Polo Shirt Front and Back.png"
                     alt="เสื้อ"
