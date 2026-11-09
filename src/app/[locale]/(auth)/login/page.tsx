@@ -11,7 +11,7 @@ export default function LoginPage() {
       </h1>
       <p className="mt-2 text-muted">สั่งจองเสื้อโปโลสำนักวิชาวิศวกรรมศาสตร์</p>
 
-      <form className="mt-6 flex flex-col gap-4">
+      <form action="/th" className="mt-6 flex flex-col gap-4">
         <FormField label="รหัสนักศึกษาหรืออีเมล" type="text" placeholder="B69XXXXX หรือ name@g.sut.ac.th" />
         <FormField label="รหัสผ่าน" type="password" placeholder="••••••••" />
         <div className="flex items-center text-sm py-1">
@@ -25,7 +25,8 @@ export default function LoginPage() {
           label="เข้าสู่ระบบ"
           type="submit"
         />
-        <p className="text-center mt-4 text-secondary text-sm">
+        <div className="w-full h-[1px] bg-[#E6DDDA] mt-1 rounded-full"></div>
+        <p className="text-center mt-1 text-secondary text-sm">
           ยังไม่มีบัญชี?
           <Link href="/th/register" className="ml-1 text-accent font-semibold hover:underline">
             สมัครสมาชิก
