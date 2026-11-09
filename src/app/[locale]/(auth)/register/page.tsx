@@ -10,10 +10,10 @@ export default function RegisterPage() {
       </div>
       <div className="flex flex-1 items-center justify-center py-8 px-5">
         <div className="bg-white w-full max-w-[640px] rounded-2xl p-8 shadow">
-          <h1 className="font-heading text-3xl font-semibold">
+          <h1 className="font-heading text-2xl font-semibold">
             สมัครสมาชิก
           </h1>
-          <p className="mt-1 text-muted text-lg">กรุณากรอกข้อมูลครบถ้วนตามจริง เพื่อใช้ติดต่อขอรับเสื้อ</p>
+          <p className="mt-2 text-muted">กรุณากรอกข้อมูลครบถ้วนตามจริง เพื่อใช้ติดต่อขอรับเสื้อ</p>
 
           <form className="mt-6 flex flex-col gap-4">
             <FormField label="ชื่อ - นามสกุล" type="text" placeholder="สมชาย ใจดี" />
@@ -23,17 +23,17 @@ export default function RegisterPage() {
             </div>
             <FormField label="อีเมล" type="email" placeholder="name@g.sut.ac.th" />
             <div className="grid sm:grid-cols-2 gap-4">
-              <label className="flex flex-col gap-1 text-lg">
+              <label className="flex flex-col gap-1">
                 <span className="font-medium">สาขาวิชา</span>
-                <select defaultValue="" className="rounded-lg border border-zinc-200 px-3 py-3 text-lg invalid:text-zinc-400" required>
+                <select defaultValue="" className="rounded-lg border border-zinc-200 px-3 py-3 invalid:text-zinc-400" required>
                   <option value="" disabled >เลือกสาขาวิชา</option>
                   <option value="CPE">วิศวกรรมคอมพิวเตอร์</option>
                   <option value="ME">วิศวกรรมเครื่องกล</option>
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-lg">
+              <label className="flex flex-col gap-1">
                 <span className="font-medium">ชั้นปี</span>
-                <select defaultValue="" className="rounded-lg border border-zinc-200 px-3 py-3 text-lg invalid:text-zinc-400" required>
+                <select defaultValue="" className="rounded-lg border border-zinc-200 px-3 py-3 invalid:text-zinc-400" required>
                   <option value="" disabled>เลือกชั้นปี</option>
                   <option value="1">ปี 1</option>
                   <option value="2">ปี 2</option>
@@ -49,10 +49,9 @@ export default function RegisterPage() {
             <Button
               fullWidth
               label="สมัครสมาชิก"
-              textsize
             />
           </form>
-          <p className="text-center mt-4 text-muted text-lg">
+          <p className="text-center mt-4 text-muted text-sm">
             มีบัญชีแล้ว?
             <span className="ml-1 text-burgundy">
               เข้าสู่ระบบ
