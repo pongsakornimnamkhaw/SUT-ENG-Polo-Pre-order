@@ -37,6 +37,8 @@ export interface ButtonProps
    * @default false
    */
   isLoading?: boolean;
+  /**txetsize default is md(16px) and lg(18px) */
+  textsize?: boolean;
 }
 
 /**
@@ -72,6 +74,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       disabled = false,
       className = "",
       type = "button",
+      textsize = false,
       ...props
     },
     ref
@@ -90,9 +93,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         disabled={disabled || isLoading}
-        className={`inline-flex items-center justify-center gap-[8px] px-[28px] py-[14px] rounded-[12px] font-sans font-semibold text-[16px] leading-[26.4px] transition-colors duration-200 select-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`inline-flex items-center justify-center gap-[8px] px-[28px] py-[14px] rounded-[12px] font-sans font-semibold leading-[26.4px] transition-colors duration-200 select-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
           fullWidth ? "w-full" : "w-auto"
-        } ${variantStyle} ${className}`}
+        } ${variantStyle} ${className} ${textsize ? "text-lg" : "text-[16px]"}`}
         {...props}
       >
         {isLoading ? (
