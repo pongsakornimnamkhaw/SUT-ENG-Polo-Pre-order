@@ -39,20 +39,9 @@ export interface ButtonProps
   isLoading?: boolean;
 }
 
-/**
- * Normalized variant styles based on Figma design tokens:
- * - Spacing / Padding: px-[28px] py-[14px]
- * - Gap (itemSpacing): gap-[8px]
- * - Radius: rounded-[12px]
- * - Font: font-sans (IBM Plex Sans Thai) font-semibold text-[16px] leading-[26.4px]
- * - Color codes:
- *   - Burgundy: #800020 (rgba(128, 0, 32, 1))
- *   - White: #FFFFFF (rgba(255, 255, 255, 1))
- *   - Transparent: rgba(0, 0, 0, 0)
- */
 const VARIANT_STYLES: Record<string, string> = {
   Primary:
-    "bg-[#800020] text-[#FFFFFF] border border-transparent hover:bg-[#6e001c] active:bg-[#5a0017]",
+    "bg-[burgundy] text-[#FFFFFF] border border-transparent hover:bg-[#6e001c] active:bg-[#5a0017]",
   Secondary:
     "bg-[#FFFFFF] text-[#800020] border-[#800020] border-[1.5px] hover:bg-[#800020]/5 active:bg-[#800020]/10",
   Ghost:
