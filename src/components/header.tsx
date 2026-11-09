@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 
 export interface NavItem {
   id?: string | number;
@@ -23,13 +24,9 @@ export interface UserProfile {
 }
 
 export interface HeaderProps {
-  /** Logo image source path or URL */
   logoSrc?: string;
-  /** Alternative text for the logo */
   logoAlt?: string;
-  /** Link when clicking the logo */
   logoHref?: string;
-  /** Custom logo component or element */
   customLogo?: React.ReactNode;
 
   /** Navigation items */
@@ -55,10 +52,10 @@ export interface HeaderProps {
 }
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [
-  { label: "หน้าแรก", href: "/", isActive: true },
-  { label: "สั่งจองเสื้อ", href: "/order/size", isActive: false },
-  { label: "คำสั่งซื้อของฉัน", href: "/orders", isActive: false },
-  { label: "คำถามที่พบบ่อย", href: "/faq", isActive: false },
+  { label: "หน้าแรก", href: "/th" },
+  { label: "สั่งจองเสื้อ", href: "/th/order/size" },
+  { label: "คำสั่งซื้อของฉัน", href: "/th/orders" },
+  { label: "คำถามที่พบบ่อย", href: "/th/faq" },
 ];
 
 const DEFAULT_LANGUAGES: LanguageOption[] = [
@@ -83,7 +80,38 @@ export default function Header({
   user = DEFAULT_USER,
   onUserClick,
   customChevronIcon,
-  className = "", }: HeaderProps) {
+  className = "",
+}: HeaderProps) {
+  const pathname = usePathname();
+
+  // ฟังก์ชันตัด locale prefix (/th, /en) ออกเพื่อเทียบ path กลางได้อย่างแม่นยำ
+  const normalizePath = (path: string | undefined | null) => {
+    if (!path) return "/";
+    const stripped = path
+      .replace(/^\/(th|en)(\/|$)/, "/$2")
+      .replace(/\/+/g, "/")
+      .replace(/\/+$/, "");
+    return stripped === "" ? "/" : stripped;
+  };
+
+  const isItemActive = (item: NavItem) => {
+    // หากมี prop isActive กำหนดมาเจาะจง ให้ใช้ค่านั้น
+    if (item.isActive !== undefined) {
+      return item.isActive;
+    }
+
+    const currentPath = normalizePath(pathname);
+    const targetPath = normalizePath(item.href);
+
+    // สำหรับเมนูหน้าแรก (Home) ต้องตรงกันแบบเป๊ะๆ เท่านั้น
+    if (targetPath === "/") {
+      return currentPath === "/";
+    }
+
+    // สำหรับเมนูอื่นๆ ต้องตรงกันเป๊ะ หรือเป็นหน้าย่อย (subpath)
+    return currentPath === targetPath || currentPath.startsWith(`${targetPath}/`);
+  };
+
   return (
     <header
       className={`w-full h-[80px] bg-white border-b border-[#E6DDDA] flex items-center justify-between px-[120px] ${className}`}
@@ -113,7 +141,7 @@ export default function Header({
       {/* 2. Navigation Links (Spacing: 36px, Height: 26px) */}
       <nav className="flex items-center gap-[36px] h-[26px]">
         {navItems.map((item, index) => {
-          const isActive = item.isActive;
+          const isActive = isItemActive(item);
           return (
             <Link
               key={item.id ?? item.href ?? index}
