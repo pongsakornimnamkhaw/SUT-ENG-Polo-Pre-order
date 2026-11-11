@@ -114,7 +114,7 @@ export default function Header({
 
   return (
     <header
-      className={`w-full h-[80px] bg-white border-b border-[#E6DDDA] flex items-center justify-between px-[120px] ${className}`}
+      className={`sticky top-0 z-50 w-full h-[80px] bg-white border-b border-[#E6DDDA] flex items-center justify-between px-[120px] ${className}`}
     >
       {/* 1. Logo (Width: 176px, Height: 40px) */}
       <div className="w-[176px] h-[40px] flex items-center shrink-0">
