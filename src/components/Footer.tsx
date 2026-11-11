@@ -34,12 +34,12 @@ export default function Footer({
   className = "", }: FooterProps) {
   return (
     <footer
-      className={`w-full bg-[#5A0017] px-[120px] py-[48px] flex items-center justify-between ${className}`}
+      className={`w-full bg-[#5A0017] px-6 sm:px-10 lg:px-[60px] xl:px-[120px] py-8 sm:py-10 lg:py-[48px] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 md:gap-8 ${className}`}
     >
       {/* 1. Left Section: Logo & Faculty Name (Spacing: 16px) */}
-      <div className="flex items-center gap-[16px]">
-        {/* 1.1 Gear Logo Container (Width: 60px, Height: 60px, Radius: 999px, BG: #FFFFFF) */}
-        <div className="w-[60px] h-[60px] rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden">
+      <div className="flex items-center gap-[14px] sm:gap-[16px]">
+        {/* 1.1 Gear Logo Container (Mobile: 52x52px, Tablet/Desktop: 60x60px, Radius: 999px, BG: #FFFFFF) */}
+        <div className="w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden">
           {customLogo ? (
             customLogo
           ) : logoSrc ? (
@@ -48,7 +48,7 @@ export default function Footer({
               alt={logoAlt}
               width={48}
               height={48}
-              className="w-[48px] h-[48px] object-contain"
+              className="w-[40px] h-[40px] sm:w-[48px] sm:h-[48px] object-contain"
             />
           ) : (
             /* Fallback Gear Icon (48x48px) */
@@ -58,7 +58,7 @@ export default function Footer({
               viewBox="0 0 48 48"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
-              className="w-[48px] h-[48px] text-[#5A0017]"
+              className="w-[40px] h-[40px] sm:w-[48px] sm:h-[48px] text-[#5A0017]"
               aria-hidden="true"
             >
               <path
@@ -73,29 +73,29 @@ export default function Footer({
 
         {/* 1.2 Title & Subtitle (Spacing: 4px) */}
         <div className="flex flex-col gap-[4px]">
-          {/* Title: 18px SemiBold, Leading: 26.91px, Kanit, #FFFFFF */}
-          <h2 className="font-heading font-semibold text-[18px] leading-[26.91px] text-white">
+          {/* Title: 16px-18px SemiBold, Kanit, #FFFFFF */}
+          <h2 className="font-heading font-semibold text-[16px] sm:text-[18px] leading-[24px] sm:leading-[26.91px] text-white">
             {title}
           </h2>
-          {/* Subtitle: 14px Regular, Leading: 23.1px, IBM Plex Sans Thai, #FFFFFF */}
-          <p className="font-sans font-normal text-[14px] leading-[23.1px] text-white">
+          {/* Subtitle: 13px-14px Regular, IBM Plex Sans Thai, #FFFFFF */}
+          <p className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23.1px] text-white">
             {subtitle}
           </p>
         </div>
       </div>
 
       {/* 2. Right Section: Contact & Copyright (Spacing: 6px) */}
-      <div className="flex flex-col gap-[6px]">
-        {/* Address: 14px Regular, Leading: 23.1px, #FFFFFF (opacity: 0.85) */}
-        <p className="font-sans font-normal text-[14px] leading-[23.1px] text-white/85">
+      <div className="flex flex-col gap-[6px] w-full md:w-auto">
+        {/* Address: 13px-14px Regular, #FFFFFF (opacity: 0.85) */}
+        <p className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23.1px] text-white/85 break-words">
           {address}
         </p>
-        {/* Contact Info: 14px Regular, Leading: 23.1px, #FFFFFF (opacity: 0.85) */}
-        <p className="font-sans font-normal text-[14px] leading-[23.1px] text-white/85">
+        {/* Contact Info: 13px-14px Regular, #FFFFFF (opacity: 0.85) */}
+        <p className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23.1px] text-white/85 break-words">
           {contactInfo}
         </p>
-        {/* Copyright: 14px Regular, Leading: 23.1px, #FFFFFF (opacity: 0.85) */}
-        <p className="font-sans font-normal text-[14px] leading-[23.1px] text-white/85">
+        {/* Copyright: 13px-14px Regular, #FFFFFF (opacity: 0.85) */}
+        <p className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23.1px] text-white/85">
           {copyright}
         </p>
       </div>

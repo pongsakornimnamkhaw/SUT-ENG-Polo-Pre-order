@@ -13,6 +13,60 @@ import AdminDetail from "@/components/AdminDetail";
 
 const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงไทย", "กรุงเทพ", "กรุงศรี"];
 
+export type PoloSize = "S" | "M" | "L" | "XL" | "2XL" | "3XL";
+
+export interface SizeBreakdownItem {
+  size: PoloSize;
+  quantity: number;
+}
+
+const POLO_SIZES: PoloSize[] = ["S", "M", "L", "XL", "2XL", "3XL"];
+
+/**
+ * แปลงและสรุปยอดจำนวนเสื้อแยกตามไซซ์จากรายการคำสั่งซื้อ
+ * พร้อมรองรับการส่งข้อมูลสรุปจาก Backend API โดยตรงในอนาคต
+ */
+function calculateSizeBreakdown(orders: AdminOrderRecord[]): {
+  items: SizeBreakdownItem[];
+  totalShirts: number;
+  maxQuantity: number;
+} {
+  const sizeMap: Record<PoloSize, number> = {
+    S: 0,
+    M: 0,
+    L: 0,
+    XL: 0,
+    "2XL": 0,
+    "3XL": 0,
+  };
+
+  orders
+    .filter((o) => o.status !== "rejected")
+    .forEach((order) => {
+      // แยกไซซ์และจำนวนจากรูปแบบ เช่น "M×1", "2XL×2"
+      const match = order.sizeText
+        .trim()
+        .match(/^(S|M|L|XL|2XL|3XL)\s*[×xX*]\s*(\d+)$/i);
+      if (match) {
+        const sizeKey = match[1].toUpperCase() as PoloSize;
+        const qty = parseInt(match[2], 10) || 0;
+        if (sizeKey in sizeMap) {
+          sizeMap[sizeKey] += qty;
+        }
+      }
+    });
+
+  const items: SizeBreakdownItem[] = POLO_SIZES.map((size) => ({
+    size,
+    quantity: sizeMap[size],
+  }));
+
+  const totalShirts = items.reduce((sum, item) => sum + item.quantity, 0);
+  const maxQuantity = Math.max(...items.map((item) => item.quantity), 1);
+
+  return { items, totalShirts, maxQuantity };
+}
+
 function formatBaht(val: string | number) {
   const num = Number(val);
   if (Number.isNaN(num)) return `${val} บาท`;
@@ -73,6 +127,9 @@ export default function AdminPage() {
       totalRevenue,
     };
   }, [orders]);
+
+  // คำนวณยอดสั่งแยกตามไซซ์ (ใช้สั่งผลิต) ให้สัมพันธ์กับข้อมูลคำสั่งซื้อปัจจุบัน
+  const sizeBreakdown = useMemo(() => calculateSizeBreakdown(orders), [orders]);
 
   // ซิงค์ตัวเลข Badge บน Sidebar (เมนูภาพรวม)
   const navItems = useMemo(
@@ -232,6 +289,56 @@ export default function AdminPage() {
               </div>
             )}
           </div>
+
+          {/* การ์ดยอดสั่งแยกตามไซซ์ (ใช้สั่งผลิต) - สัมพันธ์กับข้อมูลคำสั่งซื้อในหน้า Admin */}
+          <section className="mt-8 box-border flex flex-col items-start p-[24px] gap-[14px] w-full max-w-[791px] min-h-[299px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] shadow-sm">
+            {/* แถวหัวข้อ (Height: 27px, Space-between, Items-center) */}
+            <div className="flex flex-row justify-between items-center p-0 w-full h-[27px] self-stretch shrink-0">
+              <h2 className="font-heading font-semibold text-[18px] leading-[27px] text-[#1E1A1B] m-0">
+                ยอดสั่งแยกตามไซซ์ (ใช้สั่งผลิต)
+              </h2>
+              <span className="font-sans font-medium text-[14px] leading-[23px] text-[#625B5D]">
+                รวม {sizeBreakdown.totalShirts} ตัว
+              </span>
+            </div>
+
+            {/* รายการแถบกราฟจำนวนเสื้อแต่ละไซซ์ (S, M, L, XL, 2XL, 3XL) */}
+            {sizeBreakdown.items.map((item) => {
+              const barWidthPercent =
+                item.quantity === 0
+                  ? 0
+                  : Math.max((item.quantity / sizeBreakdown.maxQuantity) * 88, 2);
+
+              return (
+                <div
+                  key={item.size}
+                  className="flex flex-row items-center p-0 gap-[12px] w-full h-[23px] self-stretch shrink-0"
+                >
+                  {/* 1. ชื่อไซซ์ (Width: 40px, IBM Plex Sans Thai 600, 14px, Line-height 23px, #1E1A1B) */}
+                  <div className="flex flex-row items-start p-0 w-[40px] h-[23px] shrink-0">
+                    <span className="font-sans font-semibold text-[14px] leading-[23px] text-[#1E1A1B]">
+                      {item.size}
+                    </span>
+                  </div>
+
+                  {/* 2. แถบพื้นหลัง Progress Bar (Height: 12px, BG: #F3EEEC, Radius: 999px) */}
+                  <div className="flex flex-row items-start p-0 flex-1 h-[12px] bg-[#F3EEEC] rounded-full overflow-hidden">
+                    <div
+                      className="h-[12px] bg-[#800020] rounded-full transition-all duration-300 ease-out"
+                      style={{ width: `${barWidthPercent}%` }}
+                    />
+                  </div>
+
+                  {/* 3. จำนวนตัว (Width: 40px, Justify-end, IBM Plex Sans Thai 600, 14px, Line-height 23px, #1E1A1B) */}
+                  <div className="flex flex-row justify-end items-start p-0 w-[40px] h-[23px] shrink-0">
+                    <span className="font-sans font-semibold text-[14px] leading-[23px] text-[#1E1A1B]">
+                      {item.quantity}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
         </main>
       </div>
 
@@ -239,8 +346,7 @@ export default function AdminPage() {
       {isZoomModalOpen && selectedOrder && selectedMeta && (
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setIsZoomModalOpen(false)}
-        >
+          onClick={() => setIsZoomModalOpen(false)} >
           <div
             className="bg-white rounded-[16px] p-6 max-w-md w-full flex flex-col gap-4 shadow-xl border border-[#E6DDDA]"
             onClick={(e) => e.stopPropagation()}
