@@ -300,7 +300,7 @@ export default function MyOrdersPage() {
                   orderDate={order.orderDate}
                   price={order.price}
                   currency={order.currency}
-                  imageSrc={order.imageSrc}
+                  imageSrc={order.imageSrc ?? "/FrontPolo.png"}
                   actionLabel={order.actionLabel}
                   actionHref={order.actionHref}
                 />

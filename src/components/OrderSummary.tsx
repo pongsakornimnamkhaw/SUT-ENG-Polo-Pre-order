@@ -1,4 +1,6 @@
 // กล่อง "สรุปคำสั่งซื้อ" ใช้ร่วมกันในหน้าชำระเงินและหน้าอัปโหลดสลิป
+import Image from "next/image";
+
 type OrderSummaryProps = {
     orderId: string;
     size: string;
@@ -11,7 +13,9 @@ export default function OrderSummary({ orderId, size, quantity, price }: OrderSu
         <div className="rounded-2xl border border-[#E6DDDA] bg-white p-6">
             <h2 className="font-heading text-lg font-semibold">สรุปคำสั่งซื้อ</h2>
             <div className="mt-4 flex items-center gap-4">
-                <div className="size-16 shrink-0 rounded-xl bg-[#F7E9EC]" />
+                <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-[#F7E9EC]">
+                    <Image src="/FrontPolo.png" alt="เสื้อโปโลสำนักวิชาฯ" fill sizes="64px" className="object-cover" />
+                </div>
                 <div>
                     <p className="font-semibold">เสื้อโปโลสำนักวิชาฯ</p>
                     <p className="text-sm text-secondary">

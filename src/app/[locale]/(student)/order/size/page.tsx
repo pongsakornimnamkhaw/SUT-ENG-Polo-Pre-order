@@ -3,15 +3,17 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Button from "@/components/Button";
 import Stepper from "@/components/Stepper";
+import PoloSlideshow from "@/components/PoloSlideshow";
 
 const features = [
-  "สีเลือดหมู ปกขลิบสีขาว",
-  "ปักโลโก้สำนักวิชาฯ ที่อกซ้าย",
-  "ปักข้อความ Institute of Engineering, SUT ที่แขน",
+  { label: "สีเลือดหมู ปกขลิบสีขาว", src: "/CollarPolo.png" },
+  { label: "ปักโลโก้สำนักวิชาฯ ที่อกซ้าย", src: "/LogoPolo.png" },
+  { label: "ปักข้อความ Institute of Engineering, SUT ที่แขน", src: "/RightPolo.png" },
 ];
 const sizes = ["S", "M", "L", "XL", "2XL", "3XL"];
 // ตารางไซซ์ (หน่วย: นิ้ว) — ค่าตัวอย่าง ให้แก้เป็นขนาดจริงจากร้านผลิตเสื้อ
@@ -24,8 +26,8 @@ const sizeChart = [
   { size: "3XL", chest: 46, length: 31 },
 ];
 const images = [
-  { id: "front", label: "รูปเสื้อด้านหน้า" },
-  { id: "back", label: "รูปเสื้อด้านหลัง" },
+  { src: "/FrontPolo.png", alt: "รูปเสื้อด้านหน้า" },
+  { src: "/BackPolo.png", alt: "รูปเสื้อด้านหลัง" },
 ];
 
 const price = 350;
@@ -38,7 +40,7 @@ export default function SelectSizePage() {
   // state = ค่าที่เปลี่ยนได้เมื่อผู้ใช้กด แล้วหน้าจะวาดใหม่ตามค่าล่าสุด
   const [selectedSize, setSelectedSize] = useState("M");
   const [quantity, setQuantity] = useState(1);
-  const [activeImage, setActiveImage] = useState("front");
+  const [activeImage, setActiveImage] = useState(0); // 0 = หน้า, 1 = หลัง
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
 
   // กด Esc เพื่อปิดตารางไซซ์
@@ -50,8 +52,6 @@ export default function SelectSizePage() {
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [sizeChartOpen]);
-
-  const activeImageLabel = images.find((image) => image.id === activeImage)?.label;
 
   function decreaseQuantity() {
     setQuantity(Math.max(minQuantity, quantity - 1));
@@ -98,19 +98,32 @@ export default function SelectSizePage() {
 
             {/* รูปเสื้อ (มือถือ: ใต้ชื่อ / จอใหญ่: ซ้ายเต็มความสูง) */}
             <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
-              <div className="flex aspect-[27/25] items-center justify-center rounded-2xl bg-[#F7E9EC] text-center text-sm text-burgundy">
-                {activeImageLabel}<br />(วางรูปจริงที่นี่)
+              <div className="relative aspect-[27/25] overflow-hidden rounded-2xl bg-[#F7E9EC]">
+                <PoloSlideshow
+                  slides={images}
+                  activeIndex={activeImage}
+                  onIndexChange={setActiveImage}
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  priority
+                />
               </div>
               <div className="mt-4 flex gap-3">
-                {images.map((image) => (
+                {images.map((image, index) => (
                   <button
-                    key={image.id}
+                    key={image.src}
                     type="button"
-                    onClick={() => setActiveImage(image.id)}
-                    aria-pressed={image.id === activeImage}
-                    className={`flex h-[140px] w-[112px] items-center justify-center rounded-xl border-2 bg-[#F7E9EC] text-center text-xs text-burgundy cursor-pointer ${image.id === activeImage ? "border-burgundy" : "border-transparent hover:border-[#E6DDDA]"}`}
+                    onClick={() => setActiveImage(index)}
+                    aria-pressed={index === activeImage}
+                    aria-label={image.alt}
+                    className={`relative h-[140px] w-[112px] overflow-hidden rounded-xl border-2 bg-[#F7E9EC] cursor-pointer transition-colors duration-500 ${index === activeImage ? "border-burgundy" : "border-transparent hover:border-[#E6DDDA]"}`}
                   >
-                    {image.label}<br />(วางรูปจริงที่นี่)
+                    <Image
+                      src={image.src}
+                      alt=""
+                      fill
+                      sizes="112px"
+                      className="object-cover"
+                    />
                   </button>
                 ))}
               </div>
@@ -189,11 +202,17 @@ export default function SelectSizePage() {
             <h2 className="mt-3 font-heading text-3xl font-semibold">รายละเอียดเสื้อ</h2>
             <div className="mt-8 grid gap-5 sm:grid-cols-3">
               {features.map((feature) => (
-                <div key={feature}>
-                  <div className="flex aspect-[510/197] items-center justify-center rounded-xl bg-[#F7E9EC] text-center text-sm text-burgundy">
-                    (วางรูปจริงที่นี่)
+                <div key={feature.label}>
+                  <div className="relative aspect-[510/197] overflow-hidden rounded-xl bg-[#F7E9EC]">
+                    <Image
+                      src={feature.src}
+                      alt={feature.label}
+                      fill
+                      sizes="(min-width: 640px) 33vw, 100vw"
+                      className="object-cover"
+                    />
                   </div>
-                  <p className="mt-3 font-semibold">{feature}</p>
+                  <p className="mt-3 font-semibold">{feature.label}</p>
                 </div>
               ))}
             </div>

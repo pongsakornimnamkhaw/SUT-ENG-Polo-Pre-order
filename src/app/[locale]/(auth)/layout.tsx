@@ -1,4 +1,5 @@
 import Image from "next/image";
+import PoloSlideshow from "@/components/PoloSlideshow";
 
 const languages = ["TH", "EN"];
 const current = "TH";
@@ -14,14 +15,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                     height={94}
                     className="w-full max-w-100 h-auto"
                 />
-                <div className="w-full max-w-90 aspect-[3/4] bg-white rounded-2xl flex flex-col items-center justify-center border-3 border-zinc-400">
-                    <Image
-                        src="/Burgundy Polo Shirt Front and Back.png"
-                        alt="เสื้อ"
-                        width={360}
-                        height={480}
-                        className="w-full h-full rounded-2xl"
-                    />
+                <div className="relative w-full max-w-90 aspect-[3/4] overflow-hidden bg-white rounded-2xl">
+                    <PoloSlideshow sizes="360px" priority />
                 </div>
             </div>
             <div className="flex flex-1 flex-col px-5 py-6">

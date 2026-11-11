@@ -9,6 +9,7 @@ import Button from "@/components/Button";
 import StepCard from "@/components/StepCard";
 
 import Link from "next/link";
+import PoloSlideshow from "@/components/PoloSlideshow";
 
 const SIZE_CHART = [
   { size: "S", chest: "36", length: "26" },
@@ -91,6 +92,7 @@ export default function HomePage() {
               {/* Product Card */}
               <div className="flex justify-center lg:justify-end w-full lg:w-auto shrink-0">
                 <ProductCard
+                  customImage={<PoloSlideshow sizes="300px" priority />}
                   title="เสื้อโปโลวิศวกรรมศาสตร์ 2569"
                   subtitle="รุ่นที่ 34 (B69) · Classic Polo"
                   price="350"
@@ -190,30 +192,8 @@ export default function HomePage() {
             {/* Horizontal Product Showcase Card (1200x404px) */}
             <div className="box-border w-full max-w-[1200px] min-h-[404px] bg-white border border-[#E6DDDA] rounded-[16px] p-6 lg:p-[24px_40px_24px_24px] flex flex-col md:flex-row items-center gap-6 lg:gap-[40px] mt-8 lg:mt-12">
               {/* Left: Shirt Photo (280x354px) */}
-              <div className="relative w-[280px] h-[354px] bg-[#F7E9EC] rounded-[16px] overflow-hidden flex items-center justify-center shrink-0">
-                <div className="flex flex-col items-center justify-center gap-2 text-center text-[#800020] p-4">
-                  <svg
-                    width="48"
-                    height="48"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="text-[#800020]"
-                    aria-hidden="true"
-                  >
-                    <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
-                    <path d="M12 2v8" />
-                    <path d="M9 10h6" />
-                  </svg>
-                  <span className="font-sans font-medium text-[15px] leading-[25px]">
-                    รูปภาพเสื้อโปโล
-                    <br />
-                    (280 × 354)
-                  </span>
-                </div>
+              <div className="relative w-[280px] h-[354px] bg-[#F7E9EC] rounded-[16px] overflow-hidden shrink-0">
+                <PoloSlideshow sizes="280px" initialIndex={1} />
               </div>
 
               {/* Right: Info & Action Section (width: 814px) */}
