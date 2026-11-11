@@ -19,6 +19,7 @@
     /* ฟอนต์ */
     --font-sans: var(--font-ibm-plex-thai);
     --font-heading: var(--font-kanit);
+    --font-display: var(--font-playfair);
   }
 
   body {
