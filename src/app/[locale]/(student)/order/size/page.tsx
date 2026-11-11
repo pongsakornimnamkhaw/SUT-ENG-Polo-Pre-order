@@ -1,4 +1,8 @@
 // เลือกไซซ์
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Button from "@/components/Button";
@@ -10,12 +14,59 @@ const features = [
   "ปักข้อความ Institute of Engineering, SUT ที่แขน",
 ];
 const sizes = ["S", "M", "L", "XL", "2XL", "3XL"];
-const selectedSize = "M";
+// ตารางไซซ์ (หน่วย: นิ้ว) — ค่าตัวอย่าง ให้แก้เป็นขนาดจริงจากร้านผลิตเสื้อ
+const sizeChart = [
+  { size: "S", chest: 36, length: 26 },
+  { size: "M", chest: 38, length: 27 },
+  { size: "L", chest: 40, length: 28 },
+  { size: "XL", chest: 42, length: 29 },
+  { size: "2XL", chest: 44, length: 30 },
+  { size: "3XL", chest: 46, length: 31 },
+];
+const images = [
+  { id: "front", label: "รูปเสื้อด้านหน้า" },
+  { id: "back", label: "รูปเสื้อด้านหลัง" },
+];
 
 const price = 350;
-const quantity = 1;
+const minQuantity = 1;
+const maxQuantity = 10;
 
 export default function SelectSizePage() {
+  const router = useRouter();
+
+  // state = ค่าที่เปลี่ยนได้เมื่อผู้ใช้กด แล้วหน้าจะวาดใหม่ตามค่าล่าสุด
+  const [selectedSize, setSelectedSize] = useState("M");
+  const [quantity, setQuantity] = useState(1);
+  const [activeImage, setActiveImage] = useState("front");
+  const [sizeChartOpen, setSizeChartOpen] = useState(false);
+
+  // กด Esc เพื่อปิดตารางไซซ์
+  useEffect(() => {
+    if (!sizeChartOpen) return;
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setSizeChartOpen(false);
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [sizeChartOpen]);
+
+  const activeImageLabel = images.find((image) => image.id === activeImage)?.label;
+
+  function decreaseQuantity() {
+    setQuantity(Math.max(minQuantity, quantity - 1));
+  }
+
+  function increaseQuantity() {
+    setQuantity(Math.min(maxQuantity, quantity + 1));
+  }
+
+  function goToPayment() {
+    // ยังไม่มีฐานข้อมูล ใช้เลขคำสั่งซื้อตัวอย่างไปก่อน (บท Supabase จะสร้างเลขจริง)
+    // ส่งไซซ์และจำนวนที่เลือกไปทาง URL ให้หน้าชำระเงินแสดงยอดถูกต้อง
+    router.push(`/th/orders/ENG-000123/payment?size=${selectedSize}&qty=${quantity}`);
+  }
+
   return (
     <div className="flex flex-col min-h-screen bg-page">
       <Header />
@@ -48,15 +99,20 @@ export default function SelectSizePage() {
             {/* รูปเสื้อ (มือถือ: ใต้ชื่อ / จอใหญ่: ซ้ายเต็มความสูง) */}
             <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
               <div className="flex aspect-[27/25] items-center justify-center rounded-2xl bg-[#F7E9EC] text-center text-sm text-burgundy">
-                รูปเสื้อด้านหน้า<br />(วางรูปจริงที่นี่)
+                {activeImageLabel}<br />(วางรูปจริงที่นี่)
               </div>
               <div className="mt-4 flex gap-3">
-                <div className="flex h-[140px] w-[112px] items-center justify-center rounded-xl border-2 border-burgundy bg-[#F7E9EC] text-center text-xs text-burgundy">
-                  รูปเสื้อด้านหน้า<br />(วางรูปจริงที่นี่)
-                </div>
-                <div className="flex h-[140px] w-[112px] items-center justify-center rounded-xl border-2 border-transparent bg-[#F7E9EC] text-center text-xs text-burgundy">
-                  รูปเสื้อด้านหลัง<br />(วางรูปจริงที่นี่)
-                </div>
+                {images.map((image) => (
+                  <button
+                    key={image.id}
+                    type="button"
+                    onClick={() => setActiveImage(image.id)}
+                    aria-pressed={image.id === activeImage}
+                    className={`flex h-[140px] w-[112px] items-center justify-center rounded-xl border-2 bg-[#F7E9EC] text-center text-xs text-burgundy cursor-pointer ${image.id === activeImage ? "border-burgundy" : "border-transparent hover:border-[#E6DDDA]"}`}
+                  >
+                    {image.label}<br />(วางรูปจริงที่นี่)
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -66,12 +122,18 @@ export default function SelectSizePage() {
               <div className="mt-6 flex items-baseline gap-2">
                 <span className="font-heading text-lg font-semibold">เลือกไซซ์</span>
                 <span className="text-sm text-secondary">เลือกแล้ว: {selectedSize}</span>
-                <span className="ml-auto text-sm font-semibold text-burgundy">ดูตารางไซซ์</span>
+                <button
+                  type="button"
+                  onClick={() => setSizeChartOpen(true)}
+                  className="ml-auto text-sm font-semibold text-burgundy cursor-pointer hover:underline"
+                >
+                  ดูตารางไซซ์
+                </button>
               </div>
               <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2">
                 {sizes.map((size) => (
-                  <button key={size} type="button" className={`h-12 rounded-xl border font-semibold cursor-pointer
-                    ${size === selectedSize ? "bg-burgundy text-white border-burgundy":"bg-white border-[#E6DDDA]"}`
+                  <button key={size} type="button" onClick={() => setSelectedSize(size)} aria-pressed={size === selectedSize} className={`h-12 rounded-xl border font-semibold cursor-pointer
+                    ${size === selectedSize ? "bg-burgundy text-white border-burgundy":"bg-white border-[#E6DDDA] hover:border-burgundy"}`
                   }>
                     {size}
                   </button>
@@ -80,9 +142,25 @@ export default function SelectSizePage() {
               <div className="mt-6 flex items-center justify-between">
                 <span className="font-heading text-lg font-semibold">จำนวน</span>
                 <div className="inline-flex items-center rounded-xl border border-[#E6DDDA] bg-white">
-                  <button type="button" className="size-11 text-xl cursor-pointer">-</button>
+                  <button
+                    type="button"
+                    onClick={decreaseQuantity}
+                    disabled={quantity <= minQuantity}
+                    aria-label="ลดจำนวน"
+                    className="size-11 text-xl cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    -
+                  </button>
                   <span className="w-10 text-center font-semibold">{quantity}</span>
-                  <button type="button" className="size-11 text-xl cursor-pointer">+</button>
+                  <button
+                    type="button"
+                    onClick={increaseQuantity}
+                    disabled={quantity >= maxQuantity}
+                    aria-label="เพิ่มจำนวน"
+                    className="size-11 text-xl cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    +
+                  </button>
                 </div>
               </div>
 
@@ -98,7 +176,7 @@ export default function SelectSizePage() {
                 </div>
               </div>
 
-              <Button fullWidth label="ถัดไป: ชำระเงิน" className="mt-4" />
+              <Button fullWidth label="ถัดไป: ชำระเงิน" className="mt-4" onClick={goToPayment} />
             </div>
           </div>
 
@@ -123,6 +201,63 @@ export default function SelectSizePage() {
         </div>
       </main>
       <Footer />
+
+      {/* ตารางไซซ์ (หน้าต่างลอย) */}
+      {sizeChartOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setSizeChartOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="size-chart-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 id="size-chart-title" className="font-heading text-xl font-semibold">
+                ตารางไซซ์
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSizeChartOpen(false)}
+                aria-label="ปิดตารางไซซ์"
+                className="flex size-9 items-center justify-center rounded-full text-xl text-secondary cursor-pointer hover:bg-[#F3EEEC]"
+              >
+                ×
+              </button>
+            </div>
+            <p className="mt-1 text-sm text-secondary">หน่วยเป็นนิ้ว · กดที่แถวเพื่อเลือกไซซ์</p>
+
+            <table className="mt-4 w-full text-center text-sm">
+              <thead>
+                <tr className="border-b border-[#E6DDDA] text-secondary">
+                  <th className="py-2 font-medium">ไซซ์</th>
+                  <th className="py-2 font-medium">รอบอก</th>
+                  <th className="py-2 font-medium">ความยาว</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sizeChart.map((row) => (
+                  <tr
+                    key={row.size}
+                    onClick={() => {
+                      setSelectedSize(row.size);
+                      setSizeChartOpen(false);
+                    }}
+                    className={`border-b border-[#E6DDDA] last:border-0 cursor-pointer ${row.size === selectedSize ? "bg-[#F7E9EC] font-semibold text-burgundy" : "hover:bg-[#FAF7F5]"}`}
+                  >
+                    <td className="py-2.5">{row.size}</td>
+                    <td className="py-2.5">{row.chest}</td>
+                    <td className="py-2.5">{row.length}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
