@@ -51,7 +51,7 @@ export default function StepCard({
   return (
     <div
       onClick={onClick}
-      className={`box-border flex flex-col items-start p-[28px] gap-[12px] w-[282px] min-h-[206px] bg-white border border-[#E6DDDA] rounded-[16px] transition-all duration-200 ${
+      className={`box-border flex flex-col items-start p-6 sm:p-[28px] gap-[12px] w-full h-full min-h-[180px] sm:min-h-[206px] bg-white border border-[#E6DDDA] rounded-[16px] transition-all duration-200 ${
         onClick ? "cursor-pointer hover:shadow-md hover:border-[#800020]/30" : ""
       } ${className}`}
     >
@@ -88,7 +88,7 @@ export default function StepCard({
       </div>
 
       {/* 2. Step Title (Kanit 600 SemiBold, 20px, Line-height: 30px, Color: #1E1A1B) */}
-      <h3 className="font-heading font-semibold text-[20px] leading-[30px] text-[#1E1A1B]">
+      <h3 className="font-heading font-semibold text-[18px] sm:text-[20px] leading-[28px] sm:leading-[30px] text-[#1E1A1B]">
         {displayTitle}
       </h3>
 

@@ -11,6 +11,7 @@ import Stepper from "@/components/Stepper";
 import OrderSummary from "@/components/OrderSummary";
 import FormField from "@/components/FormField";
 import SelectField from "@/components/SelectField";
+import { addOrder } from "@/lib/mockOrderStore";
 
 // ราคาต่อตัว (บท Supabase จะดึงข้อมูลคำสั่งซื้อจากฐานข้อมูลตาม orderId แทน)
 const price = 350;
@@ -74,7 +75,9 @@ export default function UploadSlipPage() {
       setFileError("กรุณาแนบสลิปก่อนยืนยัน");
       return;
     }
-    // ยังไม่มีฐานข้อมูล: แสดงว่าส่งสำเร็จ แล้วพาไปหน้าคำสั่งซื้อของฉัน (บท Supabase จะอัปโหลดไฟล์จริง)
+    // ยังไม่มีฐานข้อมูล: บันทึกคำสั่งซื้อไว้ในคลังชั่วคราว (รีเฟรชแล้วหาย)
+    // แล้วพาไปหน้าคำสั่งซื้อของฉัน (บท Supabase จะบันทึกลงฐานข้อมูลและอัปโหลดไฟล์จริง)
+    addOrder({ orderNumber: orderId, size, quantity, unitPrice: price });
     setSubmitted(true);
     setTimeout(() => router.push("/th/orders"), 1500);
   }

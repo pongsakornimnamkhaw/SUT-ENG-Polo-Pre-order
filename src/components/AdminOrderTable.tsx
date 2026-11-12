@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 
-export type AdminOrderStatus = "pending" | "paid" | "ready" | "rejected";
+export type AdminOrderStatus = "pending" | "verified" | "rejected";
 
 export interface AdminOrderRecord {
   id: string;
@@ -43,7 +43,7 @@ export interface AdminOrderTableProps {
   className?: string;
 }
 
-// ข้อมูลจำลองทั้งหมด 30 รายการ: รอตรวจสอบ 17 รายการ, ตรวจสอบแล้ว 13 รายการ (ชำระแล้ว 8, พร้อมรับ 3, ปฏิเสธ 2)
+// ข้อมูลจำลองทั้งหมด 30 รายการ: รอตรวจสอบ 17, ตรวจสอบเสร็จสิ้น 11, ข้อมูลไม่ถูกต้อง 2
 export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
   // --- กลุ่มที่ 1: รอตรวจสอบ (Pending) 17 รายการ ---
   {
@@ -59,7 +59,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     isAmountMatched: true,
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
     isHighlighted: true,
   },
   {
@@ -75,7 +75,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     isAmountMatched: true,
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-003",
@@ -90,7 +90,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     isAmountMatched: true,
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-004",
@@ -105,7 +105,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     isAmountMatched: false,
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-005",
@@ -120,7 +120,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     isAmountMatched: true,
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-006",
@@ -135,7 +135,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     isAmountMatched: true,
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-007",
@@ -146,7 +146,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "350",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-008",
@@ -157,7 +157,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "390",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-009",
@@ -168,7 +168,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "700",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-010",
@@ -179,7 +179,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "350",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-011",
@@ -190,7 +190,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "350",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-012",
@@ -201,7 +201,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "700",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-013",
@@ -212,7 +212,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "350",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-014",
@@ -223,7 +223,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "350",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-015",
@@ -234,7 +234,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "740",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-016",
@@ -245,7 +245,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "700",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
   {
     id: "ord-017",
@@ -256,11 +256,11 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "350",
     hasSlip: true,
     status: "pending",
-    statusLabel: "รอตรวจ",
+    statusLabel: "รอตรวจสอบ",
   },
 
   // --- กลุ่มที่ 2: ตรวจสอบแล้ว (Verified) 13 รายการ ---
-  // 2.1 ชำระแล้ว (Paid) 8 รายการ
+  // 2.1 ตรวจสอบเสร็จสิ้น (Verified)
   {
     id: "ord-018",
     orderNumber: "ENG-000119",
@@ -269,8 +269,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "L×1",
     amount: "350",
     hasSlip: true,
-    status: "paid",
-    statusLabel: "ชำระแล้ว",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
   {
     id: "ord-019",
@@ -280,8 +280,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "M×1",
     amount: "350",
     hasSlip: true,
-    status: "paid",
-    statusLabel: "ชำระแล้ว",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
   {
     id: "ord-020",
@@ -291,8 +291,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "S×1",
     amount: "350",
     hasSlip: true,
-    status: "paid",
-    statusLabel: "ชำระแล้ว",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
   {
     id: "ord-021",
@@ -302,8 +302,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "2XL×1",
     amount: "370",
     hasSlip: true,
-    status: "paid",
-    statusLabel: "ชำระแล้ว",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
   {
     id: "ord-022",
@@ -313,8 +313,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "L×2",
     amount: "700",
     hasSlip: true,
-    status: "paid",
-    statusLabel: "ชำระแล้ว",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
   {
     id: "ord-023",
@@ -324,8 +324,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "M×1",
     amount: "350",
     hasSlip: true,
-    status: "paid",
-    statusLabel: "ชำระแล้ว",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
   {
     id: "ord-024",
@@ -335,8 +335,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "S×2",
     amount: "700",
     hasSlip: true,
-    status: "paid",
-    statusLabel: "ชำระแล้ว",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
   {
     id: "ord-025",
@@ -346,11 +346,11 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "XL×1",
     amount: "350",
     hasSlip: true,
-    status: "paid",
-    statusLabel: "ชำระแล้ว",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
 
-  // 2.2 พร้อมรับ (Ready) 3 รายการ
+  // 2.2 ตรวจสอบเสร็จสิ้น (Verified)
   {
     id: "ord-026",
     orderNumber: "ENG-000098",
@@ -359,8 +359,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "XL×1",
     amount: "350",
     hasSlip: true,
-    status: "ready",
-    statusLabel: "พร้อมรับ",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
   {
     id: "ord-027",
@@ -370,8 +370,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "M×1",
     amount: "350",
     hasSlip: true,
-    status: "ready",
-    statusLabel: "พร้อมรับ",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
   {
     id: "ord-028",
@@ -381,11 +381,11 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     sizeText: "L×1",
     amount: "350",
     hasSlip: true,
-    status: "ready",
-    statusLabel: "พร้อมรับ",
+    status: "verified",
+    statusLabel: "ตรวจสอบเสร็จสิ้น",
   },
 
-  // 2.3 ปฏิเสธ (Rejected) 2 รายการ
+  // 2.3 ข้อมูลไม่ถูกต้อง (Rejected) 2 รายการ
   {
     id: "ord-029",
     orderNumber: "ENG-000087",
@@ -395,7 +395,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "350",
     hasSlip: true,
     status: "rejected",
-    statusLabel: "ปฏิเสธ",
+    statusLabel: "ข้อมูลไม่ถูกต้อง",
   },
   {
     id: "ord-030",
@@ -406,23 +406,24 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     amount: "350",
     hasSlip: true,
     status: "rejected",
-    statusLabel: "ปฏิเสธ",
+    statusLabel: "ข้อมูลไม่ถูกต้อง",
   },
 ];
 
 /**
  * ป้าย Status Badge ตามสเปก Figma:
- * - รอตรวจ: BG #FFF2D9, Dot & Text #9A5B00
- * - ชำระแล้ว: BG #E6EEFA, Dot & Text #1F4F99
- * - พร้อมรับ: BG #E4F3EA, Dot & Text #1B7A43
- * - ปฏิเสธ: BG #FCE8E6, Dot & Text #B42318
+ * - รอตรวจสอบ: BG #FFF2D9, Dot & Text #9A5B00
+ * - ตรวจสอบเสร็จสิ้น: BG #E4F3EA, Dot & Text #1B7A43
+ * - ข้อมูลไม่ถูกต้อง: BG #FCE8E6, Dot & Text #B42318
  */
 function StatusBadge({ status, label }: { status: AdminOrderStatus; label?: string }) {
-  const configs: Record<AdminOrderStatus, { bg: string; color: string; defaultLabel: string }> = {
-    pending: { bg: "bg-[#FFF2D9]", color: "text-[#9A5B00]", defaultLabel: "รอตรวจ" },
-    paid: { bg: "bg-[#E6EEFA]", color: "text-[#1F4F99]", defaultLabel: "ชำระแล้ว" },
-    ready: { bg: "bg-[#E4F3EA]", color: "text-[#1B7A43]", defaultLabel: "พร้อมรับ" },
-    rejected: { bg: "bg-[#FCE8E6]", color: "text-[#B42318]", defaultLabel: "ปฏิเสธ" },
+  const configs: Record<
+    AdminOrderStatus,
+    { bg: string; color: string; dot: string; defaultLabel: string }
+  > = {
+    pending: { bg: "bg-[#FFF2D9]", color: "text-[#9A5B00]", dot: "#9A5B00", defaultLabel: "รอตรวจสอบ" },
+    verified: { bg: "bg-[#E4F3EA]", color: "text-[#1B7A43]", dot: "#1B7A43", defaultLabel: "ตรวจสอบเสร็จสิ้น" },
+    rejected: { bg: "bg-[#FCE8E6]", color: "text-[#B42318]", dot: "#B42318", defaultLabel: "ข้อมูลไม่ถูกต้อง" },
   };
 
   const config = configs[status] || configs.pending;
@@ -433,16 +434,7 @@ function StatusBadge({ status, label }: { status: AdminOrderStatus; label?: stri
     >
       <span
         className="w-[8px] h-[8px] rounded-full shrink-0"
-        style={{
-          backgroundColor:
-            status === "pending"
-              ? "#9A5B00"
-              : status === "paid"
-                ? "#1F4F99"
-                : status === "ready"
-                  ? "#1B7A43"
-                  : "#B42318",
-        }}
+        style={{ backgroundColor: config.dot }}
         aria-hidden="true"
       />
       <span className={`font-sans font-semibold text-[13px] leading-[21px] whitespace-nowrap ${config.color}`}>
@@ -480,8 +472,7 @@ export default function AdminOrderTable({
   const counts = useMemo(() => {
     return {
       pending: orders.filter((o) => o.status === "pending").length,
-      paid: orders.filter((o) => o.status === "paid").length,
-      ready: orders.filter((o) => o.status === "ready").length,
+      verified: orders.filter((o) => o.status === "verified").length,
       rejected: orders.filter((o) => o.status === "rejected").length,
       all: orders.length,
     };
@@ -489,10 +480,9 @@ export default function AdminOrderTable({
 
   // แท็บสถานะกรองข้อมูล
   const filterTabs = [
-    { id: "pending", label: `รอตรวจ (${counts.pending})` },
-    { id: "paid", label: "ชำระแล้ว" },
-    { id: "ready", label: "พร้อมรับ" },
-    { id: "rejected", label: "ปฏิเสธ" },
+    { id: "pending", label: `รอตรวจสอบ (${counts.pending})` },
+    { id: "verified", label: `ตรวจสอบเสร็จสิ้น (${counts.verified})` },
+    { id: "rejected", label: `ข้อมูลไม่ถูกต้อง (${counts.rejected})` },
     { id: "all", label: "ทั้งหมด" },
   ];
 

@@ -72,20 +72,24 @@ export default function HomePage() {
                 </p>
 
                 <div className="flex flex-wrap items-center gap-[16px] pt-2">
-                  <Link href="/order/size">
+                  <Link href="/th/order/size">
                     <Button
                       variant="Secondary"
                       label="สั่งจองเลย"
                       className="!px-[28px] !py-[14px] !bg-white !text-[#800020] hover:!bg-white/90"
                     />
                   </Link>
-                  <Link href="/orders">
-                    <Button
-                      variant="Ghost"
-                      label="ตารางไซส์"
-                      className="!px-[28px] !py-[14px] !text-white !border-white !border-[1.5px] hover:!bg-white/10"
-                    />
-                  </Link>
+                  {/* เลื่อนหน้าลงไปที่การ์ดตารางไซซ์ด้านล่างแบบนุ่มนวล */}
+                  <Button
+                    variant="Ghost"
+                    label="ตารางไซส์"
+                    onClick={() =>
+                      document
+                        .getElementById("size-chart")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
+                    className="!px-[28px] !py-[14px] !text-white !border-white !border-[1.5px] hover:!bg-white/10"
+                  />
                 </div>
               </div>
 
@@ -97,7 +101,7 @@ export default function HomePage() {
                   subtitle="รุ่นที่ 34 (B69) · Classic Polo"
                   price="350"
                   badgeText="Pre-Order"
-                  actionHref="/order/size"
+                  actionHref="/th/order/size"
                   actionLabel="สั่งจองเลย"
                   className="shadow-xl"
                 />
@@ -118,7 +122,7 @@ export default function HomePage() {
               </h1>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 pt-6 lg:pt-12">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 pt-6 lg:pt-12">
               <StepCard
                 stepNumber={1}
                 title="เลือกไซซ์"
@@ -235,7 +239,7 @@ export default function HomePage() {
                   </div>
 
                   {/* Action Button */}
-                  <Link href="/order/size">
+                  <Link href="/th/order/size">
                     <Button
                       variant="Primary"
                       label="สั่งจองเลย"
@@ -254,7 +258,7 @@ export default function HomePage() {
             {/* Outer Container (1200px, Gap: 32px) */}
             <div className="box-border flex flex-col lg:flex-row items-start gap-[32px] w-full max-w-[1200px]">
               {/* Card 1: ตารางไซซ์ (Size Chart) (584x547px, Padding: 28px, Gap: 20px) */}
-              <div className="box-border flex flex-col items-start p-[28px] gap-[20px] w-full lg:w-[584px] min-h-[547px] bg-white border border-[#E6DDDA] rounded-[16px]">
+              <div id="size-chart" className="scroll-mt-[96px] box-border flex flex-col items-start p-[28px] gap-[20px] w-full lg:w-[584px] min-h-[547px] bg-white border border-[#E6DDDA] rounded-[16px]">
                 {/* Header: SIZE CHART + Title */}
                 <div className="flex flex-col items-start gap-[8px]">
                   <span className="font-sans font-semibold text-[13px] leading-[21px] tracking-[0.1em] text-[#F26522]">

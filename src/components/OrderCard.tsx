@@ -15,7 +15,7 @@ export interface OderCardProps {
 
   /**
    * สถานะคำสั่งซื้อ (Status Badge)
-   * รองรับ: "Pending" | "Paid" | "Ready" | "Rejected" หรือคำภาษาไทย
+   * รองรับ: "Pending" | "Verified" | "Rejected" หรือคำภาษาไทย
    * @default "Pending"
    */
   status?: StatusType;
@@ -262,7 +262,7 @@ export default function OderCard({
   const cardContent = (
     <div
       onClick={onClick}
-      className={`box-border flex flex-col items-start pt-[20px] pr-[24px] pb-[20px] pl-[20px] gap-[16px] w-full max-w-[808px] min-h-[145px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] transition-shadow duration-200 ${
+      className={`box-border flex flex-col items-start pt-[20px] pr-[24px] pb-[20px] pl-[20px] gap-[16px] w-full min-h-[145px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] transition-shadow duration-200 ${
         onClick || href ? "cursor-pointer hover:shadow-md hover:border-[#800020]/30" : ""
       } ${className}`}
     >
@@ -336,7 +336,7 @@ export default function OderCard({
 
   if (href) {
     return (
-      <Link href={href} className="block w-full max-w-[808px] text-inherit no-underline">
+      <Link href={href} className="block w-full text-inherit no-underline">
         {cardContent}
       </Link>
     );

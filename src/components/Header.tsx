@@ -10,6 +10,8 @@ export interface NavItem {
   label: string;
   href: string;
   isActive?: boolean;
+  /** path เพิ่มเติม (ไม่มี locale) ที่ให้นับว่าเมนูนี้ active ด้วย เช่น หน้าชำระเงินของคำสั่งซื้อ */
+  activePatterns?: RegExp[];
 }
 
 export interface LanguageOption {
@@ -53,9 +55,13 @@ export interface HeaderProps {
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [
   { label: "หน้าแรก", href: "/th" },
-  { label: "สั่งจองเสื้อ", href: "/th/order/size" },
+  {
+    label: "สั่งจองเสื้อ",
+    href: "/th/order/size",
+    // หน้าชำระเงินและอัปโหลดสลิปเป็นขั้นตอนของการสั่งจองเสื้อ
+    activePatterns: [/^\/order(\/|$)/, /^\/orders\/[^/]+\/(payment|slip)$/],
+  },
   { label: "คำสั่งซื้อของฉัน", href: "/th/orders" },
-  { label: "คำถามที่พบบ่อย", href: "/th/faq" },
 ];
 
 const DEFAULT_LANGUAGES: LanguageOption[] = [
@@ -103,6 +109,17 @@ export default function Header({
 
     const currentPath = normalizePath(pathname);
     const targetPath = normalizePath(item.href);
+
+    // ถ้ามี path ใดในรายการอื่นจับคู่ได้แบบเฉพาะเจาะจง ให้เมนูนั้นได้ active ไป
+    if (item.activePatterns?.some((re) => re.test(currentPath))) {
+      return true;
+    }
+    const claimedByOther = navItems.some(
+      (other) => other !== item && other.activePatterns?.some((re) => re.test(currentPath))
+    );
+    if (claimedByOther) {
+      return false;
+    }
 
     // สำหรับเมนูหน้าแรก (Home) ต้องตรงกันแบบเป๊ะๆ เท่านั้น
     if (targetPath === "/") {
@@ -173,7 +190,7 @@ export default function Header({
                 href={item.href}
                 className={`text-[15px] xl:text-[16px] leading-[26.4px] whitespace-nowrap transition-colors ${
                   isActive
-                    ? "text-[#800020] font-semibold"
+                    ? "text-[#800020] font-semibold underline decoration-2 underline-offset-[8px]"
                     : "text-[#625B5D] font-medium hover:text-[#800020]"
                 }`}
               >

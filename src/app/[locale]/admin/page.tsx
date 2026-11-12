@@ -112,11 +112,9 @@ export default function AdminPage() {
     const totalCount = orders.length;
     const pendingCount = orders.filter((o) => o.status === "pending").length;
     const verifiedCount = orders.filter((o) => o.status !== "pending").length;
-    const approvedCount = orders.filter(
-      (o) => o.status === "paid" || o.status === "ready"
-    ).length;
+    const approvedCount = orders.filter((o) => o.status === "verified").length;
     const totalRevenue = orders
-      .filter((o) => o.status === "paid" || o.status === "ready")
+      .filter((o) => o.status === "verified")
       .reduce((sum, o) => sum + Number(o.amount || 0), 0);
 
     return {
@@ -151,23 +149,23 @@ export default function AdminPage() {
     [selectedOrder]
   );
 
-  // อนุมัติสลิป (เปลี่ยนสถานะเป็น "ชำระแล้ว")
+  // อนุมัติสลิป (เปลี่ยนสถานะเป็น "ตรวจสอบเสร็จสิ้น")
   const handleApproveOrder = (order: AdminOrderRecord) => {
     setOrders((prev) =>
       prev.map((item) =>
         item.id === order.id
-          ? { ...item, status: "paid", statusLabel: "ชำระแล้ว" }
+          ? { ...item, status: "verified", statusLabel: "ตรวจสอบเสร็จสิ้น" }
           : item
       )
     );
   };
 
-  // ปฏิเสธสลิป (เปลี่ยนสถานะเป็น "ปฏิเสธ")
+  // ปฏิเสธสลิป (เปลี่ยนสถานะเป็น "ข้อมูลไม่ถูกต้อง")
   const handleRejectOrder = (order: AdminOrderRecord) => {
     setOrders((prev) =>
       prev.map((item) =>
         item.id === order.id
-          ? { ...item, status: "rejected", statusLabel: "ปฏิเสธ" }
+          ? { ...item, status: "rejected", statusLabel: "ข้อมูลไม่ถูกต้อง" }
           : item
       )
     );
@@ -249,7 +247,7 @@ export default function AdminPage() {
                   isAmountMatched={selectedMeta.isAmountMatched}
                   disabled={selectedOrder.status !== "pending"}
                   approveLabel={
-                    selectedOrder.status === "paid" || selectedOrder.status === "ready"
+                    selectedOrder.status === "verified"
                       ? "อนุมัติแล้ว"
                       : "อนุมัติการชำระเงิน"
                   }

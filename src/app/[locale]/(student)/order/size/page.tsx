@@ -9,6 +9,7 @@ import Footer from "@/components/Footer";
 import Button from "@/components/Button";
 import Stepper from "@/components/Stepper";
 import PoloSlideshow from "@/components/PoloSlideshow";
+import { getNextOrderNumber } from "@/lib/mockOrderStore";
 
 const features = [
   { label: "สีเลือดหมู ปกขลิบสีขาว", src: "/CollarPolo.png" },
@@ -62,9 +63,10 @@ export default function SelectSizePage() {
   }
 
   function goToPayment() {
-    // ยังไม่มีฐานข้อมูล ใช้เลขคำสั่งซื้อตัวอย่างไปก่อน (บท Supabase จะสร้างเลขจริง)
+    // ยังไม่มีฐานข้อมูล: ออกเลขคำสั่งซื้อจากคลังชั่วคราว (บท Supabase จะสร้างเลขจริง)
     // ส่งไซซ์และจำนวนที่เลือกไปทาง URL ให้หน้าชำระเงินแสดงยอดถูกต้อง
-    router.push(`/th/orders/ENG-000123/payment?size=${selectedSize}&qty=${quantity}`);
+    const orderNumber = getNextOrderNumber();
+    router.push(`/th/orders/${orderNumber}/payment?size=${selectedSize}&qty=${quantity}`);
   }
 
   return (

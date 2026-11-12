@@ -4,25 +4,21 @@ import React from "react";
 
 export type StatusType =
   | "Pending"
-  | "Paid"
-  | "Ready"
+  | "Verified"
   | "Rejected"
   | "pending"
-  | "paid"
-  | "ready"
+  | "verified"
   | "rejected"
   | "รอตรวจสอบ"
-  | "ชำระแล้ว"
-  | "พร้อมรับ"
-  | "ต้องแก้ไข";
+  | "ตรวจสอบเสร็จสิ้น"
+  | "ข้อมูลไม่ถูกต้อง";
 
 export interface StatusProps {
   /**
    * สถานะของคำสั่งซื้อ:
    * - "Pending" | "pending": รอตรวจสอบ (พื้นหลัง #FFF2D9, จุดและข้อความ #9A5B00)
-   * - "Paid" | "paid": ชำระแล้ว (พื้นหลัง #E6EEFA, จุดและข้อความ #1F4F99)
-   * - "Ready" | "ready": พร้อมรับ (พื้นหลัง #E4F3EA, จุดและข้อความ #1B7A43)
-   * - "Rejected" | "rejected": ต้องแก้ไข (พื้นหลัง #FCE8E6, จุดและข้อความ #B42318)
+   * - "Verified" | "verified": ตรวจสอบเสร็จสิ้น (พื้นหลัง #E4F3EA, จุดและข้อความ #1B7A43)
+   * - "Rejected" | "rejected": ข้อมูลไม่ถูกต้อง (พื้นหลัง #FCE8E6, จุดและข้อความ #B42318)
    * @default "Pending"
    */
   status?: StatusType;
@@ -63,20 +59,14 @@ const STATUS_CONFIGS: Record<string, StatusStyleConfig> = {
     colorClass: "text-[#9A5B00]",
     dotColorClass: "bg-[#9A5B00]",
   },
-  paid: {
-    defaultLabel: "ชำระแล้ว",
-    bgClass: "bg-[#E6EEFA]",
-    colorClass: "text-[#1F4F99]",
-    dotColorClass: "bg-[#1F4F99]",
-  },
-  ready: {
-    defaultLabel: "พร้อมรับ",
+  verified: {
+    defaultLabel: "ตรวจสอบเสร็จสิ้น",
     bgClass: "bg-[#E4F3EA]",
     colorClass: "text-[#1B7A43]",
     dotColorClass: "bg-[#1B7A43]",
   },
   rejected: {
-    defaultLabel: "ต้องแก้ไข",
+    defaultLabel: "ข้อมูลไม่ถูกต้อง",
     bgClass: "bg-[#FCE8E6]",
     colorClass: "text-[#B42318]",
     dotColorClass: "bg-[#B42318]",
@@ -87,9 +77,8 @@ const STATUS_CONFIGS: Record<string, StatusStyleConfig> = {
 const normalizeStatusKey = (status: StatusType): string => {
   const normalized = String(status).toLowerCase().trim();
   if (normalized === "รอตรวจสอบ") return "pending";
-  if (normalized === "ชำระแล้ว") return "paid";
-  if (normalized === "พร้อมรับ") return "ready";
-  if (normalized === "ต้องแก้ไข") return "rejected";
+  if (normalized === "ตรวจสอบเสร็จสิ้น") return "verified";
+  if (normalized === "ข้อมูลไม่ถูกต้อง") return "rejected";
   return normalized;
 };
 
@@ -101,8 +90,7 @@ const normalizeStatusKey = (status: StatusType): string => {
  * - Typography: IBM Plex Sans Thai 600 (SemiBold), Size 13px, Line-height 21px
  * - Color codes:
  *   - Pending:  BG: #FFF2D9, Text/Dot: #9A5B00
- *   - Paid:     BG: #E6EEFA, Text/Dot: #1F4F99
- *   - Ready:    BG: #E4F3EA, Text/Dot: #1B7A43
+ *   - Verified: BG: #E4F3EA, Text/Dot: #1B7A43
  *   - Rejected: BG: #FCE8E6, Text/Dot: #B42318
  */
 export default function Status({
