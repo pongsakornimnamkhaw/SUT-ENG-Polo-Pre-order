@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+// Link/usePathname ของ next-intl: ใส่ /th หรือ /en ให้เอง และคืน path ที่ไม่มีภาษา
+import { Link, usePathname } from "@/i18n/navigation";
+import LanguageToggle from "@/components/LanguageToggle";
 
 export interface NavItem {
   id?: string | number;
@@ -12,11 +14,6 @@ export interface NavItem {
   isActive?: boolean;
   /** path เพิ่มเติม (ไม่มี locale) ที่ให้นับว่าเมนูนี้ active ด้วย เช่น หน้าชำระเงินของคำสั่งซื้อ */
   activePatterns?: RegExp[];
-}
-
-export interface LanguageOption {
-  code: string;
-  label: string;
 }
 
 export interface UserProfile {
@@ -34,13 +31,6 @@ export interface HeaderProps {
   /** Navigation items */
   navItems?: NavItem[];
 
-  /** Currently selected language code (default: "TH") */
-  currentLocale?: string;
-  /** Available languages list */
-  languages?: LanguageOption[];
-  /** Callback when user changes language */
-  onLocaleChange?: (locale: string) => void;
-
   /** User profile information */
   user?: UserProfile;
   /** Callback when user profile pill is clicked */
@@ -53,41 +43,34 @@ export interface HeaderProps {
   className?: string;
 }
 
-const DEFAULT_NAV_ITEMS: NavItem[] = [
-  { label: "หน้าแรก", href: "/th" },
-  {
-    label: "สั่งจองเสื้อ",
-    href: "/th/order/size",
-    // หน้าชำระเงินและอัปโหลดสลิปเป็นขั้นตอนของการสั่งจองเสื้อ
-    activePatterns: [/^\/order(\/|$)/, /^\/orders\/[^/]+\/(payment|slip)$/],
-  },
-  { label: "คำสั่งซื้อของฉัน", href: "/th/orders" },
-];
-
-const DEFAULT_LANGUAGES: LanguageOption[] = [
-  { code: "TH", label: "TH" },
-  { code: "EN", label: "EN" },
-];
-
-const DEFAULT_USER: UserProfile = {
-  name: "ทดสอบ UI",
-  avatarText: "U",
-};
+// เมนูหลัก (เขียน path โดยไม่ต้องมี /th หรือ /en — Link จะเติมให้ตามภาษาปัจจุบัน)
+function getDefaultNavItems(t: (key: "home" | "order" | "myOrders") => string): NavItem[] {
+  return [
+    { label: t("home"), href: "/" },
+    {
+      label: t("order"),
+      href: "/order/size",
+      // หน้าชำระเงินและอัปโหลดสลิปเป็นขั้นตอนของการสั่งจองเสื้อ
+      activePatterns: [/^\/order(\/|$)/, /^\/orders\/[^/]+\/(payment|slip)$/],
+    },
+    { label: t("myOrders"), href: "/orders" },
+  ];
+}
 
 export default function Header({
   logoSrc = "/ENGi Lettermark-TH-Burgundy.png",
   logoAlt = "SUT Engineering Polo",
-  logoHref = "/th",
+  logoHref = "/",
   customLogo,
-  navItems = DEFAULT_NAV_ITEMS,
-  currentLocale = "TH",
-  languages = DEFAULT_LANGUAGES,
-  onLocaleChange,
-  user = DEFAULT_USER,
+  navItems: navItemsProp,
+  user: userProp,
   onUserClick,
   customChevronIcon,
   className = "",
 }: HeaderProps) {
+  const t = useTranslations("Header");
+  const navItems = navItemsProp ?? getDefaultNavItems(t);
+  const user = userProp ?? { name: t("demoUser"), avatarText: "U" };
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -129,29 +112,6 @@ export default function Header({
     // สำหรับเมนูอื่นๆ ต้องตรงกันเป๊ะ หรือเป็นหน้าย่อย (subpath)
     return currentPath === targetPath || currentPath.startsWith(`${targetPath}/`);
   };
-
-  const renderLangToggle = () => (
-    <div className="flex items-center p-[3px] gap-[2px] rounded-full bg-[#F3EEEC]">
-      {languages.map((lang) => {
-        const isSelected =
-          lang.code.toUpperCase() === currentLocale.toUpperCase();
-        return (
-          <button
-            key={lang.code}
-            type="button"
-            onClick={() => onLocaleChange?.(lang.code)}
-            className={`px-[12px] py-[5px] rounded-full text-[13px] leading-[21.45px] font-semibold transition-colors cursor-pointer ${
-              isSelected
-                ? "bg-[#800020] text-white"
-                : "bg-transparent text-[#625B5D] hover:text-[#1E1A1B]"
-            }`}
-          >
-            {lang.label}
-          </button>
-        );
-      })}
-    </div>
-  );
 
   return (
     <header
@@ -203,7 +163,7 @@ export default function Header({
         {/* 3. Actions & Mobile Hamburger Button */}
         <div className="flex items-center gap-[8px] sm:gap-[12px] lg:gap-[16px] h-[46px]">
           {/* 3.1 Lang Toggle (แสดงบนแท็บเล็ตและเดสก์ท็อป, มือถือซ่อนไปอยู่ในเมนู) */}
-          <div className="hidden sm:block">{renderLangToggle()}</div>
+          <div className="hidden sm:block"><LanguageToggle /></div>
 
           {/* 3.2 User Pill */}
           <button
@@ -223,7 +183,7 @@ export default function Header({
                 />
               ) : (
                 <span>
-                  {user.avatarText ?? (user.name ? user.name.charAt(0) : "ส")}
+                  {user.avatarText ?? (user.name ? user.name.charAt(0) : "U")}
                 </span>
               )}
             </div>
@@ -264,7 +224,7 @@ export default function Header({
             type="button"
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             aria-expanded={isMobileMenuOpen}
-            aria-label={isMobileMenuOpen ? "ปิดเมนู" : "เปิดเมนู"}
+            aria-label={isMobileMenuOpen ? t("closeMenu") : t("openMenu")}
             className="lg:hidden flex items-center justify-center w-[40px] h-[40px] rounded-[10px] border border-[#E6DDDA] bg-white text-[#1E1A1B] hover:bg-[#FAF7F5] transition-colors cursor-pointer shrink-0"
           >
             {isMobileMenuOpen ? (
@@ -306,7 +266,7 @@ export default function Header({
       {/* 4. Mobile & Tablet Dropdown Menu (< lg) */}
       {isMobileMenuOpen && (
         <div className="lg:hidden absolute top-full left-0 right-0 bg-white border-b border-[#E6DDDA] shadow-lg px-4 sm:px-6 md:px-10 py-4 flex flex-col gap-3">
-          <nav className="flex flex-col gap-1" aria-label="เมนูหลัก">
+          <nav className="flex flex-col gap-1" aria-label={t("mainMenu")}>
             {navItems.map((item, index) => {
               const isActive = isItemActive(item);
               return (
@@ -331,7 +291,7 @@ export default function Header({
             <span className="text-[14px] font-medium text-[#1E1A1B]">
               {user.name}
             </span>
-            {renderLangToggle()}
+            <LanguageToggle />
           </div>
         </div>
       )}

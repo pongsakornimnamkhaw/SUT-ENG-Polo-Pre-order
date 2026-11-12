@@ -1,0 +1,36 @@
+// Layout ของทุกหน้าที่อยู่ใต้ /th หรือ /en
+// Layout นี้ถูกวาดใหม่ทุกครั้งที่ภาษาใน URL เปลี่ยน จึงต้องเป็นที่วางตัวส่งข้อความแปล
+// (ถ้าวางไว้ที่ app/layout.tsx กดสลับภาษาแล้วข้อความจะยังเป็นภาษาเดิม จนกว่าจะรีเฟรช)
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { routing } from "@/i18n/routing";
+import HtmlLang from "@/components/HtmlLang";
+
+// ชื่อแท็บและคำอธิบายเว็บ เปลี่ยนตามภาษา
+export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Metadata" });
+  return {
+    title: t("title"),
+    description: t("description"),
+  };
+}
+
+export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
+  const { locale } = await params;
+  // ภาษาที่ไม่รองรับ เช่น /fr/... ให้ขึ้นหน้า 404
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  setRequestLocale(locale);
+
+  return (
+    // ส่งข้อความแปลของภาษานี้ให้ Client Component ทุกตัวใช้ useTranslations ได้
+    <NextIntlClientProvider>
+      <HtmlLang />
+      {children}
+    </NextIntlClientProvider>
+  );
+}

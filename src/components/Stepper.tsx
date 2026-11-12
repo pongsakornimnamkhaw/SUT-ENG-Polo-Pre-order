@@ -1,12 +1,15 @@
 import { Fragment } from "react";
+import { useTranslations } from "next-intl";
 
-const steps = ["เลือกไซซ์", "ชำระเงิน", "อัปโหลดสลิป"];
+const stepKeys = ["size", "payment", "slip"] as const;
 
 type StepperProps = {
     current: number; // ขั้นตอนปัจจุบัน 1, 2 หรือ 3
 };
 
 export default function Stepper({ current }: StepperProps) {
+    const t = useTranslations("Stepper");
+    const steps = stepKeys.map((key) => t(key));
     return (
         <div className="inline-flex items-center gap-3 rounded-2xl border border-[#E6DDDA] bg-white px-6 py-4">
             {steps.map((label, index) => {

@@ -2,8 +2,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Button from "@/components/Button";
@@ -21,19 +22,13 @@ const validSizes = ["S", "M", "L", "XL", "2XL", "3XL"];
 const acceptedTypes = ["image/jpeg", "image/png", "application/pdf"];
 const maxFileSize = 5 * 1024 * 1024;
 
-const banks = [
-  { value: "kbank", label: "กสิกรไทย" },
-  { value: "scb", label: "ไทยพาณิชย์" },
-  { value: "bbl", label: "กรุงเทพ" },
-  { value: "ktb", label: "กรุงไทย" },
-  { value: "bay", label: "กรุงศรีอยุธยา" },
-  { value: "ttb", label: "ทหารไทยธนชาต" },
-  { value: "gsb", label: "ออมสิน" },
-  { value: "other", label: "อื่น ๆ" },
-];
+// ชื่อธนาคารแต่ละภาษาอยู่ใน messages ที่ SlipPage.banks.<รหัส>
+const bankCodes = ["kbank", "scb", "bbl", "ktb", "bay", "ttb", "gsb", "other"] as const;
 
 export default function UploadSlipPage() {
   const router = useRouter();
+  const t = useTranslations("SlipPage");
+  const banks = bankCodes.map((code) => ({ value: code, label: t(`banks.${code}`) }));
   const { orderId } = useParams<{ orderId: string }>();
 
   // ไซซ์/จำนวนส่งต่อมาจากหน้าชำระเงิน เช่น ?size=XL&qty=3 (ถ้าไม่มีหรือค่าแปลก ใช้ M × 1)
@@ -54,11 +49,11 @@ export default function UploadSlipPage() {
   function handleFile(file: File | undefined) {
     if (!file) return;
     if (!acceptedTypes.includes(file.type)) {
-      setFileError("รองรับเฉพาะไฟล์ JPG, PNG หรือ PDF");
+      setFileError(t("errorType"));
       return;
     }
     if (file.size > maxFileSize) {
-      setFileError("ไฟล์ใหญ่เกิน 5 MB กรุณาเลือกไฟล์ที่เล็กกว่านี้");
+      setFileError(t("errorSize"));
       return;
     }
     setFileError("");
@@ -72,14 +67,14 @@ export default function UploadSlipPage() {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!slipFile) {
-      setFileError("กรุณาแนบสลิปก่อนยืนยัน");
+      setFileError(t("errorRequired"));
       return;
     }
     // ยังไม่มีฐานข้อมูล: บันทึกคำสั่งซื้อไว้ในคลังชั่วคราว (รีเฟรชแล้วหาย)
     // แล้วพาไปหน้าคำสั่งซื้อของฉัน (บท Supabase จะบันทึกลงฐานข้อมูลและอัปโหลดไฟล์จริง)
     addOrder({ orderNumber: orderId, size, quantity, unitPrice: price });
     setSubmitted(true);
-    setTimeout(() => router.push("/th/orders"), 1500);
+    setTimeout(() => router.push("/orders"), 1500);
   }
 
   return (
@@ -90,10 +85,10 @@ export default function UploadSlipPage() {
           <Stepper current={3} />
 
           <h1 className="mt-8 font-heading text-[28px] sm:text-[34px] font-semibold">
-            อัปโหลดสลิปการโอนเงิน
+            {t("title")}
           </h1>
           <p className="mt-2 text-secondary">
-            แนบหลักฐานการโอน เจ้าหน้าที่จะตรวจสอบและอัปเดตสถานะให้ในหน้าคำสั่งซื้อของฉัน
+            {t("subtitle")}
           </p>
 
           <form
@@ -102,7 +97,7 @@ export default function UploadSlipPage() {
           >
             {/* ฝั่งซ้าย: แนบสลิป + ข้อมูลการโอน */}
             <div className="rounded-2xl border border-[#E6DDDA] bg-white p-6">
-              <h2 className="font-heading text-lg font-semibold">แนบสลิป</h2>
+              <h2 className="font-heading text-lg font-semibold">{t("attach")}</h2>
 
               {/* ช่องเลือกไฟล์ (ซ่อนไว้ กดผ่านกล่องลากวางแทน) */}
               <input
@@ -125,7 +120,7 @@ export default function UploadSlipPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{slipFile.name}</p>
                     <p className="text-sm text-green-700">
-                      {(slipFile.size / 1024 / 1024).toFixed(1)} MB · เลือกไฟล์แล้ว
+                      {t("fileChosen", { size: (slipFile.size / 1024 / 1024).toFixed(1) })}
                     </p>
                   </div>
                   <button
@@ -136,7 +131,7 @@ export default function UploadSlipPage() {
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.5" className="size-4 text-green-700" aria-hidden="true">
                       <path d="M4 8.5l2.5 2.5L12 5.5" />
                     </svg>
-                    เปลี่ยนไฟล์
+                    {t("changeFile")}
                   </button>
                 </div>
               ) : (
@@ -169,10 +164,10 @@ export default function UploadSlipPage() {
                     </svg>
                   </span>
                   <p className="mt-4 font-medium">
-                    ลากไฟล์มาวางที่นี่ หรือ <span className="font-semibold text-burgundy">เลือกไฟล์</span>
+                    {t("dropHint")} <span className="font-semibold text-burgundy">{t("chooseFile")}</span>
                   </p>
                   <p className="mt-1 text-sm text-secondary">
-                    รองรับ JPG, PNG หรือ PDF ขนาดไม่เกิน 5 MB
+                    {t("accepted")}
                   </p>
                 </div>
               )}
@@ -183,12 +178,12 @@ export default function UploadSlipPage() {
                 </p>
               )}
 
-              <h2 className="mt-8 font-heading text-lg font-semibold">ข้อมูลการโอน</h2>
+              <h2 className="mt-8 font-heading text-lg font-semibold">{t("transferInfo")}</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <FormField label="วันที่โอน" type="date" name="transferDate" required />
-                <FormField label="เวลาโอน" type="time" name="transferTime" required />
+                <FormField label={t("date")} type="date" name="transferDate" required />
+                <FormField label={t("time")} type="time" name="transferTime" required />
                 <FormField
-                  label="ยอดเงินที่โอน (บาท)"
+                  label={t("amount")}
                   type="text"
                   name="amount"
                   defaultValue={total.toFixed(2)}
@@ -196,7 +191,7 @@ export default function UploadSlipPage() {
                 />
               </div>
               <div className="mt-4">
-                <SelectField label="โอนจากธนาคาร" placeholder="เลือกธนาคาร" options={banks} />
+                <SelectField label={t("bank")} placeholder={t("bankPlaceholder")} options={banks} />
               </div>
             </div>
 
@@ -206,25 +201,22 @@ export default function UploadSlipPage() {
 
               <div className="flex gap-2 rounded-xl bg-[#EAF1FB] p-4 text-sm text-[#1F4E99]">
                 <span aria-hidden="true">ⓘ</span>
-                <p>
-                  หลังยืนยัน สถานะจะเป็น “รอตรวจสอบสลิป” และเปลี่ยนเป็น “ชำระเงินแล้ว”
-                  เมื่อเจ้าหน้าที่ตรวจสอบเรียบร้อย
-                </p>
+                <p>{t("note")}</p>
               </div>
 
               {submitted ? (
                 <p className="rounded-xl bg-green-50 p-4 text-center font-semibold text-green-800" role="status">
-                  ส่งสลิปเรียบร้อย กำลังไปหน้าคำสั่งซื้อของฉัน...
+                  {t("success")}
                 </p>
               ) : (
-                <Button fullWidth type="submit" label="ยืนยันการสั่งจอง" />
+                <Button fullWidth type="submit" label={t("confirm")} />
               )}
 
               <Link
-                href={`/th/orders/${orderId}/payment?size=${size}&qty=${quantity}`}
+                href={`/orders/${orderId}/payment?size=${size}&qty=${quantity}`}
                 className="py-2 text-center text-sm font-semibold text-burgundy hover:underline"
               >
-                ย้อนกลับไปหน้า QR
+                {t("backToQr")}
               </Link>
             </div>
           </form>

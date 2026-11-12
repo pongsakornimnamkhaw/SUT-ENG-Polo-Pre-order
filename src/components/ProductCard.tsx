@@ -2,7 +2,8 @@
 
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import Button from "@/components/Button";
 
 export interface ProductCardProps {
@@ -45,14 +46,14 @@ export default function ProductCard({
   imageSrc,
   imageAlt = "SUT Engineering Polo Shirt",
   customImage,
-  title = "เสื้อโปโลวิศวกรรมศาสตร์ มทส.",
+  title: titleProp,
   subtitle = "SUT Engineering Polo Shirt",
   description,
   price = "350",
   originalPrice,
   badgeText = "Pre-Order",
   customBadge,
-  actionLabel = "สั่งจองเลย",
+  actionLabel: actionLabelProp,
   actionVariant = "Primary",
   onActionClick,
   actionHref,
@@ -61,6 +62,9 @@ export default function ProductCard({
   onClick,
   className = "",
 }: ProductCardProps) {
+  const t = useTranslations("ProductCard");
+  const title = titleProp ?? t("defaultTitle");
+  const actionLabel = actionLabelProp ?? t("defaultAction");
   const cardContent = (
     <div
       onClick={onClick}
@@ -141,7 +145,7 @@ export default function ProductCard({
         {/* Footer: Price & Action */}
         <div className="flex items-center justify-between pt-2 border-t border-[#F3EEEC] mt-2">
           <div className="flex flex-col">
-            <span className="text-[11px] text-[#6D6E70]">ราคา</span>
+            <span className="text-[11px] text-[#6D6E70]">{t("priceLabel")}</span>
             <div className="flex items-baseline gap-1.5">
               <span className="font-heading font-bold text-xl text-[#800020]">
                 ฿{price}

@@ -4,13 +4,15 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 
 export type Slide = { src: string; alt: string };
 
-export const POLO_SLIDES: Slide[] = [
-  { src: "/FrontPolo.png", alt: "เสื้อโปโลสำนักวิชาวิศวกรรมศาสตร์ ด้านหน้า" },
-  { src: "/BackPolo.png", alt: "เสื้อโปโลสำนักวิชาวิศวกรรมศาสตร์ ด้านหลัง" },
-];
+// รูปเริ่มต้น (ข้อความ alt แปลตามภาษาในตัว component)
+const POLO_IMAGES = [
+  { src: "/FrontPolo.png", altKey: "front" },
+  { src: "/BackPolo.png", altKey: "back" },
+] as const;
 
 type PoloSlideshowProps = {
   slides?: Slide[];
@@ -27,7 +29,7 @@ type PoloSlideshowProps = {
 };
 
 export default function PoloSlideshow({
-  slides = POLO_SLIDES,
+  slides: slidesProp,
   interval = 5000,
   sizes,
   priority = false,
@@ -35,6 +37,8 @@ export default function PoloSlideshow({
   activeIndex,
   onIndexChange,
 }: PoloSlideshowProps) {
+  const t = useTranslations("Polo");
+  const slides = slidesProp ?? POLO_IMAGES.map((image) => ({ src: image.src, alt: t(image.altKey) }));
   const [ownIndex, setOwnIndex] = useState(initialIndex);
   const current = activeIndex ?? ownIndex;
 

@@ -2,21 +2,20 @@
 // เก็บไว้ในหน่วยความจำของเบราว์เซอร์เท่านั้น: เปลี่ยนหน้าภายในเว็บแล้วข้อมูลยังอยู่
 // แต่ถ้ากดรีเฟรชหรือปิดแท็บ ข้อมูลจะหายทั้งหมด (บท Supabase จะเปลี่ยนไปเก็บในฐานข้อมูลจริง)
 import { useSyncExternalStore } from "react";
-import { StatusType } from "@/components/Status";
 
+// เก็บเฉพาะข้อมูลดิบ ส่วนข้อความที่แสดง (สถานะ, วันที่, หน่วยเงิน) ให้หน้าเว็บแปลตามภาษาเอง
 export interface OrderItem {
   id: string;
   orderNumber: string;
-  status: StatusType;
   statusCode: "pending" | "verified" | "rejected";
-  itemName: string;
   size: string;
   quantity: number;
-  price: number | string;
-  currency: string;
-  orderDate: string;
+  /** ราคารวม (บาท) */
+  price: number;
+  /** เวลาที่สั่ง แบบ ISO เช่น 2026-11-12T14:35:00.000Z */
+  orderedAt: string;
   imageSrc?: string;
-  actionLabel?: string;
+  /** path ไม่มีภาษานำหน้า (Link ของ next-intl จะเติม /th หรือ /en ให้) */
   actionHref?: string;
 }
 
@@ -48,23 +47,15 @@ export function getNextOrderNumber() {
 export function addOrder(input: { orderNumber: string; size: string; quantity: number; unitPrice: number }) {
   if (orders.some((o) => o.orderNumber === input.orderNumber)) return;
 
-  const now = new Date();
-  const date = now.toLocaleDateString("th-TH", { day: "2-digit", month: "short", year: "numeric" });
-  const time = now.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
-
   const newOrder: OrderItem = {
     id: input.orderNumber,
     orderNumber: input.orderNumber,
-    status: "Pending",
     statusCode: "pending",
-    itemName: "เสื้อโปโลสำนักวิชาฯ",
     size: input.size,
     quantity: input.quantity,
     price: input.unitPrice * input.quantity,
-    currency: "บาท",
-    orderDate: `สั่งเมื่อ ${date} · ${time}`,
-    actionLabel: "ดู",
-    actionHref: `/th/orders/${input.orderNumber}/payment?size=${input.size}&qty=${input.quantity}`,
+    orderedAt: new Date().toISOString(),
+    actionHref: `/orders/${input.orderNumber}/payment?size=${input.size}&qty=${input.quantity}`,
   };
 
   // สร้าง array ใหม่ทุกครั้ง เพื่อให้ React รู้ว่าข้อมูลเปลี่ยนแล้ววาดหน้าใหม่

@@ -2,7 +2,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import Image from "next/image";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -11,11 +12,12 @@ import Stepper from "@/components/Stepper";
 import PoloSlideshow from "@/components/PoloSlideshow";
 import { getNextOrderNumber } from "@/lib/mockOrderStore";
 
+// ข้อความของแต่ละจุดเด่นอยู่ใน messages ที่ SizePage.features.<key>
 const features = [
-  { label: "สีเลือดหมู ปกขลิบสีขาว", src: "/CollarPolo.png" },
-  { label: "ปักโลโก้สำนักวิชาฯ ที่อกซ้าย", src: "/LogoPolo.png" },
-  { label: "ปักข้อความ Institute of Engineering, SUT ที่แขน", src: "/RightPolo.png" },
-];
+  { key: "collar", src: "/CollarPolo.png" },
+  { key: "logo", src: "/LogoPolo.png" },
+  { key: "sleeve", src: "/RightPolo.png" },
+] as const;
 const sizes = ["S", "M", "L", "XL", "2XL", "3XL"];
 // ตารางไซซ์ (หน่วย: นิ้ว) — ค่าตัวอย่าง ให้แก้เป็นขนาดจริงจากร้านผลิตเสื้อ
 const sizeChart = [
@@ -27,9 +29,9 @@ const sizeChart = [
   { size: "3XL", chest: 46, length: 31 },
 ];
 const images = [
-  { src: "/FrontPolo.png", alt: "รูปเสื้อด้านหน้า" },
-  { src: "/BackPolo.png", alt: "รูปเสื้อด้านหลัง" },
-];
+  { src: "/FrontPolo.png", altKey: "front" },
+  { src: "/BackPolo.png", altKey: "back" },
+] as const;
 
 const price = 350;
 const minQuantity = 1;
@@ -37,6 +39,10 @@ const maxQuantity = 10;
 
 export default function SelectSizePage() {
   const router = useRouter();
+  const t = useTranslations("SizePage");
+  const tPolo = useTranslations("Polo");
+  const tc = useTranslations("Common");
+  const slides = images.map((image) => ({ src: image.src, alt: tPolo(image.altKey) }));
 
   // state = ค่าที่เปลี่ยนได้เมื่อผู้ใช้กด แล้วหน้าจะวาดใหม่ตามค่าล่าสุด
   const [selectedSize, setSelectedSize] = useState("M");
@@ -66,7 +72,7 @@ export default function SelectSizePage() {
     // ยังไม่มีฐานข้อมูล: ออกเลขคำสั่งซื้อจากคลังชั่วคราว (บท Supabase จะสร้างเลขจริง)
     // ส่งไซซ์และจำนวนที่เลือกไปทาง URL ให้หน้าชำระเงินแสดงยอดถูกต้อง
     const orderNumber = getNextOrderNumber();
-    router.push(`/th/orders/${orderNumber}/payment?size=${selectedSize}&qty=${quantity}`);
+    router.push(`/orders/${orderNumber}/payment?size=${selectedSize}&qty=${quantity}`);
   }
 
   return (
@@ -86,14 +92,14 @@ export default function SelectSizePage() {
                 <span className="italic text-burgundy lg:block">Polo.</span>
               </h1>
               <p className="mt-3 text-secondary lg:text-lg">
-                เสื้อโปโลสำนักวิชาวิศวกรรมศาสตร์ มทส.
+                {t("subtitle")}
               </p>
               <div className="mt-3 lg:mt-5 flex items-baseline gap-2">
                 <span className="font-heading text-[32px] lg:text-[40px] font-semibold text-accent">
                   {price}
                 </span>
                 <span className="text-secondary">
-                  บาท / ตัว
+                  {t("perPiece")}
                 </span>
               </div>
             </div>
@@ -102,7 +108,7 @@ export default function SelectSizePage() {
             <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
               <div className="relative aspect-[27/25] overflow-hidden rounded-2xl bg-[#F7E9EC]">
                 <PoloSlideshow
-                  slides={images}
+                  slides={slides}
                   activeIndex={activeImage}
                   onIndexChange={setActiveImage}
                   sizes="(min-width: 1024px) 50vw, 100vw"
@@ -110,7 +116,7 @@ export default function SelectSizePage() {
                 />
               </div>
               <div className="mt-4 flex gap-3">
-                {images.map((image, index) => (
+                {slides.map((image, index) => (
                   <button
                     key={image.src}
                     type="button"
@@ -135,14 +141,14 @@ export default function SelectSizePage() {
             <div className="lg:col-start-2 lg:row-start-2">
               <hr className="lg:mt-6 border-[#E6DDDA]" />
               <div className="mt-6 flex items-baseline gap-2">
-                <span className="font-heading text-lg font-semibold">เลือกไซซ์</span>
-                <span className="text-sm text-secondary">เลือกแล้ว: {selectedSize}</span>
+                <span className="font-heading text-lg font-semibold">{t("chooseSize")}</span>
+                <span className="text-sm text-secondary">{t("selected", { size: selectedSize })}</span>
                 <button
                   type="button"
                   onClick={() => setSizeChartOpen(true)}
                   className="ml-auto text-sm font-semibold text-burgundy cursor-pointer hover:underline"
                 >
-                  ดูตารางไซซ์
+                  {t("viewSizeChart")}
                 </button>
               </div>
               <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -155,13 +161,13 @@ export default function SelectSizePage() {
                 ))}
               </div>
               <div className="mt-6 flex items-center justify-between">
-                <span className="font-heading text-lg font-semibold">จำนวน</span>
+                <span className="font-heading text-lg font-semibold">{t("quantity")}</span>
                 <div className="inline-flex items-center rounded-xl border border-[#E6DDDA] bg-white">
                   <button
                     type="button"
                     onClick={decreaseQuantity}
                     disabled={quantity <= minQuantity}
-                    aria-label="ลดจำนวน"
+                    aria-label={t("decrease")}
                     className="size-11 text-xl cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     -
@@ -171,7 +177,7 @@ export default function SelectSizePage() {
                     type="button"
                     onClick={increaseQuantity}
                     disabled={quantity >= maxQuantity}
-                    aria-label="เพิ่มจำนวน"
+                    aria-label={t("increase")}
                     className="size-11 text-xl cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     +
@@ -182,16 +188,16 @@ export default function SelectSizePage() {
               {/* กล่องสรุป */}
               <div className="mt-6 flex flex-col gap-2 rounded-2xl border border-[#E6DDDA] bg-white px-5 py-4">
                 <div className="flex justify-between text-sm text-secondary">
-                  <span>เสื้อโปโล ไซซ์ {selectedSize} × {quantity}</span>
-                  <span>{price * quantity} บาท</span>
+                  <span>{t("lineItem", { size: selectedSize, quantity })}</span>
+                  <span>{tc("baht", { amount: price * quantity })}</span>
                 </div>
                 <div className="flex items-baseline justify-between">
-                  <span className="font-semibold">ยอดที่ต้องชำระ</span>
-                  <span className="font-heading text-xl font-semibold text-accent">{price * quantity} บาท</span>
+                  <span className="font-semibold">{t("total")}</span>
+                  <span className="font-heading text-xl font-semibold text-accent">{tc("baht", { amount: price * quantity })}</span>
                 </div>
               </div>
 
-              <Button fullWidth label="ถัดไป: ชำระเงิน" className="mt-4" onClick={goToPayment} />
+              <Button fullWidth label={t("next")} className="mt-4" onClick={goToPayment} />
             </div>
           </div>
 
@@ -201,20 +207,20 @@ export default function SelectSizePage() {
               <span className="h-px w-10 bg-burgundy" />
               GARMENT DETAILS
             </div>
-            <h2 className="mt-3 font-heading text-3xl font-semibold">รายละเอียดเสื้อ</h2>
+            <h2 className="mt-3 font-heading text-3xl font-semibold">{t("detailsTitle")}</h2>
             <div className="mt-8 grid gap-5 sm:grid-cols-3">
               {features.map((feature) => (
-                <div key={feature.label}>
+                <div key={feature.key}>
                   <div className="relative aspect-[510/197] overflow-hidden rounded-xl bg-[#F7E9EC]">
                     <Image
                       src={feature.src}
-                      alt={feature.label}
+                      alt={t(`features.${feature.key}`)}
                       fill
                       sizes="(min-width: 640px) 33vw, 100vw"
                       className="object-cover"
                     />
                   </div>
-                  <p className="mt-3 font-semibold">{feature.label}</p>
+                  <p className="mt-3 font-semibold">{t(`features.${feature.key}`)}</p>
                 </div>
               ))}
             </div>
@@ -238,25 +244,25 @@ export default function SelectSizePage() {
           >
             <div className="flex items-center justify-between">
               <h2 id="size-chart-title" className="font-heading text-xl font-semibold">
-                ตารางไซซ์
+                {t("sizeChartTitle")}
               </h2>
               <button
                 type="button"
                 onClick={() => setSizeChartOpen(false)}
-                aria-label="ปิดตารางไซซ์"
+                aria-label={t("closeSizeChart")}
                 className="flex size-9 items-center justify-center rounded-full text-xl text-secondary cursor-pointer hover:bg-[#F3EEEC]"
               >
                 ×
               </button>
             </div>
-            <p className="mt-1 text-sm text-secondary">หน่วยเป็นนิ้ว · กดที่แถวเพื่อเลือกไซซ์</p>
+            <p className="mt-1 text-sm text-secondary">{t("sizeChartHint")}</p>
 
             <table className="mt-4 w-full text-center text-sm">
               <thead>
                 <tr className="border-b border-[#E6DDDA] text-secondary">
-                  <th className="py-2 font-medium">ไซซ์</th>
-                  <th className="py-2 font-medium">รอบอก</th>
-                  <th className="py-2 font-medium">ความยาว</th>
+                  <th className="py-2 font-medium">{t("sizeCol")}</th>
+                  <th className="py-2 font-medium">{t("chestCol")}</th>
+                  <th className="py-2 font-medium">{t("lengthCol")}</th>
                 </tr>
               </thead>
               <tbody>

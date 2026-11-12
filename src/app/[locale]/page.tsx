@@ -2,13 +2,14 @@
 
 // หน้าแรก / Home
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
 import Button from "@/components/Button";
 import StepCard from "@/components/StepCard";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import PoloSlideshow from "@/components/PoloSlideshow";
 
 const SIZE_CHART = [
@@ -20,26 +21,11 @@ const SIZE_CHART = [
   { size: "3XL", chest: "46", length: "31" },
 ];
 
-const FAQ_ITEMS = [
-  {
-    question: "ต้องชำระเงินภายในกี่วัน?",
-    answer: "ระบุเงื่อนไขการชำระเงินที่นี่ เช่น ภายใน 24 ชั่วโมงหลังสั่งจอง",
-  },
-  {
-    question: "รับเสื้อได้ที่ไหน และเมื่อไร?",
-    answer: "สามารถติดต่อรับเสื้อได้ที่สำนักวิชาวิศวกรรมศาสตร์ มทส. ตามวันและเวลาที่จะประกาศแจ้งผ่านระบบหรืออีเมล",
-  },
-  {
-    question: "เปลี่ยนไซซ์หลังสั่งจองได้ไหม?",
-    answer: "หากยืนยันการสั่งจองและชำระเงินแล้ว จะไม่สามารถเปลี่ยนไซซ์ได้ เนื่องจากเป็นคำสั่งผลิตแบบ Pre-Order ตามยอดจอง",
-  },
-  {
-    question: "อัปโหลดสลิปผิด ต้องทำอย่างไร?",
-    answer: "สามารถเข้าสู่ระบบไปที่เมนู 'คำสั่งซื้อของฉัน' เพื่ออัปโหลดสลิปใหม่ หรือติดต่อเจ้าหน้าที่ผ่านช่องทางติดต่อด้านล่าง",
-  },
-];
+// คำถาม/คำตอบแต่ละภาษาอยู่ใน messages ที่ Home.faq.<key>.q และ .a
+const FAQ_KEYS = ["payment", "pickup", "changeSize", "wrongSlip"] as const;
 
 export default function HomePage() {
+  const t = useTranslations("Home");
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   const toggleFaq = (index: number) => {
@@ -58,31 +44,31 @@ export default function HomePage() {
                 {/* Status Badge */}
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-white border border-white/20 w-fit">
                   <span className="w-2 h-2 rounded-full bg-[#F26522] animate-pulse" />
-                  <span>เปิดรับจองแล้ววันนี้ - วัน xx เดือน xx (Pre-Order)</span>
+                  <span>{t("badge")}</span>
                 </div>
 
                 <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-bold text-white leading-tight flex flex-col gap-1">
-                  <span>เสื้อโปโล</span>
-                  <span>สำนักวิศวกรรมศาสตร์</span>
+                  <span>{t("heroTitle1")}</span>
+                  <span>{t("heroTitle2")}</span>
                 </h1>
 
                 <p className="font-sans text-base sm:text-lg text-white/85 leading-relaxed flex flex-col">
-                  <span>เสื้อประจำสำนักวิชาวิศวกรรมศาสตร์ มหาวิทยาลัยเทคโนโลยีสุรนารี</span>
-                  <span>สั่งจองเสื้อโปโลประจำสำนักวิชาฯ เสื้อโปโลสีเลือดหมู ขลิบปกสีขาว ปักโลโก้สำนักวิชาวิศวกรรมศาสตร์ มทส. ที่อกซ้าย สั่งจองออนไลน์ได้ทันที</span>
+                  <span>{t("heroDesc1")}</span>
+                  <span>{t("heroDesc2")}</span>
                 </p>
 
                 <div className="flex flex-wrap items-center gap-[16px] pt-2">
-                  <Link href="/th/order/size">
+                  <Link href="/order/size">
                     <Button
                       variant="Secondary"
-                      label="สั่งจองเลย"
+                      label={t("orderNow")}
                       className="!px-[28px] !py-[14px] !bg-white !text-[#800020] hover:!bg-white/90"
                     />
                   </Link>
                   {/* เลื่อนหน้าลงไปที่การ์ดตารางไซซ์ด้านล่างแบบนุ่มนวล */}
                   <Button
                     variant="Ghost"
-                    label="ตารางไซส์"
+                    label={t("sizeChart")}
                     onClick={() =>
                       document
                         .getElementById("size-chart")
@@ -97,12 +83,12 @@ export default function HomePage() {
               <div className="flex justify-center lg:justify-end w-full lg:w-auto shrink-0">
                 <ProductCard
                   customImage={<PoloSlideshow sizes="300px" priority />}
-                  title="เสื้อโปโลวิศวกรรมศาสตร์ 2569"
-                  subtitle="รุ่นที่ 34 (B69) · Classic Polo"
+                  title={t("productTitle")}
+                  subtitle={t("productSubtitle")}
                   price="350"
                   badgeText="Pre-Order"
-                  actionHref="/th/order/size"
-                  actionLabel="สั่งจองเลย"
+                  actionHref="/order/size"
+                  actionLabel={t("orderNow")}
                   className="shadow-xl"
                 />
               </div>
@@ -118,15 +104,15 @@ export default function HomePage() {
                 How it works
               </span>
               <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-bold text-muted leading-tight flex flex-col gap-1">
-                <span>ขั้นตอนการสั่งจอง</span>
+                <span>{t("howTitle")}</span>
               </h1>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 pt-6 lg:pt-12">
               <StepCard
                 stepNumber={1}
-                title="เลือกไซซ์"
-                description="เลือกขนาดและจำนวนเสื้อที่ต้องการ"
+                title={t("steps.size.title")}
+                description={t("steps.size.desc")}
               />
               <StepCard
                 stepNumber={2}
@@ -141,8 +127,8 @@ export default function HomePage() {
                     <path d="M13,21V19h2v2H13Zm-2-2V14h2v5H11Zm8-3V12h2v4H19Zm-2-4V10h2v2H17ZM5,14V12H7v2H5ZM3,12V10H5v2H3Zm9-7V3h2V5H12ZM4.5,7.5h3v-3h-3v3ZM3,9V3H9V9H3ZM4.5,19.5h3v-3h-3v3ZM3,21V15H9v6H3ZM16.5,7.5h3v-3h-3v3ZM15,9V3h6V9H15Zm2,12V18H15V16h4v3h2v2H17Zm-4-7V12h4v2H13ZM9,14V12H7V10h6v2H11v2H9Zm1-5V5h2V7h2V9H10ZM5.25,6.75V5.25h1.5v1.5H5.25Zm0,12v-1.5h1.5v1.5H5.25Zm12-12V5.25h1.5v1.5h-1.5Z" />
                   </svg>
                 }
-                title="สแกนจ่าย"
-                description="สแกน QR Code พร้อมเพย์ตามยอดที่แสดง"
+                title={t("steps.pay.title")}
+                description={t("steps.pay.desc")}
               />
               <StepCard
                 stepNumber={3}
@@ -157,8 +143,8 @@ export default function HomePage() {
                     <path d="M11,16V7.85l-2.6,2.6L7,9l5-5l5,5l-1.4,1.45L13,7.85V16H11ZM6,20q-0.82,0-1.41-0.59T4,18V15H6v3H18V15h2v3q0,0.82-0.59,1.41T18,20H6Z"/>
                   </svg>
                 }
-                title="อัปโหลดสลิป"
-                description="แนปหลักฐานการโอนเงินเพื่อยืนยันการสั่งจอง"
+                title={t("steps.slip.title")}
+                description={t("steps.slip.desc")}
               />
               <StepCard
                 stepNumber={4}
@@ -174,8 +160,8 @@ export default function HomePage() {
                     <path d="M11,19.43V12.58L5,9.1v6.85l6,3.48Zm2,0l6-3.48V9.1l-6,3.47v6.85Zm-2,2.3L4,17.7q-0.47-0.27-0.74-0.72Q3,16.52 3,15.98V8.02q0-0.55 0.26-1T4,6.3l7-4.03Q11.48,2 12,2q0.53,0 1,0.27L20,6.3q0.48,0.27 0.74,0.72t0.26,1v7.95q0,0.55-0.26,1T20,17.7l-7,4.03Q12.53,22 12,22t-1-0.27Zm5-13.2l1.93-1.1L12,4L10.05,5.13L16,8.52Zm-4,2.33l1.95-1.13L8.03,6.3L6.08,7.43L12,10.85Z"/>
                   </svg>
                 }
-                title="รับเสื้อ"
-                description="ตรวจสอบสถานะและรอรับเสื้อตามวันนัดหมาย"
+                title={t("steps.receive.title")}
+                description={t("steps.receive.desc")}
               />
             </div>
           </div>
@@ -189,7 +175,7 @@ export default function HomePage() {
                       Pre-order
               </span>
               <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-bold text-muted leading-tight">
-                <span>เสื้อที่เปิดให้สั่งจอง</span>
+                <span>{t("preorderTitle")}</span>
               </h1>
             </div>
 
@@ -204,16 +190,16 @@ export default function HomePage() {
               <div className="flex flex-col items-start gap-[16px] flex-1 w-full">
                 <div className="flex items-center px-[10px] py-[4px] bg-[#F7E9EC] rounded-[6px]">
                   <span className="font-sans font-semibold text-[13px] leading-[21px] text-[#800020]">
-                    เปิดจอง
+                    {t("openBadge")}
                   </span>
                 </div>
 
                 <h2 className="font-heading font-semibold text-[22px] sm:text-[26px] leading-[39px] text-[#1E1A1B]">
-                  เสื้อโปโลสำนักวิชาวิศวกรรมศาสตร์ (สีเลือดหมู)
+                  {t("showcaseTitle")}
                 </h2>
 
                 <p className="font-sans font-normal text-[15px] sm:text-[16px] leading-[155%] text-[#625B5D]">
-                  ปักโลโก้สำนักวิชาที่อกซ้าย ปักชื่อ Institute of Engineering, SUT ที่แขนเสื้อ ปกขลิบสีขาว
+                  {t("showcaseDesc")}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-[8px]">
@@ -234,15 +220,15 @@ export default function HomePage() {
                       350
                     </span>
                     <span className="font-sans font-normal text-[16px] leading-[26px] text-[#625B5D]">
-                      บาท
+                      {t("baht")}
                     </span>
                   </div>
 
                   {/* Action Button */}
-                  <Link href="/th/order/size">
+                  <Link href="/order/size">
                     <Button
                       variant="Primary"
-                      label="สั่งจองเลย"
+                      label={t("orderNow")}
                       className="!px-[28px] !py-[14px] !h-[54px] !rounded-[12px]"
                     />
                   </Link>
@@ -265,7 +251,7 @@ export default function HomePage() {
                     SIZE CHART
                   </span>
                   <h2 className="font-heading font-semibold text-[32px] leading-[48px] text-[#1E1A1B]">
-                    ตารางไซซ์
+                    {t("sizeChartTitle")}
                   </h2>
                 </div>
 
@@ -274,13 +260,13 @@ export default function HomePage() {
                   {/* Table Header Row (Height: 49px, BG: #F3EEEC, Padding: 12px 20px) */}
                   <div className="flex flex-row items-center w-full px-[20px] py-[12px] bg-[#F3EEEC]">
                     <span className="flex-1 font-sans font-semibold text-[15px] leading-[25px] text-[#625B5D] text-left">
-                      ไซซ์
+                      {t("sizeCol")}
                     </span>
                     <span className="flex-1 font-sans font-semibold text-[15px] leading-[25px] text-[#625B5D] text-center">
-                      รอบอก (นิ้ว)
+                      {t("chestCol")}
                     </span>
                     <span className="flex-1 font-sans font-semibold text-[15px] leading-[25px] text-[#625B5D] text-center">
-                      ความยาว (นิ้ว)
+                      {t("lengthCol")}
                     </span>
                   </div>
 
@@ -304,7 +290,7 @@ export default function HomePage() {
                 </div>
 
                 <p className="font-sans font-normal text-[13px] leading-[21px] text-[#8E8688]">
-                  * ขนาดเป็นค่าตัวอย่าง โปรดแก้ไขตามข้อมูลจากโรงงานผลิต
+                  {t("sizeNote")}
                 </p>
               </div>
 
@@ -316,17 +302,17 @@ export default function HomePage() {
                     FAQ
                   </span>
                   <h2 className="font-heading font-semibold text-[32px] leading-[48px] text-[#1E1A1B]">
-                    คำถามที่พบบ่อย
+                    {t("faqTitle")}
                   </h2>
                 </div>
 
                 {/* FAQ Items */}
                 <div className="flex flex-col gap-[8px] w-full">
-                  {FAQ_ITEMS.map((item, idx) => {
+                  {FAQ_KEYS.map((faqKey, idx) => {
                     const isOpen = openFaqIndex === idx;
                     return (
                       <div
-                        key={item.question}
+                        key={faqKey}
                         onClick={() => toggleFaq(idx)}
                         className={`box-border flex flex-col items-start px-[20px] py-[16px] gap-[8px] w-full border border-[#E6DDDA] rounded-[12px] cursor-pointer transition-colors duration-200 ${
                           isOpen ? "bg-[#FAF7F5]" : "bg-white hover:bg-black/[0.01]"
@@ -335,7 +321,7 @@ export default function HomePage() {
                         {/* Question Row */}
                         <div className="flex flex-row justify-between items-center w-full">
                           <span className="font-sans font-semibold text-[16px] leading-[26px] text-[#1E1A1B]">
-                            {item.question}
+                            {t(`faq.${faqKey}.q`)}
                           </span>
                           {isOpen ? (
                             /* icon/up */
@@ -381,7 +367,7 @@ export default function HomePage() {
                         {/* Answer Text (Expanded) */}
                         {isOpen && (
                           <p className="font-sans font-normal text-[15px] leading-[155%] text-[#625B5D] w-full pt-1">
-                            {item.answer}
+                            {t(`faq.${faqKey}.a`)}
                           </p>
                         )}
                       </div>
@@ -410,7 +396,7 @@ export default function HomePage() {
                     />
                   </svg>
                   <span className="font-sans font-medium text-[15px] leading-[25px] text-[#800020]">
-                    ติดต่อสอบถาม: 0xx-xxx-xxxx · LINE @xxxxxx
+                    {t("contact")}
                   </span>
                 </div>
               </div>

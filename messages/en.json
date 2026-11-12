@@ -1,1 +1,239 @@
-{}
+{
+  "Metadata": {
+    "title": "Polo Shirt Pre-Order · Institute of Engineering, SUT",
+    "description": "Pre-order the official polo shirt of the Institute of Engineering, Suranaree University of Technology"
+  },
+  "Common": {
+    "baht": "{amount} THB",
+    "logoAlt": "Institute of Engineering, SUT"
+  },
+  "LanguageToggle": {
+    "label": "Choose language"
+  },
+  "Header": {
+    "home": "Home",
+    "order": "Order Shirt",
+    "myOrders": "My Orders",
+    "demoUser": "Test UI",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "mainMenu": "Main menu"
+  },
+  "Footer": {
+    "title": "Institute of Engineering",
+    "subtitle": "Suranaree University of Technology",
+    "address": "111 University Avenue, Suranari, Mueang, Nakhon Ratchasima 30000",
+    "contact": "Tel. 0xx-xxx-xxxx · LINE @xxxxxx",
+    "copyright": "© 2026 Institute of Engineering, SUT"
+  },
+  "Polo": {
+    "name": "Institute of Engineering Polo",
+    "front": "Institute of Engineering polo shirt, front",
+    "back": "Institute of Engineering polo shirt, back"
+  },
+  "Status": {
+    "pending": "Pending review",
+    "verified": "Verified",
+    "rejected": "Invalid information"
+  },
+  "Stepper": {
+    "size": "Choose size",
+    "payment": "Payment",
+    "slip": "Upload slip"
+  },
+  "OrderSummary": {
+    "title": "Order summary",
+    "sizeQty": "Size {size} × {quantity}",
+    "orderNumber": "Order number",
+    "unitPrice": "Price per piece",
+    "total": "Amount due"
+  },
+  "ProductCard": {
+    "priceLabel": "Price",
+    "defaultTitle": "SUT Engineering Polo Shirt",
+    "defaultAction": "Order now"
+  },
+  "OrderCard": {
+    "imageAlt": "Polo shirt image",
+    "view": "View",
+    "noDescription": "No product description"
+  },
+  "Auth": {
+    "logoAlt": "Institute of Engineering logo"
+  },
+  "Login": {
+    "title": "Sign in",
+    "subtitle": "Institute of Engineering polo shirt pre-order",
+    "idLabel": "Student ID or email",
+    "idPlaceholder": "B69XXXXX or name@g.sut.ac.th",
+    "password": "Password",
+    "remember": "Remember me",
+    "forgot": "Forgot password",
+    "submit": "Sign in",
+    "noAccount": "Don't have an account?",
+    "register": "Sign up"
+  },
+  "Register": {
+    "title": "Sign up",
+    "subtitle": "Please fill in your details accurately so we can contact you about pickup",
+    "fullName": "Full name",
+    "fullNamePlaceholder": "Somchai Jaidee",
+    "studentId": "Student ID",
+    "phone": "Phone number",
+    "email": "Email",
+    "password": "Password",
+    "passwordPlaceholder": "At least 8 characters",
+    "confirmPassword": "Confirm password",
+    "confirmPlaceholder": "Type your password again",
+    "consent": "I agree that this information is used only for delivery and order-related contact",
+    "submit": "Sign up",
+    "haveAccount": "Already have an account?",
+    "login": "Sign in"
+  },
+  "Home": {
+    "badge": "Pre-orders open today – until xx/xx",
+    "heroTitle1": "Polo Shirt",
+    "heroTitle2": "Institute of Engineering",
+    "heroDesc1": "The official shirt of the Institute of Engineering, Suranaree University of Technology",
+    "heroDesc2": "Pre-order the Institute's burgundy polo with a white-trimmed collar and the SUT Institute of Engineering logo embroidered on the left chest. Order online in minutes.",
+    "orderNow": "Order now",
+    "sizeChart": "Size chart",
+    "productTitle": "Engineering Polo 2026",
+    "productSubtitle": "Class 34 (B69) · Classic Polo",
+    "howTitle": "How to order",
+    "steps": {
+      "size": { "title": "Choose size", "desc": "Pick the size and number of shirts you want" },
+      "pay": { "title": "Scan to pay", "desc": "Scan the PromptPay QR code for the amount shown" },
+      "slip": { "title": "Upload slip", "desc": "Attach your transfer receipt to confirm the order" },
+      "receive": { "title": "Pick up", "desc": "Track your status and collect your shirt on the scheduled day" }
+    },
+    "preorderTitle": "Available for pre-order",
+    "openBadge": "Open",
+    "showcaseTitle": "Institute of Engineering Polo (Burgundy)",
+    "showcaseDesc": "Institute logo embroidered on the left chest, \"Institute of Engineering, SUT\" on the sleeve, white-trimmed collar",
+    "baht": "THB",
+    "sizeChartTitle": "Size chart",
+    "sizeCol": "Size",
+    "chestCol": "Chest (in)",
+    "lengthCol": "Length (in)",
+    "sizeNote": "* Sample measurements — update with the manufacturer's figures",
+    "faqTitle": "FAQ",
+    "faq": {
+      "payment": {
+        "q": "How long do I have to pay?",
+        "a": "State the payment terms here, e.g. within 24 hours of ordering"
+      },
+      "pickup": {
+        "q": "Where and when can I pick up my shirt?",
+        "a": "Pick up at the Institute of Engineering, SUT, on the dates and times announced through the system or by email"
+      },
+      "changeSize": {
+        "q": "Can I change my size after ordering?",
+        "a": "Once your order is confirmed and paid, the size can't be changed because shirts are produced to order"
+      },
+      "wrongSlip": {
+        "q": "I uploaded the wrong slip. What should I do?",
+        "a": "Sign in and go to 'My Orders' to upload a new slip, or contact staff using the details below"
+      }
+    },
+    "contact": "Contact: 0xx-xxx-xxxx · LINE @xxxxxx"
+  },
+  "SizePage": {
+    "subtitle": "Institute of Engineering polo shirt, SUT",
+    "perPiece": "THB / piece",
+    "chooseSize": "Choose size",
+    "selected": "Selected: {size}",
+    "viewSizeChart": "View size chart",
+    "quantity": "Quantity",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "lineItem": "Polo shirt, size {size} × {quantity}",
+    "total": "Amount due",
+    "next": "Next: Payment",
+    "detailsTitle": "Shirt details",
+    "features": {
+      "collar": "Burgundy with white-trimmed collar",
+      "logo": "Institute logo embroidered on the left chest",
+      "sleeve": "\"Institute of Engineering, SUT\" embroidered on the sleeve"
+    },
+    "sizeChartTitle": "Size chart",
+    "closeSizeChart": "Close size chart",
+    "sizeChartHint": "Measurements in inches · Tap a row to select that size",
+    "sizeCol": "Size",
+    "chestCol": "Chest",
+    "lengthCol": "Length"
+  },
+  "PaymentPage": {
+    "title": "Scan the QR to pay",
+    "subtitle": "Pay with any banking app via PromptPay, then save the slip for the next step",
+    "promptpay": "PromptPay",
+    "qrPlaceholder": "PromptPay QR",
+    "qrPlaceholderHint": "(real image goes here)",
+    "amountLabel": "Amount",
+    "accountName": "Account name: Institute of Engineering, SUT (sample)",
+    "reference": "Reference {id}",
+    "saveQr": "Save QR image",
+    "copied": "Copied ✓",
+    "copyReference": "Copy reference",
+    "copyFailed": "Couldn't copy. Please write down reference {id} yourself.",
+    "noQr": "There's no real QR image to save yet — saving will be available once real QR codes are generated",
+    "warning": "This QR is a design placeholder. Do not use it for real payments — the live system will generate a QR for each order's amount",
+    "back": "Back",
+    "next": "Next: Upload slip"
+  },
+  "SlipPage": {
+    "title": "Upload transfer slip",
+    "subtitle": "Attach your proof of transfer. Staff will review it and update the status on My Orders",
+    "attach": "Attach slip",
+    "fileChosen": "{size} MB · File selected",
+    "changeFile": "Change file",
+    "dropHint": "Drag a file here or",
+    "chooseFile": "browse",
+    "accepted": "JPG, PNG or PDF, up to 5 MB",
+    "transferInfo": "Transfer details",
+    "date": "Transfer date",
+    "time": "Transfer time",
+    "amount": "Amount transferred (THB)",
+    "bank": "From bank",
+    "bankPlaceholder": "Select bank",
+    "banks": {
+      "kbank": "Kasikornbank",
+      "scb": "Siam Commercial Bank",
+      "bbl": "Bangkok Bank",
+      "ktb": "Krungthai Bank",
+      "bay": "Krungsri (Bank of Ayudhya)",
+      "ttb": "TMBThanachart (ttb)",
+      "gsb": "Government Savings Bank",
+      "other": "Other"
+    },
+    "note": "After you confirm, the status will be “Pending review” and change to “Verified” once staff have checked it",
+    "success": "Slip submitted. Taking you to My Orders...",
+    "confirm": "Confirm order",
+    "backToQr": "Back to QR page",
+    "errorType": "Only JPG, PNG or PDF files are supported",
+    "errorSize": "File is larger than 5 MB. Please choose a smaller file",
+    "errorRequired": "Please attach a slip before confirming"
+  },
+  "OrdersPage": {
+    "title": "My Orders",
+    "subtitle": "Track your payment and shirt pickup status",
+    "tabs": {
+      "all": "All",
+      "pending": "Pending review",
+      "verified": "Verified",
+      "rejected": "Invalid information"
+    },
+    "empty": "No orders in this category",
+    "orderedAt": "Ordered {date}",
+    "itemDescription": "{item} · Size {size} × {quantity}",
+    "currency": "THB",
+    "view": "View",
+    "pickupTitle": "Pickup information",
+    "pickupPlace": "Institute of Engineering office (Academic Building 1, 1st floor)",
+    "pickupHours": "Mon–Fri 09:00–16:00",
+    "pickupBring": "Bring your student ID card or order number",
+    "helpTitle": "Need help?",
+    "email": "Email:",
+    "phone": "Phone:"
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 
 export type StatusType =
   | "Pending"
@@ -100,9 +101,12 @@ export default function Status({
   customDot,
   className = "",
 }: StatusProps) {
+  const t = useTranslations("Status");
   const key = normalizeStatusKey(status);
-  const config = STATUS_CONFIGS[key] || STATUS_CONFIGS.pending;
-  const displayLabel = label ?? config.defaultLabel;
+  const resolvedKey = STATUS_CONFIGS[key] ? key : "pending";
+  const config = STATUS_CONFIGS[resolvedKey];
+  // ข้อความสถานะเปลี่ยนตามภาษา (pending / verified / rejected)
+  const displayLabel = label ?? t(resolvedKey as "pending" | "verified" | "rejected");
 
   return (
     <div

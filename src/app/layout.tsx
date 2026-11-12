@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-  import { IBM_Plex_Sans_Thai, Kanit, Playfair_Display } from "next/font/google";
+import { IBM_Plex_Sans_Thai, Kanit, Playfair_Display } from "next/font/google";
+  import { getLocale } from "next-intl/server";
   import "./globals.css";
 
   const ibmPlexThai = IBM_Plex_Sans_Thai({
@@ -21,15 +21,14 @@ import type { Metadata } from "next";
     style: ["normal", "italic"],
   });
 
-  export const metadata: Metadata = {
-    title: "สั่งจองเสื้อโปโล สำนักวิชาวิศวกรรมศาสตร์ มทส.",
-    description: "เว็บไซต์สั่งจองเสื้อโปโล สำนักวิชาวิศวกรรมศาสตร์ มหาวิทยาลัยเทคโนโลยีสุรนารี",
-  };
-
-  export default function RootLayout({ children }: LayoutProps<"/">) {
+  // หมายเหตุ: Layout นี้ "ไม่ถูกวาดใหม่" ตอนเปลี่ยนหน้าภายในเว็บ (รวมถึงตอนกดสลับภาษา)
+  // จึงห้ามใส่ข้อความแปลไว้ที่นี่ — ตัวส่งข้อความแปลและชื่อแท็บย้ายไปอยู่ที่ [locale]/layout.tsx แล้ว
+  export default async function RootLayout({ children }: LayoutProps<"/">) {
+    // ภาษาตอนเปิดเว็บครั้งแรก (ตอนสลับภาษา HtmlLang ใน [locale]/layout จะอัปเดต lang ให้)
+    const locale = await getLocale();
     return (
       <html
-        lang="th"
+        lang={locale}
         className={`${ibmPlexThai.variable} ${kanit.variable} ${playfair.variable} h-full antialiased`}
       >
         <body className="min-h-full flex flex-col font-sans">{children}</body>

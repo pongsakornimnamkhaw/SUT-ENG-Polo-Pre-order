@@ -2,7 +2,8 @@
 
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import Status, { StatusType } from "@/components/Status";
 
 export interface OderCardProps {
@@ -186,13 +187,13 @@ export default function OderCard({
   itemName,
   size,
   quantity,
-  orderDate = "สั่งเมื่อ 07 พ.ย. 2569 · 14:35",
+  orderDate,
   price = "350",
-  currency = "บาท",
+  currency: currencyProp,
   imageSrc,
-  imageAlt = "รูปภาพเสื้อโปโล",
+  imageAlt: imageAltProp,
   customImage,
-  actionLabel = "ดู",
+  actionLabel: actionLabelProp,
   actionIcon,
   actionRightIcon,
   actionHref,
@@ -203,14 +204,22 @@ export default function OderCard({
   onClick,
   className = "",
 }: OderCardProps) {
+  const t = useTranslations("OrderCard");
+  const tOrders = useTranslations("OrdersPage");
+  const tPolo = useTranslations("Polo");
+  const currency = currencyProp ?? tOrders("currency");
+  const imageAlt = imageAltProp ?? t("imageAlt");
+  const actionLabel = actionLabelProp ?? t("view");
   // สร้างข้อความสรุปสินค้าอัตโนมัติหากไม่มี itemDescription
   const resolvedItemDescription =
     itemDescription ??
     (itemName || size || quantity
-      ? `${itemName ?? "เสื้อโปโลสำนักวิชาฯ"}${size ? ` · ไซซ์ ${size}` : ""}${
-          quantity ? ` × ${quantity}` : ""
-        }`
-      : "ไม่มีคำอธิบายสินค้า");
+      ? tOrders("itemDescription", {
+          item: itemName ?? tPolo("name"),
+          size: size ?? "-",
+          quantity: quantity ?? 1,
+        })
+      : t("noDescription"));
 
   // Render Action Button
   const renderActionButton = () => {

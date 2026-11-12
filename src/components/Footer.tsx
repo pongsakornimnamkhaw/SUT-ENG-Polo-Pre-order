@@ -1,5 +1,6 @@
 import React from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 
 export interface FooterProps {
   logoSrc?: string;
@@ -26,12 +27,14 @@ export default function Footer({
   logoSrc = "/ENGi Logo-Official.png",
   logoAlt = "Engineering Gear Logo",
   customLogo,
-  title = "สำนักวิชาวิศวกรรมศาสตร์",
-  subtitle = "มหาวิทยาลัยเทคโนโลยีสุรนารี",
-  address = "111 ถ.มหาวิทยาลัย ต.สุรนารี อ.เมือง จ.นครราชสีมา 30000",
-  contactInfo = "โทร 0xx-xxx-xxxx · LINE @xxxxxx",
-  copyright = "© 2569 Institute of Engineering, SUT",
+  title,
+  subtitle,
+  address,
+  contactInfo,
+  copyright,
   className = "", }: FooterProps) {
+  // ข้อความเริ่มต้นมาจาก messages/th.json หรือ en.json ตามภาษาปัจจุบัน
+  const t = useTranslations("Footer");
   return (
     <footer
       className={`w-full bg-[#5A0017] px-6 sm:px-10 lg:px-[60px] xl:px-[120px] py-8 sm:py-10 lg:py-[48px] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 md:gap-8 ${className}`}
@@ -75,11 +78,11 @@ export default function Footer({
         <div className="flex flex-col gap-[4px]">
           {/* Title: 16px-18px SemiBold, Kanit, #FFFFFF */}
           <h2 className="font-heading font-semibold text-[16px] sm:text-[18px] leading-[24px] sm:leading-[26.91px] text-white">
-            {title}
+            {title ?? t("title")}
           </h2>
           {/* Subtitle: 13px-14px Regular, IBM Plex Sans Thai, #FFFFFF */}
           <p className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23.1px] text-white">
-            {subtitle}
+            {subtitle ?? t("subtitle")}
           </p>
         </div>
       </div>
@@ -88,15 +91,15 @@ export default function Footer({
       <div className="flex flex-col gap-[6px] w-full md:w-auto">
         {/* Address: 13px-14px Regular, #FFFFFF (opacity: 0.85) */}
         <p className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23.1px] text-white/85 break-words">
-          {address}
+          {address ?? t("address")}
         </p>
         {/* Contact Info: 13px-14px Regular, #FFFFFF (opacity: 0.85) */}
         <p className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23.1px] text-white/85 break-words">
-          {contactInfo}
+          {contactInfo ?? t("contact")}
         </p>
         {/* Copyright: 13px-14px Regular, #FFFFFF (opacity: 0.85) */}
         <p className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23.1px] text-white/85">
-          {copyright}
+          {copyright ?? t("copyright")}
         </p>
       </div>
     </footer>

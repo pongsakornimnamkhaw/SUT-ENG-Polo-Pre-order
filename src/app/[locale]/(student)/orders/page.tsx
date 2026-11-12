@@ -4,18 +4,19 @@ import { useState } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import OrderCard from "@/components/OrderCard";
+import { useFormatter, useTranslations } from "next-intl";
 import { useOrders } from "@/lib/mockOrderStore";
 
 // แท็บสถานะคำสั่งซื้อจาก Figma
-const STATUS_TABS = [
-  { id: "all", label: "ทั้งหมด" },
-  { id: "pending", label: "รอตรวจสอบ" },
-  { id: "verified", label: "ตรวจสอบเสร็จสิ้น" },
-  { id: "rejected", label: "ข้อมูลไม่ถูกต้อง" },
-];
+// ข้อความของแต่ละแท็บอยู่ใน messages ที่ OrdersPage.tabs.<id>
+const STATUS_TABS = ["all", "pending", "verified", "rejected"] as const;
 
 // คำสั่งซื้อของฉัน
 export default function MyOrdersPage() {
+  const t = useTranslations("OrdersPage");
+  const tPolo = useTranslations("Polo");
+  // ตัวจัดรูปแบบวันที่ตามภาษา (ไทย: 12 พ.ย. 2569 · 14:35 / อังกฤษ: Nov 12, 2026, 2:35 PM)
+  const format = useFormatter();
   const [activeStatus, setActiveStatus] = useState("all");
   // คำสั่งซื้อที่ผู้ทดสอบกดสั่งไว้ (เก็บชั่วคราว รีเฟรชแล้วหาย)
   const orders = useOrders();
@@ -40,30 +41,30 @@ export default function MyOrdersPage() {
       <main className="flex flex-col flex-1">
         <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[120px] py-6 lg:py-[32px]">
           <h1 className="font-heading font-semibold text-[28px] sm:text-[34px] leading-[1.25] text-[#1E1A1B]">
-            คำสั่งซื้อของฉัน
+            {t("title")}
           </h1>
           <p className="mt-2 text-[16px] leading-[26.4px] text-[#625B5D]">
-            ติดตามสถานะการชำระเงินและการรับเสื้อของคุณ
+            {t("subtitle")}
           </p>
         </div>
 
         <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[120px]">
           {/* Status Filter Tabs (Figma: padding-top: 24px, gap: 8px) */}
           <div className="flex flex-row items-center gap-[8px] pt-[8px] sm:pt-[24px] pb-1 overflow-x-auto w-full">
-            {STATUS_TABS.map((tab) => {
-              const isActive = activeStatus === tab.id;
-              const count = statusCounts[tab.id] ?? 0;
+            {STATUS_TABS.map((tabId) => {
+              const isActive = activeStatus === tabId;
+              const count = statusCounts[tabId] ?? 0;
               return (
                 <button
-                  key={tab.id}
+                  key={tabId}
                   type="button"
-                  onClick={() => setActiveStatus(tab.id)}
+                  onClick={() => setActiveStatus(tabId)}
                   className={`box-border flex flex-row items-center px-[16px] py-[8px] rounded-full text-[14px] leading-[23px] font-sans font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${isActive
                     ? "bg-burgundy text-white border border-transparent shadow-sm"
                     : "bg-white text-[#625B5D] border border-[#E6DDDA] hover:border-burgundy/40"
                     }`}
                 >
-                  {tab.label} ({count})
+                  {t(`tabs.${tabId}`)} ({count})
                 </button>
               );
             })}
@@ -82,20 +83,32 @@ export default function MyOrdersPage() {
                 <OrderCard
                   key={order.id}
                   orderNumber={order.orderNumber}
-                  status={order.status}
-                  itemDescription={`${order.itemName} · ไซซ์ ${order.size} × ${order.quantity}`}
-                  orderDate={order.orderDate}
+                  status={order.statusCode}
+                  itemDescription={t("itemDescription", {
+                    item: tPolo("name"),
+                    size: order.size,
+                    quantity: order.quantity,
+                  })}
+                  orderDate={t("orderedAt", {
+                    date: format.dateTime(new Date(order.orderedAt), {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }),
+                  })}
                   price={order.price}
-                  currency={order.currency}
+                  currency={t("currency")}
                   imageSrc={order.imageSrc ?? "/FrontPolo.png"}
-                  actionLabel={order.actionLabel}
+                  actionLabel={t("view")}
                   actionHref={order.actionHref}
                 />
               ))
             ) : (
               <div className="flex flex-col items-center justify-center flex-1 py-16 px-6 text-center">
                 <p className="font-sans text-[16px] leading-[26px] text-[#8E8688]">
-                  ไม่พบรายการคำสั่งซื้อในหมวดหมู่นี้
+                  {t("empty")}
                 </p>
               </div>
             )}
@@ -105,7 +118,7 @@ export default function MyOrdersPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:flex xl:flex-col gap-[16px] w-full xl:w-[380px] 2xl:w-[450px] shrink-0">
             <aside className="box-border flex flex-col items-start p-[20px] sm:p-[28px] gap-[14px] w-full min-h-[215px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] shadow-sm shrink-0">
               <h2 className="font-heading font-semibold text-[20px] leading-[30px] text-[#1E1A1B] m-0">
-                ข้อมูลการรับเสื้อ
+                {t("pickupTitle")}
               </h2>
 
               <div className="flex flex-row items-start p-0 gap-[10px] w-full self-stretch">
@@ -125,7 +138,7 @@ export default function MyOrdersPage() {
                   <circle cx="12" cy="10" r="3" />
                 </svg>
                 <p className="font-sans font-normal text-[15px] leading-[150%] text-[#1E1A1B] flex-1 m-0">
-                  ห้องสำนักวิชาวิศวกรรมศาสตร์ (อาคารวิชาการ1 ชั้น 1)
+                  {t("pickupPlace")}
                 </p>
               </div>
 
@@ -146,7 +159,7 @@ export default function MyOrdersPage() {
                   <polyline points="12 6 12 12 15 14" />
                 </svg>
                 <p className="font-sans font-normal text-[15px] leading-[150%] text-[#1E1A1B] flex-1 m-0">
-                  จันทร์–ศุกร์ 09:00–16:00 น.
+                  {t("pickupHours")}
                 </p>
               </div>
 
@@ -169,18 +182,18 @@ export default function MyOrdersPage() {
                   <line x1="12" y1="12" x2="12" y2="16" />
                 </svg>
                 <p className="font-sans font-normal text-[15px] leading-[150%] text-[#1E1A1B] flex-1 m-0">
-                  ให้นำบัตรนักศึกษาหรือหมายเลขคำสั่งซื้อมาแสดง
+                  {t("pickupBring")}
                 </p>
               </div>
             </aside>
 
             <aside className="box-border flex flex-col xl:flex-1 items-start p-[20px] sm:p-[28px] gap-[20px] w-full min-h-[215px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] shadow-sm">
               <h2 className="font-heading font-semibold text-[20px] leading-[30px] text-[#1E1A1B] m-0">
-                ต้องการความช่วยเหลือ?
+                {t("helpTitle")}
               </h2>
               <p className="font-sans font-normal text-[15px] leading-[150%] text-[#1E1A1B] m-0">
                 <span className="font-sans font-normal text-[17px] sm:text-[20px] leading-[150%] text-[#1E1A1B]">
-                  อีเมล: {" "}
+                  {t("email")}{" "}
                 </span>
                 <a
                   href="mailto:support@sut.ac.th"
@@ -190,7 +203,7 @@ export default function MyOrdersPage() {
                 </a>
               </p>
               <span className="font-sans font-normal text-[17px] sm:text-[20px] leading-[150%] text-[#1E1A1B]">
-                โทรศัพท์: {" "}
+                {t("phone")}{" "}
                 <a href="tel:+66XXXXXXXX" className="text-burgundy hover:underline">
                   0XXXXXXXXX
                 </a>
