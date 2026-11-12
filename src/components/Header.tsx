@@ -77,7 +77,7 @@ const DEFAULT_USER: UserProfile = {
 export default function Header({
   logoSrc = "/ENGi Lettermark-TH-Burgundy.png",
   logoAlt = "SUT Engineering Polo",
-  logoHref = "/",
+  logoHref = "/th",
   customLogo,
   navItems = DEFAULT_NAV_ITEMS,
   currentLocale = "TH",
