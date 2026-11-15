@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPaymentQr } from "@/server/actions/orders";
 
+// orders.ts มีฟังก์ชันที่ต้องล็อกอิน (ใช้ cookie ของ Next.js) แต่ getPaymentQr ไม่ต้อง จึงใช้ของปลอมแทนในเทสต์
+vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn(), requireAdmin: vi.fn() }));
+
 afterEach(() => {
   vi.unstubAllEnvs();
 });

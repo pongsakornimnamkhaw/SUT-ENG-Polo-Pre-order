@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 // Link/usePathname ของ next-intl: ใส่ /th หรือ /en ให้เอง และคืน path ที่ไม่มีภาษา
 import { Link, usePathname } from "@/i18n/navigation";
 import LanguageToggle from "@/components/LanguageToggle";
+import { useCurrentUser } from "@/components/CurrentUserProvider";
+import { logout } from "@/server/actions/auth";
 
 export interface NavItem {
   id?: string | number;
@@ -18,6 +20,7 @@ export interface NavItem {
 
 export interface UserProfile {
   name: string;
+  email?: string;
   avatarText?: string;
   avatarUrl?: string;
 }
@@ -70,9 +73,13 @@ export default function Header({
 }: HeaderProps) {
   const t = useTranslations("Header");
   const navItems = navItemsProp ?? getDefaultNavItems(t);
-  const user = userProp ?? { name: t("demoUser"), avatarText: "U" };
+  // ผู้ใช้ที่ล็อกอินอยู่ (มาจาก CurrentUserProvider ใน [locale]/layout.tsx) — null = ยังไม่ล็อกอิน
+  const currentUser = useCurrentUser();
+  const user: UserProfile | null =
+    userProp ?? (currentUser ? { name: currentUser.fullName, email: currentUser.email } : null);
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   // ฟังก์ชันตัด locale prefix (/th, /en) ออกเพื่อเทียบ path กลางได้อย่างแม่นยำ
   const normalizePath = (path: string | undefined | null) => {
@@ -165,10 +172,24 @@ export default function Header({
           {/* 3.1 Lang Toggle (แสดงบนแท็บเล็ตและเดสก์ท็อป, มือถือซ่อนไปอยู่ในเมนู) */}
           <div className="hidden sm:block"><LanguageToggle /></div>
 
-          {/* 3.2 User Pill */}
+          {/* 3.2 User Pill (ยังไม่ล็อกอิน = ปุ่มเข้าสู่ระบบ / ล็อกอินแล้ว = ชื่อ + เมนูออกจากระบบ) */}
+          {!user ? (
+            <Link
+              href="/login"
+              className="flex items-center px-[14px] py-[8px] rounded-full bg-[#800020] text-white text-[14px] font-semibold whitespace-nowrap hover:bg-[#6e001c] transition-colors"
+            >
+              {t("login")}
+            </Link>
+          ) : (
+          <div className="relative">
           <button
             type="button"
-            onClick={onUserClick}
+            onClick={() => {
+              setIsUserMenuOpen((prev) => !prev);
+              onUserClick?.();
+            }}
+            aria-expanded={isUserMenuOpen}
+            aria-haspopup="menu"
             className="flex items-center p-[4px] sm:pl-[6px] sm:pr-[14px] sm:py-[6px] gap-[10px] rounded-full border border-[#E6DDDA] bg-transparent hover:bg-black/[0.02] transition-colors cursor-pointer"
           >
             {/* Avatar (Size: 32x32px) */}
@@ -218,6 +239,34 @@ export default function Header({
               )}
             </span>
           </button>
+
+          {/* เมนูใต้ชื่อผู้ใช้ */}
+          {isUserMenuOpen && (
+            <>
+              {/* คลิกที่อื่นเพื่อปิดเมนู */}
+              <div className="fixed inset-0 z-40" onClick={() => setIsUserMenuOpen(false)} aria-hidden="true" />
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-2 z-50 w-[220px] rounded-[12px] border border-[#E6DDDA] bg-white p-2 shadow-lg"
+              >
+                <div className="px-3 py-2 border-b border-[#E6DDDA] mb-1">
+                  <p className="text-[14px] font-semibold text-[#1E1A1B] truncate">{user.name}</p>
+                  {user.email && <p className="text-[12px] text-[#8E8688] truncate">{user.email}</p>}
+                </div>
+                <form action={logout}>
+                  <button
+                    type="submit"
+                    role="menuitem"
+                    className="w-full text-left px-3 py-2 rounded-[8px] text-[14px] font-medium text-[#B42318] hover:bg-[#FCE8E6] cursor-pointer"
+                  >
+                    {t("logout")}
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
+          </div>
+          )}
 
           {/* 3.3 Mobile / Tablet Hamburger Toggle Button (< lg) */}
           <button
@@ -289,7 +338,7 @@ export default function Header({
           {/* แถบเปลี่ยนภาษาและชื่อผู้ใช้สำหรับหน้าจอมือถือขนาดเล็ก (< sm) */}
           <div className="sm:hidden flex items-center justify-between pt-3 border-t border-[#E6DDDA]">
             <span className="text-[14px] font-medium text-[#1E1A1B]">
-              {user.name}
+              {user?.name}
             </span>
             <LanguageToggle />
           </div>

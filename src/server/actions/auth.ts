@@ -1,0 +1,104 @@
+// Server Actions ของระบบสมาชิก: สมัครสมาชิก / เข้าสู่ระบบ / ออกจากระบบ
+"use server";
+
+import { eq, or } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
+import { getDb, schema } from "@/server/db";
+import { hashPassword, verifyPassword } from "@/server/auth/password";
+import { createSession, destroySession } from "@/server/auth/session";
+
+/**
+ * ผลลัพธ์ที่ส่งกลับไปให้ฟอร์มแสดง
+ * error = รหัสข้อผิดพลาด (ข้อความแต่ละภาษาอยู่ใน messages ที่ AuthErrors.<รหัส>)
+ * values = ค่าที่กรอกไว้ (ยกเว้นรหัสผ่าน) เพื่อเติมกลับลงฟอร์ม ผู้ใช้จะได้ไม่ต้องพิมพ์ใหม่
+ */
+export type AuthFormState = {
+  error?: string;
+  values?: Record<string, string>;
+};
+
+const text = (formData: FormData, key: string) => String(formData.get(key) ?? "").trim();
+
+// ---------- สมัครสมาชิก ----------
+export async function register(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const fullName = text(formData, "fullName");
+  const studentId = text(formData, "studentId").toUpperCase();
+  const phone = text(formData, "phone");
+  const email = text(formData, "email").toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  const values = { fullName, studentId, phone, email };
+
+  // ตรวจข้อมูลบนเซิร์ฟเวอร์เสมอ (ข้ามการตรวจในหน้าเว็บได้ง่าย)
+  if (!fullName || fullName.length > 100) return { error: "fullName", values };
+  if (!/^[A-Z]\d{7}$/.test(studentId)) return { error: "studentId", values };
+  if (!/^0\d{8,9}$/.test(phone.replace(/[-\s]/g, ""))) return { error: "phone", values };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "email", values };
+  if (password.length < 8 || password.length > 200) return { error: "passwordLength", values };
+  if (password !== confirmPassword) return { error: "passwordMismatch", values };
+  if (formData.get("consent") !== "on") return { error: "consent", values };
+
+  const db = await getDb();
+  const [existing] = await db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .where(or(eq(schema.users.email, email), eq(schema.users.studentId, studentId)))
+    .limit(1);
+  if (existing) return { error: "duplicate", values };
+
+  const [user] = await db
+    .insert(schema.users)
+    .values({
+      fullName,
+      studentId,
+      phone: phone.replace(/[-\s]/g, ""),
+      email,
+      passwordHash: await hashPassword(password),
+    })
+    .returning({ id: schema.users.id });
+
+  await createSession(user.id, true);
+  // ให้ทุกหน้า (รวมถึง Header) โหลดข้อมูลผู้ใช้ใหม่
+  revalidatePath("/", "layout");
+  redirect({ href: "/", locale: await getLocale() });
+  return {};
+}
+
+// ---------- เข้าสู่ระบบ ----------
+export async function login(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const identifier = text(formData, "identifier");
+  const password = String(formData.get("password") ?? "");
+  const remember = formData.get("remember") === "on";
+  const values = { identifier };
+
+  if (!identifier || !password) return { error: "required", values };
+
+  const db = await getDb();
+  // กรอกได้ทั้งอีเมลหรือรหัสนักศึกษา
+  const [user] = await db
+    .select({ id: schema.users.id, role: schema.users.role, passwordHash: schema.users.passwordHash })
+    .from(schema.users)
+    .where(
+      or(eq(schema.users.email, identifier.toLowerCase()), eq(schema.users.studentId, identifier.toUpperCase()))
+    )
+    .limit(1);
+
+  // บอกแค่ว่า "ไม่ถูกต้อง" ไม่บอกว่าผิดที่บัญชีหรือรหัสผ่าน (กันคนเดาว่ามีบัญชีนี้ไหม)
+  if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
+    return { error: "invalidCredentials", values };
+  }
+
+  await createSession(user.id, remember);
+  revalidatePath("/", "layout");
+  redirect({ href: user.role === "admin" ? "/admin" : "/", locale: await getLocale() });
+  return {};
+}
+
+// ---------- ออกจากระบบ ----------
+export async function logout() {
+  await destroySession();
+  revalidatePath("/", "layout");
+  redirect({ href: "/login", locale: await getLocale() });
+}

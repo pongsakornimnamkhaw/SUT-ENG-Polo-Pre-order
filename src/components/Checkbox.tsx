@@ -1,9 +1,11 @@
 type CheckboxProps = {
     label: string;
     required?:boolean;
+    /** ชื่อช่อง ใช้ตอนส่งฟอร์ม (ติ๊กแล้วจะส่งค่า "on") */
+    name?: string;
 };
 
-export default function Checkbox({ label , required=false }: CheckboxProps) {
+export default function Checkbox({ label , required=false, name }: CheckboxProps) {
     return (
         <label className="flex items-center gap-2">
             <span className="relative flex">
@@ -11,6 +13,7 @@ export default function Checkbox({ label , required=false }: CheckboxProps) {
                     type="checkbox"
                     className="peer appearance-none size-4 rounded border border-zinc-300 checked:bg-burgundy checked:border-burgundy"
                     required={required}
+                    name={name}
                 />
                 <svg
                     viewBox="0 0 16 16"
