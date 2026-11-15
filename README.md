@@ -129,7 +129,7 @@ PROMPTPAY_ID=   # หมายเลขพร้อมเพย์ของส�
 
 | ไฟล์ / โฟลเดอร์ | หน้าที่ |
 |---|---|
-| `src/server/db/schema.ts` | โครงสร้างตาราง (users, orders, slips) |
+| `src/server/db/schema.ts` | โครงสร้างตาราง (users, sessions, orders, slips, admin_logs) |
 | `src/server/db/index.ts` | ตัวเชื่อมต่อฐานข้อมูล ใช้ `const db = await getDb()` |
 | `drizzle/` | ไฟล์ SQL สำหรับสร้าง/อัปเดตตาราง (สร้างอัตโนมัติ ห้ามแก้เอง) |
 | `.data/` | ฐานข้อมูลจำลองตอนพัฒนา (ไม่ขึ้น GitHub) ลบทิ้งได้ถ้าอยากเริ่มใหม่ |
