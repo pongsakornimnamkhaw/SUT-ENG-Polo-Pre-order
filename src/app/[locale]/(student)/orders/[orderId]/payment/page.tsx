@@ -1,7 +1,8 @@
 // ชำระเงินด้วย QR
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -10,10 +11,8 @@ import Footer from "@/components/Footer";
 import Button from "@/components/Button";
 import Stepper from "@/components/Stepper";
 import OrderSummary from "@/components/OrderSummary";
-
-// ราคาต่อตัว (ตอนต่อฐานข้อมูล: ดึงจากตาราง orders ตาม orderId แทน)
-const price = 350;
-const validSizes = ["S", "M", "L", "XL", "2XL", "3XL"];
+import { calculateTotal, isValidQuantity, isValidSize, UNIT_PRICE } from "@/lib/pricing";
+import { getPaymentQr, type PaymentQrResult } from "@/server/actions/orders";
 
 export default function PaymentPage() {
   // เลขคำสั่งซื้อมาจาก URL เช่น /th/orders/ENG-000123/payment
@@ -22,16 +21,38 @@ export default function PaymentPage() {
   // ไซซ์/จำนวนมาจากหน้าเลือกไซซ์ เช่น ?size=XL&qty=3 (ถ้าไม่มีหรือค่าแปลก ใช้ M × 1)
   const searchParams = useSearchParams();
   const sizeParam = searchParams.get("size") ?? "";
-  const size = validSizes.includes(sizeParam) ? sizeParam : "M";
+  const size = isValidSize(sizeParam) ? sizeParam : "M";
   const qtyParam = Number(searchParams.get("qty"));
-  const quantity = Number.isInteger(qtyParam) && qtyParam >= 1 && qtyParam <= 10 ? qtyParam : 1;
-  const total = price * quantity;
+  const quantity = isValidQuantity(qtyParam) ? qtyParam : 1;
 
-  // ข้อความแจ้งผลหลังกดปุ่ม (ว่าง = ยังไม่ได้กด)
   const t = useTranslations("PaymentPage");
   const tc = useTranslations("Common");
   const [copied, setCopied] = useState(false);
+  // ข้อความแจ้งผลหลังกดปุ่ม (ว่าง = ยังไม่ได้กด)
   const [notice, setNotice] = useState("");
+
+  // ผล QR จากเซิร์ฟเวอร์ ผูกกับ key ของไซซ์+จำนวน ถ้า key ไม่ตรง = กำลังโหลดของชุดใหม่
+  const qrKey = `${size}-${quantity}`;
+  const [qr, setQr] = useState<{ key: string; result: PaymentQrResult } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPaymentQr({ size, quantity })
+      .then((result) => {
+        if (!cancelled) setQr({ key: qrKey, result });
+      })
+      .catch(() => {
+        if (!cancelled) setQr({ key: qrKey, result: { ok: false, error: "notConfigured" } });
+      });
+    // ออกจากหน้า/เปลี่ยนจำนวนก่อนโหลดเสร็จ: ทิ้งผลเก่า
+    return () => {
+      cancelled = true;
+    };
+  }, [size, quantity, qrKey]);
+
+  const qrResult = qr?.key === qrKey ? qr.result : null; // null = กำลังโหลด
+  // แสดงยอดเดียวกับที่อยู่ใน QR (มาจากเซิร์ฟเวอร์) ระหว่างโหลดใช้ยอดที่คำนวณเอง
+  const total = qrResult?.ok ? qrResult.amount : calculateTotal(quantity);
 
   async function copyReference() {
     try {
@@ -46,8 +67,16 @@ export default function PaymentPage() {
   }
 
   function saveQr() {
-    // ยังไม่มีรูป QR จริง (ยังไม่ได้ทำ: สร้าง QR ตามยอดแล้วให้ดาวน์โหลดได้)
-    setNotice(t("noQr"));
+    if (!qrResult?.ok) {
+      setNotice(t("qrNotReady"));
+      return;
+    }
+    // ดาวน์โหลดรูป QR เป็นไฟล์ PNG ชื่อตามเลขคำสั่งซื้อ
+    const link = document.createElement("a");
+    link.href = qrResult.qrDataUrl;
+    link.download = `promptpay-${orderId}.png`;
+    link.click();
+    setNotice("");
   }
 
   return (
@@ -71,11 +100,19 @@ export default function PaymentPage() {
                 {t("promptpay")}
               </span>
 
-              {/* ที่วางรูป QR (ยังไม่ได้ทำ: สร้าง QR จริงตามยอดของแต่ละคำสั่งซื้อ) */}
-              <div className="mt-4 flex size-[172px] items-center justify-center rounded-xl border border-[#E6DDDA] bg-[#F7E9EC] text-sm text-burgundy">
-                {t("qrPlaceholder")}
-                <br />
-                {t("qrPlaceholderHint")}
+              {/* รูป QR ที่ใส่ยอดตามจำนวนเสื้อ */}
+              <div className="mt-4 flex size-[172px] items-center justify-center overflow-hidden rounded-xl border border-[#E6DDDA] bg-white text-sm text-burgundy">
+                {qrResult === null && <span role="status">{t("qrLoading")}</span>}
+                {qrResult?.ok === false && <span role="alert" className="px-3">{t("qrError")}</span>}
+                {qrResult?.ok && (
+                  <Image
+                    src={qrResult.qrDataUrl}
+                    alt={t("qrAlt", { amount: qrResult.amount.toFixed(2) })}
+                    width={172}
+                    height={172}
+                    unoptimized
+                  />
+                )}
               </div>
 
               <p className="mt-6 text-sm text-secondary">{t("amountLabel")}</p>
@@ -89,7 +126,12 @@ export default function PaymentPage() {
               <p className="mt-1 text-sm text-secondary">{t("reference", { id: orderId })}</p>
 
               <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Button variant="Secondary" label={t("saveQr")} onClick={saveQr} />
+                <Button
+                  variant="Secondary"
+                  label={t("saveQr")}
+                  onClick={saveQr}
+                  disabled={!qrResult?.ok}
+                />
                 <Button
                   variant="Ghost"
                   label={copied ? t("copied") : t("copyReference")}
@@ -111,7 +153,7 @@ export default function PaymentPage() {
             {/* ฝั่งขวา: สรุป + วิธีชำระ + ปุ่ม */}
             <div className="flex flex-col gap-6">
               {/* สรุปคำสั่งซื้อ */}
-              <OrderSummary orderId={orderId} size={size} quantity={quantity} price={price} />
+              <OrderSummary orderId={orderId} size={size} quantity={quantity} price={UNIT_PRICE} />
               
               {/* ปุ่มย้อนกลับ / ถัดไป */}
               <div className="grid grid-cols-[auto_1fr] gap-3">
