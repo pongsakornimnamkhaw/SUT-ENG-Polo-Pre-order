@@ -27,7 +27,7 @@ describe("changeOrderStatus", () => {
       .from(orders)
       .where(eq(orders.id, order.id));
 
-    const result = await changeOrderStatus(db, { adminId, orderId: order.id, status: "verified" });
+    const result = await changeOrderStatus(db, { adminId, adminName: "เจ้าหน้าที่ทดสอบ", orderId: order.id, status: "verified" });
 
     expect(result).toEqual({ ok: true });
     const [after] = await db
@@ -41,6 +41,7 @@ describe("changeOrderStatus", () => {
     expect(logs).toHaveLength(1);
     expect(logs[0]).toMatchObject({
       adminId,
+      adminName: "เจ้าหน้าที่ทดสอบ",
       action: "order_status_changed",
       orderId: order.id,
       details: { orderNumber: "ENG-000002", from: "pending", to: "verified" },
@@ -50,7 +51,7 @@ describe("changeOrderStatus", () => {
   it("สถานะเท่าเดิม (อนุมัติซ้ำ) → ok แต่ไม่บันทึกประวัติ", async () => {
     const order = await findOrder(db, "ENG-000001"); // verified อยู่แล้ว
 
-    const result = await changeOrderStatus(db, { adminId, orderId: order.id, status: "verified" });
+    const result = await changeOrderStatus(db, { adminId, adminName: "เจ้าหน้าที่ทดสอบ", orderId: order.id, status: "verified" });
 
     expect(result).toEqual({ ok: true });
     expect((await findOrder(db, "ENG-000001")).status).toBe("verified");
@@ -60,7 +61,7 @@ describe("changeOrderStatus", () => {
   it("ไม่พบคำสั่งซื้อ → ok: false และไม่บันทึกประวัติ", async () => {
     const before = await db.select().from(adminLogs);
 
-    const result = await changeOrderStatus(db, { adminId, orderId: randomUUID(), status: "rejected" });
+    const result = await changeOrderStatus(db, { adminId, adminName: "เจ้าหน้าที่ทดสอบ", orderId: randomUUID(), status: "rejected" });
 
     expect(result).toEqual({ ok: false });
     expect(await db.select().from(adminLogs)).toHaveLength(before.length);
@@ -71,7 +72,7 @@ describe("changeOrderStatus", () => {
 
     // adminId ที่ไม่มีในตาราง users → insert ลง admin_logs ไม่ผ่าน foreign key
     await expect(
-      changeOrderStatus(db, { adminId: randomUUID(), orderId: order.id, status: "verified" })
+      changeOrderStatus(db, { adminId: randomUUID(), adminName: "เจ้าหน้าที่ทดสอบ", orderId: order.id, status: "verified" })
     ).rejects.toThrow();
 
     expect((await findOrder(db, "ENG-000003")).status).toBe("rejected");

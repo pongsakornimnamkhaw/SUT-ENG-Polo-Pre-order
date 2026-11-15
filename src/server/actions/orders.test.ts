@@ -79,6 +79,7 @@ describe("setOrderStatus", () => {
     expect(logs).toHaveLength(1);
     expect(logs[0]).toMatchObject({
       adminId,
+      adminName: "เจ้าหน้าที่ทดสอบ",
       action: "order_status_changed",
       details: { orderNumber: "ENG-000002", from: "pending", to: "rejected" },
     });

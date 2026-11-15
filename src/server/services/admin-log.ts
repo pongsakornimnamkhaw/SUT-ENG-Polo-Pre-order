@@ -12,6 +12,8 @@ export type DbWriter = Pick<Database, "insert">;
 export type AdminLogEntry = {
   /** id ของแอดมินที่ล็อกอินอยู่ (จาก requireAdmin()) */
   adminId: string;
+  /** ชื่อแอดมินตอนนี้ (จาก requireAdmin().fullName) เก็บเป็นสำเนาลงประวัติ */
+  adminName: string;
   action: AdminAction;
   orderId?: string | null;
   details?: AdminLogDetails;
@@ -21,6 +23,7 @@ export type AdminLogEntry = {
 export async function writeAdminLog(db: DbWriter, entry: AdminLogEntry): Promise<void> {
   await db.insert(adminLogs).values({
     adminId: entry.adminId,
+    adminName: entry.adminName,
     action: entry.action,
     orderId: entry.orderId ?? null,
     details: entry.details ?? {},

@@ -150,6 +150,8 @@ export const adminLogs = pgTable(
     adminId: uuid("admin_id")
       .notNull()
       .references(() => users.id),
+    /** ชื่อแอดมิน ณ ตอนที่ทำรายการ (เก็บสำเนาไว้ ถ้าเปลี่ยนชื่อหรือลบบัญชีภายหลัง ประวัติก็ยังอ่านรู้เรื่อง) — แถวเก่าก่อนมีคอลัมน์นี้เป็น null */
+    adminName: text("admin_name"),
     action: adminAction("action").notNull(),
     /** คำสั่งซื้อที่เกี่ยวข้อง (ไม่บังคับ — การกระทำในอนาคตอาจไม่เกี่ยวกับคำสั่งซื้อ) */
     orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),

@@ -169,7 +169,7 @@ DELETE FROM sessions WHERE expires_at < now();
 ดูประวัติการทำงานของแอดมิน 50 รายการล่าสุด:
 ```sql
 SELECT l.created_at,
-       u.full_name                AS admin,
+       COALESCE(l.admin_name, u.full_name) AS admin,
        l.details->>'orderNumber'  AS order_number,
        l.details->>'from'         AS from_status,
        l.details->>'to'           AS to_status

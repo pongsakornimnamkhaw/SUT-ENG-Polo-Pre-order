@@ -20,6 +20,7 @@ describe("writeAdminLog", () => {
     const order = await findOrder(db, "ENG-000002");
     await writeAdminLog(db, {
       adminId,
+      adminName: "เจ้าหน้าที่ทดสอบ",
       action: "order_status_changed",
       orderId: order.id,
       details: { orderNumber: "ENG-000002", from: "pending", to: "verified" },
@@ -29,6 +30,7 @@ describe("writeAdminLog", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       adminId,
+      adminName: "เจ้าหน้าที่ทดสอบ",
       action: "order_status_changed",
       orderId: order.id,
       details: { orderNumber: "ENG-000002", from: "pending", to: "verified" },
@@ -39,7 +41,7 @@ describe("writeAdminLog", () => {
 
   it("ไม่ระบุคำสั่งซื้อและรายละเอียด → order_id เป็น null, details เป็น {}", async () => {
     const before = await db.select().from(adminLogs);
-    await writeAdminLog(db, { adminId, action: "order_status_changed" });
+    await writeAdminLog(db, { adminId, adminName: "เจ้าหน้าที่ทดสอบ", action: "order_status_changed" });
 
     const after = await db.select().from(adminLogs);
     const added = after.filter((row) => !before.some((b) => b.id === row.id));
@@ -50,7 +52,7 @@ describe("writeAdminLog", () => {
 
   it("adminId ที่ไม่มีอยู่ในตาราง users → บันทึกไม่ได้ (foreign key)", async () => {
     await expect(
-      writeAdminLog(db, { adminId: randomUUID(), action: "order_status_changed" })
+      writeAdminLog(db, { adminId: randomUUID(), adminName: "เจ้าหน้าที่ทดสอบ", action: "order_status_changed" })
     ).rejects.toThrow();
   });
 });

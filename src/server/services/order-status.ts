@@ -8,6 +8,8 @@ import { writeAdminLog } from "@/server/services/admin-log";
 export type ChangeOrderStatusInput = {
   /** id ของแอดมินที่กด (จาก requireAdmin()) */
   adminId: string;
+  /** ชื่อแอดมิน (จาก requireAdmin().fullName) เก็บลงประวัติ */
+  adminName: string;
   orderId: string;
   /** อนุมัติ = "verified", ปฏิเสธ = "rejected" */
   status: "verified" | "rejected";
@@ -42,6 +44,7 @@ export async function changeOrderStatus(
 
     await writeAdminLog(tx, {
       adminId: input.adminId,
+      adminName: input.adminName,
       action: "order_status_changed",
       orderId: input.orderId,
       details: { orderNumber: order.orderNumber, from: order.status, to: input.status },

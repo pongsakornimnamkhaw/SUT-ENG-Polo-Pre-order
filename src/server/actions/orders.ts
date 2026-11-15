@@ -34,7 +34,7 @@ export async function setOrderStatus(
 
   try {
     const db = await getDb();
-    return await changeOrderStatus(db, { adminId: admin.id, orderId, status });
+    return await changeOrderStatus(db, { adminId: admin.id, adminName: admin.fullName, orderId, status });
   } catch (error) {
     console.error("setOrderStatus failed", error);
     return { ok: false };
