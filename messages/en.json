@@ -14,10 +14,11 @@
     "home": "Home",
     "order": "Order Shirt",
     "myOrders": "My Orders",
-    "demoUser": "Test UI",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "mainMenu": "Main menu"
+    "mainMenu": "Main menu",
+    "login": "Sign in",
+    "logout": "Sign out"
   },
   "Footer": {
     "title": "Institute of Engineering",
@@ -102,10 +103,22 @@
     "productSubtitle": "Class 34 (B69) · Classic Polo",
     "howTitle": "How to order",
     "steps": {
-      "size": { "title": "Choose size", "desc": "Pick the size and number of shirts you want" },
-      "pay": { "title": "Scan to pay", "desc": "Scan the PromptPay QR code for the amount shown" },
-      "slip": { "title": "Upload slip", "desc": "Attach your transfer receipt to confirm the order" },
-      "receive": { "title": "Pick up", "desc": "Track your status and collect your shirt on the scheduled day" }
+      "size": {
+        "title": "Choose size",
+        "desc": "Pick the size and number of shirts you want"
+      },
+      "pay": {
+        "title": "Scan to pay",
+        "desc": "Scan the PromptPay QR code for the amount shown"
+      },
+      "slip": {
+        "title": "Upload slip",
+        "desc": "Attach your transfer receipt to confirm the order"
+      },
+      "receive": {
+        "title": "Pick up",
+        "desc": "Track your status and collect your shirt on the scheduled day"
+      }
     },
     "preorderTitle": "Available for pre-order",
     "openBadge": "Open",
@@ -161,7 +174,8 @@
     "sizeChartHint": "Measurements in inches · Tap a row to select that size",
     "sizeCol": "Size",
     "chestCol": "Chest",
-    "lengthCol": "Length"
+    "lengthCol": "Length",
+    "reserveError": "Couldn't create the order. Please try again."
   },
   "PaymentPage": {
     "title": "Scan the QR to pay",
@@ -212,7 +226,14 @@
     "backToQr": "Back to QR page",
     "errorType": "Only JPG, PNG or PDF files are supported",
     "errorSize": "File is larger than 5 MB. Please choose a smaller file",
-    "errorRequired": "Please attach a slip before confirming"
+    "errorRequired": "Please attach a slip before confirming",
+    "errors": {
+      "invalidInput": "Invalid transfer details. Please check the date, time, amount and bank.",
+      "invalidFile": "Invalid slip file (JPG, PNG or PDF, up to 5 MB)",
+      "orderNotFound": "Order not found. Please start a new order.",
+      "alreadySubmitted": "A slip was already submitted for this order. Check its status on My Orders.",
+      "serverError": "Couldn't save. Please try again."
+    }
   },
   "OrdersPage": {
     "title": "My Orders",
@@ -234,6 +255,19 @@
     "pickupBring": "Bring your student ID card or order number",
     "helpTitle": "Need help?",
     "email": "Email:",
-    "phone": "Phone:"
+    "phone": "Phone:",
+    "resubmit": "Resubmit"
+  },
+  "AuthErrors": {
+    "required": "Please enter your student ID/email and password",
+    "invalidCredentials": "Incorrect student ID/email or password",
+    "fullName": "Please enter your full name",
+    "studentId": "Invalid student ID (1 letter followed by 7 digits, e.g. B6512345)",
+    "phone": "Invalid phone number (9–10 digits starting with 0)",
+    "email": "Invalid email address",
+    "passwordLength": "Password must be at least 8 characters",
+    "passwordMismatch": "Passwords do not match",
+    "consent": "Please accept the data-use terms",
+    "duplicate": "An account with this email or student ID already exists"
   }
 }

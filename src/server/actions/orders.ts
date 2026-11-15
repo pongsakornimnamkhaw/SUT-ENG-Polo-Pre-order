@@ -1,15 +1,35 @@
 // Server Actions ของคำสั่งซื้อ (ฟังก์ชันที่หน้าเว็บเรียกได้ แต่ทำงานบนเซิร์ฟเวอร์)
-// ใช้ฐานข้อมูลผ่าน: const db = await getDb();   (import { getDb, schema } from "@/server/db")
-//
-// ฟังก์ชันที่ต้องเขียน (ทำทีละข้อ):
-// 1. reserveOrderNumber()      — ขอเลขคำสั่งซื้อใหม่จาก order_number_seq → "ENG-000001"
-//                                 (ใช้แทน getNextOrderNumber() ใน src/lib/mockOrderStore.ts)
-// 2. getMyOrders()             — ดึงคำสั่งซื้อของผู้ใช้ที่ล็อกอินอยู่ เรียงใหม่ → เก่า
-//                                 (ใช้แทน useOrders() ในหน้า คำสั่งซื้อของฉัน)
-// 3. getAllOrdersForAdmin()    — ดึงทุกคำสั่งซื้อ + ชื่อ/รหัสนักศึกษา + ข้อมูลสลิปล่าสุด (ไม่รวมตัวไฟล์)
-// 4. setOrderStatus(id, status) — แอดมินกดอนุมัติ ("verified") / ปฏิเสธ ("rejected")
-//
-// ข้อควรจำ: คำนวณราคาบนเซิร์ฟเวอร์เสมอ (ห้ามเชื่อยอดเงินที่ส่งมาจากหน้าเว็บ)
+// ส่วนการ "ดึงข้อมูล" มาแสดง อยู่ที่ src/server/queries/orders.ts
 "use server";
 
-export {};
+import { eq, sql } from "drizzle-orm";
+import { getDb, schema } from "@/server/db";
+import { requireAdmin, requireUser } from "@/server/auth/session";
+import { formatOrderNumber } from "@/lib/product";
+
+/** ขอเลขคำสั่งซื้อใหม่ เช่น "ENG-000001" (เรียกตอนกด "ถัดไป: ชำระเงิน" ในหน้าเลือกไซซ์) */
+export async function reserveOrderNumber(): Promise<string> {
+  await requireUser();
+  const db = await getDb();
+  // nextval = ขอเลขถัดไปจากตัวนับ ฐานข้อมูลรับประกันว่าไม่ซ้ำ แม้หลายคนกดพร้อมกัน
+  const result = await db.execute(sql`select nextval('order_number_seq') as n`);
+  const n = (result.rows[0] as { n: string | number }).n;
+  return formatOrderNumber(n);
+}
+
+/** แอดมินเปลี่ยนสถานะคำสั่งซื้อ: อนุมัติ = "verified", ปฏิเสธ = "rejected" */
+export async function setOrderStatus(
+  orderId: string,
+  status: "verified" | "rejected"
+): Promise<{ ok: boolean }> {
+  await requireAdmin();
+  if (status !== "verified" && status !== "rejected") return { ok: false };
+
+  const db = await getDb();
+  const updated = await db
+    .update(schema.orders)
+    .set({ status, updatedAt: new Date() })
+    .where(eq(schema.orders.id, orderId))
+    .returning({ id: schema.orders.id });
+  return { ok: updated.length === 1 };
+}

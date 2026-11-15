@@ -189,6 +189,8 @@ export default function AdminDetail({
                 alt={slipImageAlt}
                 fill
                 sizes="210px"
+                // ให้เบราว์เซอร์โหลดรูปเองพร้อม cookie ล็อกอิน (รูปสลิปต้องล็อกอินก่อนถึงดูได้)
+                unoptimized
                 className="object-contain group-hover:scale-[1.02] transition-transform duration-200"
               />
             </div>

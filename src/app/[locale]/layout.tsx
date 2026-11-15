@@ -7,6 +7,8 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import HtmlLang from "@/components/HtmlLang";
+import { CurrentUserProvider } from "@/components/CurrentUserProvider";
+import { getCurrentUser } from "@/server/auth/session";
 
 // ชื่อแท็บและคำอธิบายเว็บ เปลี่ยนตามภาษา
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
@@ -26,11 +28,19 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   }
   setRequestLocale(locale);
 
+  // ผู้ใช้ที่ล็อกอินอยู่ (อ่านจาก cookie) ส่งต่อให้ Header แสดงชื่อ/ปุ่มออกจากระบบ
+  const user = await getCurrentUser();
+  const userInfo = user
+    ? { fullName: user.fullName, email: user.email, studentId: user.studentId, role: user.role }
+    : null;
+
   return (
     // ส่งข้อความแปลของภาษานี้ให้ Client Component ทุกตัวใช้ useTranslations ได้
     <NextIntlClientProvider>
-      <HtmlLang />
-      {children}
+      <CurrentUserProvider user={userInfo}>
+        <HtmlLang />
+        {children}
+      </CurrentUserProvider>
     </NextIntlClientProvider>
   );
 }

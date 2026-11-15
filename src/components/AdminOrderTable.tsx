@@ -17,6 +17,8 @@ export interface AdminOrderRecord {
   isAmountMatched?: boolean;
   hasSlip?: boolean;
   slipUrl?: string;
+  /** ชนิดไฟล์สลิป เช่น image/png หรือ application/pdf */
+  slipMimeType?: string;
   status: AdminOrderStatus;
   statusLabel?: string;
   isHighlighted?: boolean;
