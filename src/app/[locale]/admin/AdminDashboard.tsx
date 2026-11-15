@@ -113,6 +113,8 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
   const [pendingAction, setPendingAction] = useState<"verified" | "rejected" | null>(null);
   const [, startTransition] = useTransition();
   const [isZoomModalOpen, setIsZoomModalOpen] = useState<boolean>(false);
+  // เมนูเลื่อนออกมาบนมือถือ/แท็บเล็ต
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // คำนวณสถิติรวมแบบ Real-time ตามข้อมูลปัจจุบัน
   const stats = useMemo(() => {
@@ -181,27 +183,76 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
 
   const isSelectedPdf = selectedOrder?.slipMimeType === "application/pdf";
 
+  // เมนูเดียวกัน ใช้ทั้งแถบด้านข้าง (จอใหญ่) และเมนูเลื่อนออกมา (มือถือ)
+  const adminNav = (
+    <AdminNav
+      activeId="overview"
+      navItems={navItems}
+      user={{ name: admin.name, email: admin.email, avatarInitial: admin.name.charAt(0), avatarBg: "#800020" }}
+      // logoutHref ว่าง = ใช้ปุ่มแทนลิงก์ แล้วเรียก logout() บนเซิร์ฟเวอร์
+      logoutHref=""
+      onLogout={() => startTransition(() => logout())}
+    />
+  );
+
   return (
     <div className="flex min-h-screen bg-page">
-      {/* Sidebar เมนูระบบหลังบ้าน */}
-      <div className="sticky top-0 h-screen shrink-0 z-20">
-        <AdminNav
-          activeId="overview"
-          navItems={navItems}
-          user={{ name: admin.name, email: admin.email, avatarInitial: admin.name.charAt(0), avatarBg: "#800020" }}
-          // logoutHref ว่าง = ใช้ปุ่มแทนลิงก์ แล้วเรียก logout() บนเซิร์ฟเวอร์
-          logoutHref=""
-          onLogout={() => startTransition(() => logout())}
-        />
-      </div>
+      {/* Sidebar เมนูระบบหลังบ้าน — แสดงเฉพาะจอตั้งแต่ lg (1024px) */}
+      <div className="sticky top-0 hidden h-screen shrink-0 z-20 lg:block">{adminNav}</div>
+
+      {/* มือถือ/แท็บเล็ต: เมนูเลื่อนออกมาจากซ้าย กดพื้นที่มืดหรือกดลิงก์ในเมนู = ปิด */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="เมนูระบบหลังบ้าน">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />
+          <div
+            className="relative h-full w-fit overflow-y-auto bg-white shadow-xl"
+            onClick={(event) => {
+              if ((event.target as HTMLElement).closest("a")) setMenuOpen(false);
+            }}
+          >
+            {adminNav}
+            <button
+              type="button"
+              onClick={() => setMenuOpen(false)}
+              aria-label="ปิดเมนู"
+              className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full text-[#625B5D] hover:bg-[#F7E9EC] hover:text-[#800020] cursor-pointer"
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4" aria-hidden="true">
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* พื้นที่เนื้อหาหลัก (Main Content Area) */}
       <div className="flex-1 flex flex-col min-w-0">
-        <main className="flex-1 px-6 sm:px-8 lg:px-10 py-8 max-w-7xl w-full">
+        {/* แถบบนสำหรับมือถือ/แท็บเล็ต: โลโก้ + ปุ่มเปิดเมนู */}
+        <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E6DDDA] bg-white px-4 lg:hidden">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="relative h-9 w-[140px] shrink-0">
+              <Image src="/ENGi Lettermark-TH-Burgundy.png" alt="สำนักวิชาวิศวกรรมศาสตร์ มทส." fill sizes="140px" className="object-contain object-left" priority />
+            </div>
+            <span className="truncate rounded-[6px] bg-[#F7E9EC] px-2 py-0.5 text-[12px] font-semibold text-[#800020]">Admin</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="เปิดเมนู"
+            aria-expanded={menuOpen}
+            className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E6DDDA] text-[#1E1A1B] hover:bg-[#FAF7F5] cursor-pointer"
+          >
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-5" aria-hidden="true">
+              <path d="M3 5h14M3 10h14M3 15h14" />
+            </svg>
+          </button>
+        </div>
+
+        <main className="flex-1 px-4 sm:px-8 lg:px-10 py-6 sm:py-8 max-w-7xl w-full">
           {/* Header ด้านบนของหน้า Admin + ปุ่มส่งออก Excel */}
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-[#E6DDDA]">
             <div className="flex flex-col gap-1">
-              <h1 className="font-heading font-semibold text-[28px] leading-[36px] text-[#1E1A1B]">
+              <h1 className="font-heading font-semibold text-[24px] sm:text-[28px] leading-[32px] sm:leading-[36px] text-[#1E1A1B]">
                 หน้าจัดการสำหรับเจ้าหน้าที่
               </h1>
               <p className="font-sans text-[15px] leading-[24px] text-[#625B5D]">
@@ -235,7 +286,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
           </div>
 
           {/* การ์ดสรุปสถิติด้านบน (Admin Cards - อัปเดตอัตโนมัติ) */}
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <AdminCard
               title="คำสั่งซื้อทั้งหมด"
               value={stats.totalCount}
@@ -443,7 +494,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
                 />
               </div>
             ) : (
-              <div className="flex flex-col items-start pt-[56px] px-[56px] pb-8 gap-[24px] w-full h-[460px] bg-[#F3EEEC] border border-[#E6DDDA] rounded-[12px]">
+              <div className="flex flex-col items-start pt-[56px] px-6 sm:px-[56px] pb-8 gap-[24px] w-full h-[460px] overflow-hidden bg-[#F3EEEC] border border-[#E6DDDA] rounded-[12px]">
                 <div className="w-[180px] h-[36px] bg-[#1B7A43] rounded-[4px]" />
                 <div className="w-[260px] h-[16px] bg-[#CFC3BF] rounded-[3px]" />
                 <div className="w-[180px] h-[16px] bg-[#CFC3BF] rounded-[3px]" />

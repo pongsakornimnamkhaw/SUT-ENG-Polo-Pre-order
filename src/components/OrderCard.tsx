@@ -236,7 +236,7 @@ export default function OderCard({
     );
 
     const buttonClasses =
-      "box-border flex flex-row justify-center items-center px-[28px] py-[14px] gap-[8px] w-[99px] h-[57px] bg-[#FFFFFF] border-[1.5px] border-[#800020] rounded-[12px] hover:bg-[#800020]/5 active:bg-[#800020]/10 transition-colors select-none shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
+      "box-border flex flex-row justify-center items-center px-[28px] py-[10px] sm:py-[14px] gap-[8px] w-[99px] h-[44px] sm:h-[57px] bg-[#FFFFFF] border-[1.5px] border-[#800020] rounded-[12px] hover:bg-[#800020]/5 active:bg-[#800020]/10 transition-colors select-none shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
 
     if (actionHref) {
       return (
@@ -276,9 +276,10 @@ export default function OderCard({
       } ${className}`}
     >
       {/* Content Frame (Figma: Auto layout row, gap 20px, height 103px, align-self: stretch) */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center p-0 gap-[20px] w-full min-h-[103px] self-stretch">
-        {/* Shirt Photo Frame (Figma: width 72px, height 90px, bg #FFFFFF / photo #F7E9EC, radius 16px) */}
-        <div className="relative w-[72px] h-[90px] bg-[#FFFFFF] rounded-[16px] overflow-hidden shrink-0 flex items-center justify-center border border-[#F0E6E8]">
+      {/* มือถือ: รูป + ข้อมูลอยู่แถวเดียวกัน ราคา/ปุ่มขึ้นแถวใหม่ด้านล่าง (flex-wrap) / จอ sm ขึ้นไป: ทั้งหมดอยู่แถวเดียว */}
+      <div className="flex flex-row flex-wrap sm:flex-nowrap items-center p-0 gap-x-4 gap-y-3 sm:gap-[20px] w-full sm:min-h-[103px] self-stretch">
+        {/* Shirt Photo Frame (Figma: width 72px, height 90px, bg #FFFFFF / photo #F7E9EC, radius 16px) — มือถือเล็กลงนิดหน่อย */}
+        <div className="relative w-[60px] h-[75px] sm:w-[72px] sm:h-[90px] bg-[#FFFFFF] rounded-[12px] sm:rounded-[16px] overflow-hidden shrink-0 flex items-center justify-center border border-[#F0E6E8]">
           {customImage ? (
             customImage
           ) : imageSrc ? (
@@ -295,9 +296,9 @@ export default function OderCard({
         </div>
 
         {/* Middle Info Frame (Figma: Auto layout col, gap 6px, flex-grow: 1, min-width: 0) */}
-        <div className="flex flex-col items-start p-0 gap-[6px] flex-1 min-w-0 self-center">
+        <div className="flex flex-col items-start p-0 gap-[2px] sm:gap-[6px] flex-1 min-w-0 self-center">
           {/* Header Row: Order Number + Status Badge (Figma: gap 12px, height 31px) */}
-          <div className="flex flex-row items-center p-0 gap-[12px] flex-wrap">
+          <div className="flex flex-row items-center p-0 gap-x-[8px] gap-y-1 sm:gap-[12px] flex-wrap">
             {/* Order Number (Figma: Kanit 600, 18px, line-height 27px, color #1E1A1B) */}
             <span className="font-heading font-semibold text-[18px] leading-[27px] text-[#1E1A1B] tracking-tight">
               {orderNumber}
@@ -312,18 +313,18 @@ export default function OderCard({
           </div>
 
           {/* Item Description (Figma: IBM Plex Sans Thai 400, 15px, line-height 25px, color #1E1A1B) */}
-          <p className="font-sans font-normal text-[15px] leading-[25px] text-[#1E1A1B] truncate max-w-full">
+          <p className="font-sans font-normal text-[14px] sm:text-[15px] leading-[23px] sm:leading-[25px] text-[#1E1A1B] truncate max-w-full">
             {resolvedItemDescription}
           </p>
 
           {/* Order Timestamp (Figma: IBM Plex Sans Thai 400, 14px, line-height 23px, color #8E8688) */}
-          <span className="font-sans font-normal text-[14px] leading-[23px] text-[#8E8688]">
+          <span className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23px] text-[#8E8688]">
             {orderDate}
           </span>
         </div>
 
         {/* Right Frame: Price + Action Button (Figma: Auto layout col, align-items flex-end, gap 10px, width 99px, height 103px) */}
-        <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center p-0 gap-[10px] w-full sm:w-[99px] shrink-0 self-stretch sm:self-center pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E6DDDA]/60">
+        <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center p-0 gap-[10px] w-full sm:w-[99px] shrink-0 self-stretch sm:self-center pt-3 sm:pt-0 border-t sm:border-t-0 border-[#E6DDDA]/60">
           {/* Price Frame (Figma: Auto layout row, items-baseline, gap 6px) */}
           <div className="flex flex-row items-baseline p-0 gap-[6px]">
             {/* Price Number (Figma: Kanit 600, 24px, line-height 36px, color #1E1A1B) */}

@@ -12,6 +12,8 @@ import Stepper from "@/components/Stepper";
 import OrderSummary from "@/components/OrderSummary";
 import FormField from "@/components/FormField";
 import SelectField from "@/components/SelectField";
+import DatePicker from "@/components/DatePicker";
+import TimePicker from "@/components/TimePicker";
 import { submitOrderWithSlip } from "@/server/actions/slips";
 
 // ราคาต่อตัว (ตอนต่อฐานข้อมูล: ดึงจากตาราง orders ตาม orderId แทน)
@@ -47,6 +49,9 @@ export default function UploadSlipPage() {
   // isSubmitting = กำลังส่งข้อมูลไปเซิร์ฟเวอร์, submitError = รหัสข้อผิดพลาดที่เซิร์ฟเวอร์ตอบกลับ
   const [isSubmitting, startSubmitting] = useTransition();
   const [submitError, setSubmitError] = useState("");
+  const [dateError, setDateError] = useState("");
+  const [timeError, setTimeError] = useState("");
+  const [bankError, setBankError] = useState("");
 
   // ตรวจไฟล์ก่อนรับ: ต้องเป็น JPG/PNG/PDF และไม่เกิน 5 MB
   function handleFile(file: File | undefined) {
@@ -75,6 +80,14 @@ export default function UploadSlipPage() {
     }
     // รวมข้อมูลทุกช่องในฟอร์ม + ไฟล์สลิป + ข้อมูลคำสั่งซื้อ แล้วส่งไปบันทึกที่เซิร์ฟเวอร์
     const formData = new FormData(event.currentTarget);
+    // ช่องวันที่ เวลา และธนาคารเป็นแบบที่ทำเอง เบราว์เซอร์จึงไม่เตือนให้ ต้องตรวจเอง
+    const missingDate = !formData.get("transferDate");
+    const missingTime = !formData.get("transferTime");
+    const missingBank = !formData.get("bank");
+    setDateError(missingDate ? t("dateRequired") : "");
+    setTimeError(missingTime ? t("timeRequired") : "");
+    setBankError(missingBank ? t("bankRequired") : "");
+    if (missingDate || missingTime || missingBank) return;
     formData.set("slip", slipFile);
     formData.set("orderNumber", orderId);
     formData.set("size", size);
@@ -107,7 +120,7 @@ export default function UploadSlipPage() {
 
           <form
             onSubmit={handleSubmit}
-            className="mt-6 grid gap-6 lg:grid-cols-[1fr_440px]"
+            className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_440px]"
           >
             {/* ฝั่งซ้าย: แนบสลิป + ข้อมูลการโอน */}
             <div className="rounded-2xl border border-[#E6DDDA] bg-white p-6">
@@ -127,7 +140,8 @@ export default function UploadSlipPage() {
 
               {slipFile ? (
                 // ไฟล์ที่เลือกแล้ว
-                <div className="mt-4 flex items-center gap-4 rounded-xl border border-[#E6DDDA] p-4">
+                // มือถือ: ปุ่ม "เปลี่ยนไฟล์" ลงไปบรรทัดใหม่ใต้ชื่อไฟล์ ชื่อไฟล์จะได้มีที่แสดง / จอใหญ่: อยู่ด้านขวาเหมือนเดิม
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-[#E6DDDA] p-4">
                   <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-[#F3EEEC] text-xs font-semibold text-secondary">
                     {slipFile.type === "application/pdf" ? "PDF" : "IMG"}
                   </div>
@@ -140,7 +154,7 @@ export default function UploadSlipPage() {
                   <button
                     type="button"
                     onClick={openFilePicker}
-                    className="flex shrink-0 items-center gap-1 text-sm font-semibold text-burgundy cursor-pointer hover:underline"
+                    className="flex w-full shrink-0 items-center gap-1 pl-16 text-sm font-semibold text-burgundy cursor-pointer hover:underline sm:w-auto sm:pl-0"
                   >
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.5" className="size-4 text-green-700" aria-hidden="true">
                       <path d="M4 8.5l2.5 2.5L12 5.5" />
@@ -194,8 +208,34 @@ export default function UploadSlipPage() {
 
               <h2 className="mt-8 font-heading text-lg font-semibold">{t("transferInfo")}</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <FormField label={t("date")} type="date" name="transferDate" required />
-                <FormField label={t("time")} type="time" name="transferTime" required />
+                <div>
+                  <DatePicker
+                    label={t("date")}
+                    name="transferDate"
+                    disableFuture
+                    error={dateError}
+                    onChange={() => setDateError("")}
+                  />
+                  {dateError && (
+                    <p className="mt-1 text-sm text-red-700" role="alert">
+                      {dateError}
+                    </p>
+                  )}
+                </div>
+                {/* เวลาโอน: แบบ 24 ชั่วโมง เหมือนกันทุกเครื่อง */}
+                <div>
+                  <TimePicker
+                    label={t("time")}
+                    name="transferTime"
+                    error={timeError}
+                    onChange={() => setTimeError("")}
+                  />
+                  {timeError && (
+                    <p className="mt-1 text-sm text-red-700" role="alert">
+                      {timeError}
+                    </p>
+                  )}
+                </div>
                 <FormField
                   label={t("amount")}
                   type="text"
@@ -205,7 +245,25 @@ export default function UploadSlipPage() {
                 />
               </div>
               <div className="mt-4">
-                <SelectField label={t("bank")} placeholder={t("bankPlaceholder")} options={banks} name="bank" />
+                <SelectField
+                  label={t("bank")}
+                  placeholder={t("bankPlaceholder")}
+                  options={banks}
+                  name="bank"
+                  error={bankError}
+                  onChange={() => setBankError("")}
+                  icon={
+                    // ไอคอนธนาคาร
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0 text-burgundy" aria-hidden="true">
+                      <path d="M3 8l7-4.5L17 8M4.5 8v7M8.5 8v7M11.5 8v7M15.5 8v7M3 16.5h14" />
+                    </svg>
+                  }
+                />
+                {bankError && (
+                  <p className="mt-1 text-sm text-red-700" role="alert">
+                    {bankError}
+                  </p>
+                )}
               </div>
             </div>
 

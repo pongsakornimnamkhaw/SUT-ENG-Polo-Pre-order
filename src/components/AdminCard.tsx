@@ -82,13 +82,13 @@ export default function AdminCard({
   const cardContent = (
     <div
       onClick={onClick}
-      className={`box-border flex flex-col shadow-lg items-start px-[24px] py-[20px] gap-[6px] w-full max-w-[275.75px] min-h-[143px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] select-none transition-all duration-150 ${
+      className={`box-border flex flex-col shadow-lg items-start px-[16px] sm:px-[24px] py-[16px] sm:py-[20px] gap-[4px] sm:gap-[6px] w-full max-w-[275.75px] min-h-[120px] sm:min-h-[143px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] select-none transition-all duration-150 ${
         onClick || href ? "cursor-pointer hover:shadow-md hover:border-[#800020]/30" : ""
       } ${className}`}
     >
       {/* 1. Header Row (Title + Optional Icon/Badge) */}
       <div className="flex flex-row items-center justify-between w-full h-[23px] shrink-0">
-        <span className="font-heading font-medium text-[18px] leading-[23px] text-burgundy truncate">
+        <span className="font-heading font-medium text-[15px] sm:text-[18px] leading-[23px] text-burgundy truncate">
           {title}
         </span>
 
@@ -120,7 +120,7 @@ export default function AdminCard({
 
       {/* 3. Subtext Row (IBM Plex Sans Thai 500, 13px, line-height 21px, color #625B5D) */}
       {subtext && (
-        <div className="h-[21px] shrink-0">
+        <div className="min-h-[21px] shrink-0">
           <span
             className="font-sans font-medium text-[13px] leading-[21px]"
             style={{ color: subtextColor || "#625B5D" }}
