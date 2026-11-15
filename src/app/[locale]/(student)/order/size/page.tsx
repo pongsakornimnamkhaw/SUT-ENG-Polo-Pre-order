@@ -11,6 +11,7 @@ import Button from "@/components/Button";
 import Stepper from "@/components/Stepper";
 import PoloSlideshow from "@/components/PoloSlideshow";
 import { getNextOrderNumber } from "@/lib/mockOrderStore";
+import { MAX_QUANTITY, MIN_QUANTITY, SIZES, UNIT_PRICE } from "@/lib/pricing";
 
 // ข้อความของแต่ละจุดเด่นอยู่ใน messages ที่ SizePage.features.<key>
 const features = [
@@ -18,7 +19,6 @@ const features = [
   { key: "logo", src: "/LogoPolo.png" },
   { key: "sleeve", src: "/RightPolo.png" },
 ] as const;
-const sizes = ["S", "M", "L", "XL", "2XL", "3XL"];
 // ตารางไซซ์ (หน่วย: นิ้ว) — ค่าตัวอย่าง ให้แก้เป็นขนาดจริงจากร้านผลิตเสื้อ
 const sizeChart = [
   { size: "S", chest: 36, length: 26 },
@@ -32,10 +32,6 @@ const images = [
   { src: "/FrontPolo.png", altKey: "front" },
   { src: "/BackPolo.png", altKey: "back" },
 ] as const;
-
-const price = 350;
-const minQuantity = 1;
-const maxQuantity = 10;
 
 export default function SelectSizePage() {
   const router = useRouter();
@@ -61,11 +57,11 @@ export default function SelectSizePage() {
   }, [sizeChartOpen]);
 
   function decreaseQuantity() {
-    setQuantity(Math.max(minQuantity, quantity - 1));
+    setQuantity(Math.max(MIN_QUANTITY, quantity - 1));
   }
 
   function increaseQuantity() {
-    setQuantity(Math.min(maxQuantity, quantity + 1));
+    setQuantity(Math.min(MAX_QUANTITY, quantity + 1));
   }
 
   function goToPayment() {
@@ -96,7 +92,7 @@ export default function SelectSizePage() {
               </p>
               <div className="mt-3 lg:mt-5 flex items-baseline gap-2">
                 <span className="font-heading text-[32px] lg:text-[40px] font-semibold text-accent">
-                  {price}
+                  {UNIT_PRICE}
                 </span>
                 <span className="text-secondary">
                   {t("perPiece")}
@@ -152,7 +148,7 @@ export default function SelectSizePage() {
                 </button>
               </div>
               <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2">
-                {sizes.map((size) => (
+                {SIZES.map((size) => (
                   <button key={size} type="button" onClick={() => setSelectedSize(size)} aria-pressed={size === selectedSize} className={`h-12 rounded-xl border font-semibold cursor-pointer
                     ${size === selectedSize ? "bg-burgundy text-white border-burgundy":"bg-white border-[#E6DDDA] hover:border-burgundy"}`
                   }>
@@ -166,7 +162,7 @@ export default function SelectSizePage() {
                   <button
                     type="button"
                     onClick={decreaseQuantity}
-                    disabled={quantity <= minQuantity}
+                    disabled={quantity <= MIN_QUANTITY}
                     aria-label={t("decrease")}
                     className="size-11 text-xl cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
                   >
@@ -176,7 +172,7 @@ export default function SelectSizePage() {
                   <button
                     type="button"
                     onClick={increaseQuantity}
-                    disabled={quantity >= maxQuantity}
+                    disabled={quantity >= MAX_QUANTITY}
                     aria-label={t("increase")}
                     className="size-11 text-xl cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
                   >
@@ -189,11 +185,11 @@ export default function SelectSizePage() {
               <div className="mt-6 flex flex-col gap-2 rounded-2xl border border-[#E6DDDA] bg-white px-5 py-4">
                 <div className="flex justify-between text-sm text-secondary">
                   <span>{t("lineItem", { size: selectedSize, quantity })}</span>
-                  <span>{tc("baht", { amount: price * quantity })}</span>
+                  <span>{tc("baht", { amount: UNIT_PRICE * quantity })}</span>
                 </div>
                 <div className="flex items-baseline justify-between">
                   <span className="font-semibold">{t("total")}</span>
-                  <span className="font-heading text-xl font-semibold text-accent">{tc("baht", { amount: price * quantity })}</span>
+                  <span className="font-heading text-xl font-semibold text-accent">{tc("baht", { amount: UNIT_PRICE * quantity })}</span>
                 </div>
               </div>
 

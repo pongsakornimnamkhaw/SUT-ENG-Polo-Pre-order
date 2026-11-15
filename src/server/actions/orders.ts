@@ -12,4 +12,29 @@
 // ข้อควรจำ: คำนวณราคาบนเซิร์ฟเวอร์เสมอ (ห้ามเชื่อยอดเงินที่ส่งมาจากหน้าเว็บ)
 "use server";
 
-export {};
+import { calculateTotal, isValidQuantity, isValidSize } from "@/lib/pricing";
+import { createPromptPayQrDataUrl, isValidPromptPayId } from "@/server/services/promptpay";
+
+export type PaymentQrResult =
+  | { ok: true; amount: number; qrDataUrl: string }
+  | { ok: false; error: "invalidOrder" | "notConfigured" };
+
+/**
+ * สร้าง QR พร้อมเพย์ที่ใส่ยอดตามจำนวนเสื้อ
+ * ยอดคำนวณใหม่ที่เซิร์ฟเวอร์เสมอ ไม่รับยอดเงินจากเบราว์เซอร์
+ * (เมื่อมี getMyOrders แล้ว: เปลี่ยนให้รับ orderId แล้วดึง size/quantity จากฐานข้อมูลแทน)
+ */
+export async function getPaymentQr(input: { size: string; quantity: number }): Promise<PaymentQrResult> {
+  if (!isValidSize(input.size) || !isValidQuantity(input.quantity)) {
+    return { ok: false, error: "invalidOrder" };
+  }
+
+  const promptPayId = process.env.PROMPTPAY_ID ?? "";
+  if (!isValidPromptPayId(promptPayId)) {
+    return { ok: false, error: "notConfigured" };
+  }
+
+  const amount = calculateTotal(input.quantity);
+  const qrDataUrl = await createPromptPayQrDataUrl(promptPayId, amount);
+  return { ok: true, amount, qrDataUrl };
+}
