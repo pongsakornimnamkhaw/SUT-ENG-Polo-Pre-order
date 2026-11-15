@@ -1,7 +1,7 @@
 // เลือกไซซ์
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import Image from "next/image";
@@ -10,8 +10,8 @@ import Footer from "@/components/Footer";
 import Button from "@/components/Button";
 import Stepper from "@/components/Stepper";
 import PoloSlideshow from "@/components/PoloSlideshow";
-import { getNextOrderNumber } from "@/lib/mockOrderStore";
 import { MAX_QUANTITY, MIN_QUANTITY, SIZES, UNIT_PRICE } from "@/lib/pricing";
+import { reserveOrderNumber } from "@/server/actions/orders";
 
 // ข้อความของแต่ละจุดเด่นอยู่ใน messages ที่ SizePage.features.<key>
 const features = [
@@ -45,6 +45,9 @@ export default function SelectSizePage() {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0); // 0 = หน้า, 1 = หลัง
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
+  // isReserving = กำลังขอเลขคำสั่งซื้อจากเซิร์ฟเวอร์ (ปุ่มจะหมุนรอ)
+  const [isReserving, startReserving] = useTransition();
+  const [reserveError, setReserveError] = useState(false);
 
   // กด Esc เพื่อปิดตารางไซซ์
   useEffect(() => {
@@ -65,10 +68,17 @@ export default function SelectSizePage() {
   }
 
   function goToPayment() {
-    // ยังไม่มีฐานข้อมูล: ออกเลขคำสั่งซื้อจากคลังชั่วคราว (ตอนต่อฐานข้อมูล: ใช้ reserveOrderNumber() ใน src/server/actions/orders.ts)
-    // ส่งไซซ์และจำนวนที่เลือกไปทาง URL ให้หน้าชำระเงินแสดงยอดถูกต้อง
-    const orderNumber = getNextOrderNumber();
-    router.push(`/orders/${orderNumber}/payment?size=${selectedSize}&qty=${quantity}`);
+    setReserveError(false);
+    startReserving(async () => {
+      try {
+        // ขอเลขคำสั่งซื้อจริงจากฐานข้อมูล (เช่น ENG-000001)
+        const orderNumber = await reserveOrderNumber();
+        // ส่งไซซ์และจำนวนที่เลือกไปทาง URL ให้หน้าชำระเงินแสดงยอดถูกต้อง
+        router.push(`/orders/${orderNumber}/payment?size=${selectedSize}&qty=${quantity}`);
+      } catch {
+        setReserveError(true);
+      }
+    });
   }
 
   return (
@@ -193,7 +203,19 @@ export default function SelectSizePage() {
                 </div>
               </div>
 
-              <Button fullWidth label={t("next")} className="mt-4" onClick={goToPayment} />
+              <Button
+                fullWidth
+                label={t("next")}
+                className="mt-4"
+                onClick={goToPayment}
+                isLoading={isReserving}
+                disabled={isReserving}
+              />
+              {reserveError && (
+                <p className="mt-2 text-sm text-red-700" role="alert">
+                  {t("reserveError")}
+                </p>
+              )}
             </div>
           </div>
 

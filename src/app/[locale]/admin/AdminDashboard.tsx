@@ -1,0 +1,464 @@
+"use client";
+
+// หน้าจัดการสำหรับเจ้าหน้าที่ (Dashboard) — ข้อมูลส่งมาจาก page.tsx ที่ดึงจากฐานข้อมูล
+import { useState, useMemo, useTransition } from "react";
+import Image from "next/image";
+import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS } from "@/components/AdminNav";
+import AdminCard from "@/components/AdminCard";
+import AdminOrderTable, { AdminOrderRecord } from "@/components/AdminOrderTable";
+import AdminDetail from "@/components/AdminDetail";
+import { setOrderStatus } from "@/server/actions/orders";
+import { logout } from "@/server/actions/auth";
+
+const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงไทย", "กรุงเทพ", "กรุงศรี"];
+
+export type PoloSize = "S" | "M" | "L" | "XL" | "2XL" | "3XL";
+
+export interface SizeBreakdownItem {
+  size: PoloSize;
+  quantity: number;
+}
+
+const POLO_SIZES: PoloSize[] = ["S", "M", "L", "XL", "2XL", "3XL"];
+
+/**
+ * แปลงและสรุปยอดจำนวนเสื้อแยกตามไซซ์จากรายการคำสั่งซื้อ
+ * พร้อมรองรับการส่งข้อมูลสรุปจาก Backend API โดยตรงในอนาคต
+ */
+function calculateSizeBreakdown(orders: AdminOrderRecord[]): {
+  items: SizeBreakdownItem[];
+  totalShirts: number;
+  maxQuantity: number;
+} {
+  const sizeMap: Record<PoloSize, number> = {
+    S: 0,
+    M: 0,
+    L: 0,
+    XL: 0,
+    "2XL": 0,
+    "3XL": 0,
+  };
+
+  orders
+    .filter((o) => o.status !== "rejected")
+    .forEach((order) => {
+      // แยกไซซ์และจำนวนจากรูปแบบ เช่น "M×1", "2XL×2"
+      const match = order.sizeText
+        .trim()
+        .match(/^(S|M|L|XL|2XL|3XL)\s*[×xX*]\s*(\d+)$/i);
+      if (match) {
+        const sizeKey = match[1].toUpperCase() as PoloSize;
+        const qty = parseInt(match[2], 10) || 0;
+        if (sizeKey in sizeMap) {
+          sizeMap[sizeKey] += qty;
+        }
+      }
+    });
+
+  const items: SizeBreakdownItem[] = POLO_SIZES.map((size) => ({
+    size,
+    quantity: sizeMap[size],
+  }));
+
+  const totalShirts = items.reduce((sum, item) => sum + item.quantity, 0);
+  const maxQuantity = Math.max(...items.map((item) => item.quantity), 1);
+
+  return { items, totalShirts, maxQuantity };
+}
+
+function formatBaht(val: string | number) {
+  const num = Number(val);
+  if (Number.isNaN(num)) return `${val} บาท`;
+  return `${num.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} บาท`;
+}
+
+function getOrderSlipMeta(order: AdminOrderRecord) {
+  const numId = parseInt(order.id.replace(/\D/g, ""), 10) || 1;
+  const bankName = order.bankName ?? BANKS[(numId - 1) % BANKS.length];
+  const day = String(Math.max(1, 8 - Math.floor((numId - 1) / 4))).padStart(2, "0");
+  const hour = String(9 + ((numId * 2) % 12)).padStart(2, "0");
+  const min = String((numId * 13) % 60).padStart(2, "0");
+  const transferDateTime = order.transferDateTime ?? `${day}/11/2569 ${hour}:${min}`;
+  const expectedNum = Number(order.amount || 0);
+  const enteredNum =
+    order.enteredAmount !== undefined ? Number(order.enteredAmount) : expectedNum;
+  const isAmountMatched =
+    order.isAmountMatched !== undefined
+      ? order.isAmountMatched
+      : expectedNum === enteredNum;
+
+  return {
+    bankName,
+    transferDateTime,
+    expectedNum,
+    enteredNum,
+    isAmountMatched,
+  };
+}
+
+type AdminDashboardProps = {
+  initialOrders: AdminOrderRecord[];
+  admin: { name: string; email: string };
+};
+
+export default function AdminDashboard({ initialOrders, admin }: AdminDashboardProps) {
+  const [orders, setOrders] = useState<AdminOrderRecord[]>(initialOrders);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
+    initialOrders[0]?.id ?? null
+  );
+  // กำลังบันทึกสถานะไปที่ฐานข้อมูล (ปุ่มอนุมัติ/ปฏิเสธจะขึ้น "กำลังดำเนินการ...")
+  const [pendingAction, setPendingAction] = useState<"verified" | "rejected" | null>(null);
+  const [, startTransition] = useTransition();
+  const [isZoomModalOpen, setIsZoomModalOpen] = useState<boolean>(false);
+
+  // คำนวณสถิติรวมแบบ Real-time ตามข้อมูลปัจจุบัน
+  const stats = useMemo(() => {
+    const totalCount = orders.length;
+    const pendingCount = orders.filter((o) => o.status === "pending").length;
+    const verifiedCount = orders.filter((o) => o.status !== "pending").length;
+    const approvedCount = orders.filter((o) => o.status === "verified").length;
+    const totalRevenue = orders
+      .filter((o) => o.status === "verified")
+      .reduce((sum, o) => sum + Number(o.amount || 0), 0);
+
+    return {
+      totalCount,
+      pendingCount,
+      verifiedCount,
+      approvedCount,
+      totalRevenue,
+    };
+  }, [orders]);
+
+  // คำนวณยอดสั่งแยกตามไซซ์ (ใช้สั่งผลิต) ให้สัมพันธ์กับข้อมูลคำสั่งซื้อปัจจุบัน
+  const sizeBreakdown = useMemo(() => calculateSizeBreakdown(orders), [orders]);
+
+  // ซิงค์ตัวเลข Badge บน Sidebar (เมนูภาพรวม)
+  const navItems = useMemo(
+    () =>
+      DEFAULT_ADMIN_NAV_ITEMS.map((item) =>
+        item.id === "overview" ? { ...item, badge: stats.pendingCount } : item
+      ),
+    [stats.pendingCount]
+  );
+
+  // รายการคำสั่งซื้อที่กำลังถูกเลือกแสดงใน AdminDetail
+  const selectedOrder = useMemo(
+    () => orders.find((o) => o.id === selectedOrderId) ?? null,
+    [orders, selectedOrderId]
+  );
+
+  const selectedMeta = useMemo(
+    () => (selectedOrder ? getOrderSlipMeta(selectedOrder) : null),
+    [selectedOrder]
+  );
+
+  // บันทึกสถานะลงฐานข้อมูล แล้วอัปเดตตารางบนหน้าจอเมื่อสำเร็จ
+  const changeStatus = (order: AdminOrderRecord, status: "verified" | "rejected") => {
+    setPendingAction(status);
+    startTransition(async () => {
+      const result = await setOrderStatus(order.id, status);
+      setPendingAction(null);
+      if (!result.ok) {
+        window.alert("บันทึกสถานะไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        return;
+      }
+      const statusLabel = status === "verified" ? "ตรวจสอบเสร็จสิ้น" : "ข้อมูลไม่ถูกต้อง";
+      setOrders((prev) =>
+        prev.map((item) => (item.id === order.id ? { ...item, status, statusLabel } : item))
+      );
+    });
+  };
+
+  // อนุมัติสลิป (เปลี่ยนสถานะเป็น "ตรวจสอบเสร็จสิ้น")
+  const handleApproveOrder = (order: AdminOrderRecord) => changeStatus(order, "verified");
+
+  // ปฏิเสธสลิป (เปลี่ยนสถานะเป็น "ข้อมูลไม่ถูกต้อง")
+  const handleRejectOrder = (order: AdminOrderRecord) => changeStatus(order, "rejected");
+
+  const isSelectedPdf = selectedOrder?.slipMimeType === "application/pdf";
+
+  return (
+    <div className="flex min-h-screen bg-page">
+      {/* Sidebar เมนูระบบหลังบ้าน */}
+      <div className="sticky top-0 h-screen shrink-0 z-20">
+        <AdminNav
+          activeId="overview"
+          navItems={navItems}
+          user={{ name: admin.name, email: admin.email, avatarInitial: admin.name.charAt(0), avatarBg: "#800020" }}
+          // logoutHref ว่าง = ใช้ปุ่มแทนลิงก์ แล้วเรียก logout() บนเซิร์ฟเวอร์
+          logoutHref=""
+          onLogout={() => startTransition(() => logout())}
+        />
+      </div>
+
+      {/* พื้นที่เนื้อหาหลัก (Main Content Area) */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <main className="flex-1 px-6 sm:px-8 lg:px-10 py-8 max-w-7xl w-full">
+          {/* Header ด้านบนของหน้า Admin + ปุ่มส่งออก Excel */}
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-[#E6DDDA]">
+            <div className="flex flex-col gap-1">
+              <h1 className="font-heading font-semibold text-[28px] leading-[36px] text-[#1E1A1B]">
+                หน้าจัดการสำหรับเจ้าหน้าที่
+              </h1>
+              <p className="font-sans text-[15px] leading-[24px] text-[#625B5D]">
+                ภาพรวมระบบและการสั่งจองเสื้อโปโล สำนักวิชาวิศวกรรมศาสตร์ มทส.
+              </p>
+            </div>
+
+            {/* ดาวน์โหลดไฟล์ Excel จากฐานข้อมูล (ใช้ <a> ธรรมดา เพราะเป็นการดาวน์โหลดไฟล์ ไม่ใช่เปลี่ยนหน้า) */}
+            <a
+              href="/api/admin/orders/export"
+              download
+              className="inline-flex items-center justify-center gap-2 h-[42px] px-4 rounded-[10px] bg-[#800020] text-white font-sans font-semibold text-[14px] hover:bg-[#6A001A] transition-colors shrink-0 self-start sm:self-auto"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              ส่งออก Excel
+            </a>
+          </div>
+
+          {/* การ์ดสรุปสถิติด้านบน (Admin Cards - อัปเดตอัตโนมัติ) */}
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <AdminCard
+              title="คำสั่งซื้อทั้งหมด"
+              value={stats.totalCount}
+              unit="รายการ"
+              subtext="ทั้งหมดในระบบ"
+            />
+            <AdminCard
+              title="สลิปรอตรวจสอบ"
+              value={stats.pendingCount}
+              unit="รายการ"
+              subtext="ต้องตรวจสอบด่วน"
+              valueColor="#F26522"
+              subtextColor="#F26522"
+            />
+            <AdminCard
+              title="สลิปตรวจสอบแล้ว"
+              value={stats.verifiedCount}
+              unit="รายการ"
+              subtext={`อนุมัติแล้ว ${stats.approvedCount} รายการ`}
+              valueColor="#1B7A43"
+              subtextColor="#1B7A43"
+            />
+            <AdminCard
+              title="รวม(บาท)"
+              value={stats.totalRevenue.toLocaleString("en-US")}
+              unit="บาท"
+              subtext="ยอดที่อนุมัติแล้ว"
+            />
+          </div>
+
+          {/* พื้นที่ Master-Detail: ตารางฝั่งซ้าย + แผงตรวจสอบสลิปฝั่งขวา */}
+          <div className="mt-8 flex flex-col xl:flex-row items-start gap-[5px] w-full">
+            {/* ตารางจัดการคำสั่งซื้อ (คลิกเลือกแถวเพื่อเปลี่ยนข้อมูลทางขวา) */}
+            <div className="flex-1 w-full min-w-0">
+              <AdminOrderTable
+                orders={orders}
+                selectedOrderId={selectedOrderId ?? undefined}
+                onSelectOrder={(order) => setSelectedOrderId(order.id)}
+              />
+            </div>
+
+            {/* แผงตรวจสอบสลิปฝั่งขวา (อัปเดตตามแถวที่คลิก) */}
+            {selectedOrder && selectedMeta ? (
+              <div className="w-full xl:w-[530px] 2xl:w-[550px] shrink-0">
+                <AdminDetail
+                  orderNumber={selectedOrder.orderNumber}
+                  slipImageUrl={isSelectedPdf ? undefined : selectedOrder.slipUrl}
+                  customSlipPreview={
+                    isSelectedPdf ? (
+                      <a
+                        href={selectedOrder.slipUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex h-[300px] w-full flex-col items-center justify-center gap-2 rounded-[6px] border border-[#E6DDDA] bg-[#F3EEEC] text-sm font-semibold text-[#800020] hover:underline"
+                      >
+                        <span className="text-3xl" aria-hidden="true">📄</span>
+                        เปิดไฟล์สลิป (PDF)
+                      </a>
+                    ) : undefined
+                  }
+                  expectedAmount={formatBaht(selectedMeta.expectedNum)}
+                  enteredAmount={formatBaht(selectedMeta.enteredNum)}
+                  transferDateTime={selectedMeta.transferDateTime}
+                  bankName={selectedMeta.bankName}
+                  isAmountMatched={selectedMeta.isAmountMatched}
+                  disabled={selectedOrder.status !== "pending"}
+                  approveLabel={
+                    selectedOrder.status === "verified"
+                      ? "อนุมัติแล้ว"
+                      : "อนุมัติการชำระเงิน"
+                  }
+                  rejectLabel={
+                    selectedOrder.status === "rejected"
+                      ? "ปฏิเสธแล้ว"
+                      : "ปฏิเสธสลิป"
+                  }
+                  isApproving={pendingAction === "verified"}
+                  isRejecting={pendingAction === "rejected"}
+                  onApprove={() => handleApproveOrder(selectedOrder)}
+                  onReject={() => handleRejectOrder(selectedOrder)}
+                  onZoomClick={() => setIsZoomModalOpen(true)}
+                  onClose={() => setSelectedOrderId(null)}
+                />
+              </div>
+            ) : (
+              <div className="box-border flex flex-col items-center justify-center p-[24px] gap-[12px] w-full max-w-[550px] xl:w-[530px] 2xl:w-[550px] min-h-[300px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] text-center shadow-sm shrink-0">
+                <div className="w-12 h-12 rounded-full bg-[#F7E9EC] text-[#800020] flex items-center justify-center">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                  </svg>
+                </div>
+                <p className="font-sans text-[14px] leading-[22px] text-[#8E8688]">
+                  คลิกเลือกแถวคำสั่งซื้อในตารางเพื่อตรวจสอบสลิปและรายละเอียด
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* การ์ดยอดสั่งแยกตามไซซ์ (ใช้สั่งผลิต) - สัมพันธ์กับข้อมูลคำสั่งซื้อในหน้า Admin */}
+          <section className="mt-8 box-border flex flex-col items-start p-[24px] gap-[14px] w-full max-w-[791px] min-h-[299px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] shadow-sm">
+            {/* แถวหัวข้อ (Height: 27px, Space-between, Items-center) */}
+            <div className="flex flex-row justify-between items-center p-0 w-full h-[27px] self-stretch shrink-0">
+              <h2 className="font-heading font-semibold text-[18px] leading-[27px] text-[#1E1A1B] m-0">
+                ยอดสั่งแยกตามไซซ์ (ใช้สั่งผลิต)
+              </h2>
+              <span className="font-sans font-medium text-[14px] leading-[23px] text-[#625B5D]">
+                รวม {sizeBreakdown.totalShirts} ตัว
+              </span>
+            </div>
+
+            {/* รายการแถบกราฟจำนวนเสื้อแต่ละไซซ์ (S, M, L, XL, 2XL, 3XL) */}
+            {sizeBreakdown.items.map((item) => {
+              const barWidthPercent =
+                item.quantity === 0
+                  ? 0
+                  : Math.max((item.quantity / sizeBreakdown.maxQuantity) * 88, 2);
+
+              return (
+                <div
+                  key={item.size}
+                  className="flex flex-row items-center p-0 gap-[12px] w-full h-[23px] self-stretch shrink-0"
+                >
+                  {/* 1. ชื่อไซซ์ (Width: 40px, IBM Plex Sans Thai 600, 14px, Line-height 23px, #1E1A1B) */}
+                  <div className="flex flex-row items-start p-0 w-[40px] h-[23px] shrink-0">
+                    <span className="font-sans font-semibold text-[14px] leading-[23px] text-[#1E1A1B]">
+                      {item.size}
+                    </span>
+                  </div>
+
+                  {/* 2. แถบพื้นหลัง Progress Bar (Height: 12px, BG: #F3EEEC, Radius: 999px) */}
+                  <div className="flex flex-row items-start p-0 flex-1 h-[12px] bg-[#F3EEEC] rounded-full overflow-hidden">
+                    <div
+                      className="h-[12px] bg-[#800020] rounded-full transition-all duration-300 ease-out"
+                      style={{ width: `${barWidthPercent}%` }}
+                    />
+                  </div>
+
+                  {/* 3. จำนวนตัว (Width: 40px, Justify-end, IBM Plex Sans Thai 600, 14px, Line-height 23px, #1E1A1B) */}
+                  <div className="flex flex-row justify-end items-start p-0 w-[40px] h-[23px] shrink-0">
+                    <span className="font-sans font-semibold text-[14px] leading-[23px] text-[#1E1A1B]">
+                      {item.quantity}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        </main>
+      </div>
+
+      {/* Modal ดูภาพสลิปขนาดเต็มเมื่อกด "ดูภาพขนาดเต็ม" */}
+      {isZoomModalOpen && selectedOrder && selectedMeta && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setIsZoomModalOpen(false)} >
+          <div
+            className="bg-white rounded-[16px] p-6 max-w-md w-full flex flex-col gap-4 shadow-xl border border-[#E6DDDA]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-heading font-semibold text-[18px] text-[#1E1A1B]">
+                  สลิปโอนเงิน {selectedOrder.orderNumber}
+                </h3>
+                <p className="font-sans text-[13px] text-[#625B5D]">
+                  {selectedOrder.studentName} ({selectedOrder.studentId})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsZoomModalOpen(false)}
+                className="w-8 h-8 rounded-full hover:bg-[#F3EEEC] flex items-center justify-center text-[#625B5D] cursor-pointer border-0"
+              >
+                ✕
+              </button>
+            </div>
+
+            {selectedOrder.slipUrl && isSelectedPdf ? (
+              <iframe
+                src={selectedOrder.slipUrl}
+                title="ไฟล์สลิป PDF"
+                className="w-full h-[460px] rounded-[12px] border border-[#E6DDDA]"
+              />
+            ) : selectedOrder.slipUrl ? (
+              <div className="relative w-full h-[460px] bg-[#F3EEEC] rounded-[12px] overflow-hidden border border-[#E6DDDA]">
+                {/* unoptimized = เบราว์เซอร์โหลดรูปเองพร้อม cookie ล็อกอิน (ระบบย่อรูปของ Next.js ไม่มี cookie จึงโหลดไม่ได้) */}
+                <Image
+                  src={selectedOrder.slipUrl}
+                  alt="ภาพสลิปขนาดเต็ม"
+                  fill
+                  unoptimized
+                  className="object-contain"
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col items-start pt-[56px] px-[56px] pb-8 gap-[24px] w-full h-[460px] bg-[#F3EEEC] border border-[#E6DDDA] rounded-[12px]">
+                <div className="w-[180px] h-[36px] bg-[#1B7A43] rounded-[4px]" />
+                <div className="w-[260px] h-[16px] bg-[#CFC3BF] rounded-[3px]" />
+                <div className="w-[180px] h-[16px] bg-[#CFC3BF] rounded-[3px]" />
+                <div className="w-[220px] h-[16px] bg-[#CFC3BF] rounded-[3px]" />
+                <div className="w-[150px] h-[16px] bg-[#CFC3BF] rounded-[3px]" />
+                <div className="w-[240px] h-[16px] bg-[#CFC3BF] rounded-[3px]" />
+                <div className="mt-auto text-[13px] font-sans text-[#625B5D]">
+                  ธนาคาร: {selectedMeta.bankName} · {selectedMeta.transferDateTime} · ยอด{" "}
+                  {formatBaht(selectedMeta.enteredNum)}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

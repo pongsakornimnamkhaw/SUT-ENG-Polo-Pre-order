@@ -1,0 +1,109 @@
+// ระบบจำการล็อกอิน (session)
+// ล็อกอินสำเร็จ → สุ่ม token ใส่ cookie ของเบราว์เซอร์ และเก็บค่า hash ของ token ไว้ในตาราง sessions
+// ทุกครั้งที่เปิดหน้า → อ่าน cookie แล้วหาในตาราง sessions ว่าเป็นของผู้ใช้คนไหน
+import "server-only";
+import { createHash, randomBytes } from "node:crypto";
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { and, eq, gt } from "drizzle-orm";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
+import { getDb, schema } from "@/server/db";
+
+const COOKIE_NAME = "polo_session";
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** ข้อมูลผู้ใช้ที่ล็อกอินอยู่ (ไม่มีรหัสผ่าน) */
+export type CurrentUser = {
+  id: string;
+  fullName: string;
+  email: string;
+  studentId: string | null;
+  role: "student" | "admin";
+};
+
+function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+/** cookie ต้องส่งผ่าน HTTPS เท่านั้นตอนใช้งานจริง (ปิดได้ด้วย SESSION_COOKIE_SECURE=false ถ้ายังไม่มี HTTPS) */
+function isSecureCookie() {
+  const setting = process.env.SESSION_COOKIE_SECURE;
+  if (setting) return setting === "true";
+  return process.env.NODE_ENV === "production";
+}
+
+/** สร้าง session ใหม่หลังล็อกอิน/สมัครสมาชิกสำเร็จ */
+export async function createSession(userId: string, remember: boolean) {
+  const token = randomBytes(32).toString("base64url");
+  // จดจำฉันไว้ = 30 วัน, ไม่จดจำ = 1 วัน (และ cookie หายเมื่อปิดเบราว์เซอร์)
+  const lifetime = remember ? 30 * DAY_MS : DAY_MS;
+  const expiresAt = new Date(Date.now() + lifetime);
+
+  const db = await getDb();
+  await db.insert(schema.sessions).values({ id: hashToken(token), userId, expiresAt });
+
+  const cookieStore = await cookies();
+  cookieStore.set(COOKIE_NAME, token, {
+    httpOnly: true, // JavaScript ในหน้าเว็บอ่าน cookie นี้ไม่ได้
+    secure: isSecureCookie(),
+    sameSite: "lax",
+    path: "/",
+    ...(remember ? { expires: expiresAt } : {}),
+  });
+}
+
+/** ออกจากระบบ: ลบ session ในฐานข้อมูลและลบ cookie */
+export async function destroySession() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (token) {
+    const db = await getDb();
+    await db.delete(schema.sessions).where(eq(schema.sessions.id, hashToken(token)));
+  }
+  cookieStore.delete(COOKIE_NAME);
+}
+
+/**
+ * ผู้ใช้ที่ล็อกอินอยู่ หรือ null ถ้ายังไม่ล็อกอิน
+ * cache() = ใน 1 การเปิดหน้า เรียกกี่ครั้งก็ถามฐานข้อมูลแค่ครั้งเดียว
+ */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (!token) return null;
+
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      id: schema.users.id,
+      fullName: schema.users.fullName,
+      email: schema.users.email,
+      studentId: schema.users.studentId,
+      role: schema.users.role,
+    })
+    .from(schema.sessions)
+    .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
+    .where(and(eq(schema.sessions.id, hashToken(token)), gt(schema.sessions.expiresAt, new Date())))
+    .limit(1);
+
+  return row ?? null;
+});
+
+/** ใช้ในหน้าที่ต้องล็อกอินก่อน: ถ้ายังไม่ล็อกอินจะพาไปหน้า Login */
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect({ href: "/login", locale: await getLocale() });
+  }
+  return user!;
+}
+
+/** ใช้ในหน้าของเจ้าหน้าที่: ต้องล็อกอินและเป็นแอดมิน ไม่งั้นพากลับหน้าแรก */
+export async function requireAdmin(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (user.role !== "admin") {
+    redirect({ href: "/", locale: await getLocale() });
+  }
+  return user;
+}

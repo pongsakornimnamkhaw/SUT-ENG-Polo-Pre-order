@@ -1,7 +1,7 @@
 // อัปโหลดสลิป
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -12,7 +12,7 @@ import Stepper from "@/components/Stepper";
 import OrderSummary from "@/components/OrderSummary";
 import FormField from "@/components/FormField";
 import SelectField from "@/components/SelectField";
-import { addOrder } from "@/lib/mockOrderStore";
+import { submitOrderWithSlip } from "@/server/actions/slips";
 
 // ราคาต่อตัว (ตอนต่อฐานข้อมูล: ดึงจากตาราง orders ตาม orderId แทน)
 const price = 350;
@@ -44,6 +44,9 @@ export default function UploadSlipPage() {
   const [fileError, setFileError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  // isSubmitting = กำลังส่งข้อมูลไปเซิร์ฟเวอร์, submitError = รหัสข้อผิดพลาดที่เซิร์ฟเวอร์ตอบกลับ
+  const [isSubmitting, startSubmitting] = useTransition();
+  const [submitError, setSubmitError] = useState("");
 
   // ตรวจไฟล์ก่อนรับ: ต้องเป็น JPG/PNG/PDF และไม่เกิน 5 MB
   function handleFile(file: File | undefined) {
@@ -70,11 +73,22 @@ export default function UploadSlipPage() {
       setFileError(t("errorRequired"));
       return;
     }
-    // ยังไม่มีฐานข้อมูล: บันทึกคำสั่งซื้อไว้ในคลังชั่วคราว (รีเฟรชแล้วหาย)
-    // แล้วพาไปหน้าคำสั่งซื้อของฉัน (ตอนต่อฐานข้อมูล: ใช้ submitOrderWithSlip() ใน src/server/actions/slips.ts)
-    addOrder({ orderNumber: orderId, size, quantity, unitPrice: price });
-    setSubmitted(true);
-    setTimeout(() => router.push("/orders"), 1500);
+    // รวมข้อมูลทุกช่องในฟอร์ม + ไฟล์สลิป + ข้อมูลคำสั่งซื้อ แล้วส่งไปบันทึกที่เซิร์ฟเวอร์
+    const formData = new FormData(event.currentTarget);
+    formData.set("slip", slipFile);
+    formData.set("orderNumber", orderId);
+    formData.set("size", size);
+    formData.set("quantity", String(quantity));
+    setSubmitError("");
+    startSubmitting(async () => {
+      const result = await submitOrderWithSlip(formData);
+      if (!result.ok) {
+        setSubmitError(result.error);
+        return;
+      }
+      setSubmitted(true);
+      setTimeout(() => router.push("/orders"), 1500);
+    });
   }
 
   return (
@@ -191,7 +205,7 @@ export default function UploadSlipPage() {
                 />
               </div>
               <div className="mt-4">
-                <SelectField label={t("bank")} placeholder={t("bankPlaceholder")} options={banks} />
+                <SelectField label={t("bank")} placeholder={t("bankPlaceholder")} options={banks} name="bank" />
               </div>
             </div>
 
@@ -204,12 +218,23 @@ export default function UploadSlipPage() {
                 <p>{t("note")}</p>
               </div>
 
+              {submitError && (
+                <p className="rounded-xl bg-[#FCE8E6] p-4 text-sm text-[#B42318]" role="alert">
+                  {t(`errors.${submitError}`)}
+                </p>
+              )}
               {submitted ? (
                 <p className="rounded-xl bg-green-50 p-4 text-center font-semibold text-green-800" role="status">
                   {t("success")}
                 </p>
               ) : (
-                <Button fullWidth type="submit" label={t("confirm")} />
+                <Button
+                  fullWidth
+                  type="submit"
+                  label={t("confirm")}
+                  isLoading={isSubmitting}
+                  disabled={isSubmitting}
+                />
               )}
 
               <Link

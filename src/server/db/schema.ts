@@ -106,6 +106,21 @@ export const slips = pgTable(
   (table) => [index("slips_order_id_idx").on(table.orderId)]
 );
 
+/** การล็อกอิน (1 แถว = 1 เครื่อง/เบราว์เซอร์ที่ล็อกอินอยู่) */
+export const sessions = pgTable(
+  "sessions",
+  {
+    /** ค่า SHA-256 ของ token ใน cookie (ไม่เก็บ token จริง ถ้าฐานข้อมูลหลุดก็เอาไปใช้ล็อกอินไม่ได้) */
+    id: text("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("sessions_user_id_idx").on(table.userId)]
+);
+
 // ชนิดข้อมูล TypeScript ของแต่ละแถว ใช้ในโค้ดส่วนอื่นได้เลย
 export type User = typeof users.$inferSelect;
 export type Order = typeof orders.$inferSelect;
