@@ -11,7 +11,7 @@ import Button from "@/components/Button";
 import Stepper from "@/components/Stepper";
 import OrderSummary from "@/components/OrderSummary";
 
-// ราคาต่อตัว (บท Supabase จะดึงข้อมูลคำสั่งซื้อจากฐานข้อมูลตาม orderId แทน)
+// ราคาต่อตัว (ตอนต่อฐานข้อมูล: ดึงจากตาราง orders ตาม orderId แทน)
 const price = 350;
 const validSizes = ["S", "M", "L", "XL", "2XL", "3XL"];
 
@@ -46,7 +46,7 @@ export default function PaymentPage() {
   }
 
   function saveQr() {
-    // ยังไม่มีรูป QR จริง (บท Supabase จะสร้าง QR ตามยอดแล้วให้ดาวน์โหลดได้)
+    // ยังไม่มีรูป QR จริง (ยังไม่ได้ทำ: สร้าง QR ตามยอดแล้วให้ดาวน์โหลดได้)
     setNotice(t("noQr"));
   }
 
@@ -71,7 +71,7 @@ export default function PaymentPage() {
                 {t("promptpay")}
               </span>
 
-              {/* ที่วางรูป QR (บท Supabase จะสร้าง QR จริงตามยอดของแต่ละคำสั่งซื้อ) */}
+              {/* ที่วางรูป QR (ยังไม่ได้ทำ: สร้าง QR จริงตามยอดของแต่ละคำสั่งซื้อ) */}
               <div className="mt-4 flex size-[172px] items-center justify-center rounded-xl border border-[#E6DDDA] bg-[#F7E9EC] text-sm text-burgundy">
                 {t("qrPlaceholder")}
                 <br />

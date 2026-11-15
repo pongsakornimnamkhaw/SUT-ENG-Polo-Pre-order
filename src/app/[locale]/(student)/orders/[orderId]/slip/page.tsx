@@ -14,7 +14,7 @@ import FormField from "@/components/FormField";
 import SelectField from "@/components/SelectField";
 import { addOrder } from "@/lib/mockOrderStore";
 
-// ราคาต่อตัว (บท Supabase จะดึงข้อมูลคำสั่งซื้อจากฐานข้อมูลตาม orderId แทน)
+// ราคาต่อตัว (ตอนต่อฐานข้อมูล: ดึงจากตาราง orders ตาม orderId แทน)
 const price = 350;
 const validSizes = ["S", "M", "L", "XL", "2XL", "3XL"];
 
@@ -71,7 +71,7 @@ export default function UploadSlipPage() {
       return;
     }
     // ยังไม่มีฐานข้อมูล: บันทึกคำสั่งซื้อไว้ในคลังชั่วคราว (รีเฟรชแล้วหาย)
-    // แล้วพาไปหน้าคำสั่งซื้อของฉัน (บท Supabase จะบันทึกลงฐานข้อมูลและอัปโหลดไฟล์จริง)
+    // แล้วพาไปหน้าคำสั่งซื้อของฉัน (ตอนต่อฐานข้อมูล: ใช้ submitOrderWithSlip() ใน src/server/actions/slips.ts)
     addOrder({ orderNumber: orderId, size, quantity, unitPrice: price });
     setSubmitted(true);
     setTimeout(() => router.push("/orders"), 1500);

@@ -69,7 +69,7 @@ export default function SelectSizePage() {
   }
 
   function goToPayment() {
-    // ยังไม่มีฐานข้อมูล: ออกเลขคำสั่งซื้อจากคลังชั่วคราว (บท Supabase จะสร้างเลขจริง)
+    // ยังไม่มีฐานข้อมูล: ออกเลขคำสั่งซื้อจากคลังชั่วคราว (ตอนต่อฐานข้อมูล: ใช้ reserveOrderNumber() ใน src/server/actions/orders.ts)
     // ส่งไซซ์และจำนวนที่เลือกไปทาง URL ให้หน้าชำระเงินแสดงยอดถูกต้อง
     const orderNumber = getNextOrderNumber();
     router.push(`/orders/${orderNumber}/payment?size=${selectedSize}&qty=${quantity}`);
