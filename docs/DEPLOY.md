@@ -159,10 +159,24 @@ sudo systemctl restart polo-preorder
 | `sessions` | การล็อกอินที่ยังไม่หมดอายุ (เก็บค่า hash ของ token ไม่ใช่ token จริง) |
 | `orders` | คำสั่งซื้อ เลข ENG-xxxxxx ออกจาก sequence `order_number_seq` |
 | `slips` | สลิปการโอน รวมตัวไฟล์ (คอลัมน์ `file_data`) |
+| `admin_logs` | ประวัติการทำงานของแอดมิน (ตอนนี้: อนุมัติ/ปฏิเสธคำสั่งซื้อ) เขียนเพิ่มอย่างเดียว |
 
 ล้าง session ที่หมดอายุแล้ว (ไม่บังคับ ทำเป็นครั้งคราว):
 ```sql
 DELETE FROM sessions WHERE expires_at < now();
+```
+
+ดูประวัติการทำงานของแอดมิน 50 รายการล่าสุด:
+```sql
+SELECT l.created_at,
+       COALESCE(l.admin_name, u.full_name) AS admin,
+       l.details->>'orderNumber'  AS order_number,
+       l.details->>'from'         AS from_status,
+       l.details->>'to'           AS to_status
+FROM admin_logs l
+JOIN users u ON u.id = l.admin_id
+ORDER BY l.created_at DESC
+LIMIT 50;
 ```
 
 ---

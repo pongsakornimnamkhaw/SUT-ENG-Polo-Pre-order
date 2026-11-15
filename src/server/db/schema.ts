@@ -6,6 +6,7 @@ import {
   customType,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgSequence,
@@ -25,6 +26,12 @@ export const orderStatus = pgEnum("order_status", ["pending", "verified", "rejec
 
 /** ไซซ์เสื้อ */
 export const shirtSize = pgEnum("shirt_size", ["S", "M", "L", "XL", "2XL", "3XL"]);
+
+/**
+ * การกระทำของแอดมินที่บันทึกลง admin_logs
+ * ต้องการบันทึกการกระทำใหม่ → เพิ่มค่าในนี้ แล้วรัน `npm run db:generate`
+ */
+export const adminAction = pgEnum("admin_action", ["order_status_changed"]);
 
 /** ตัวนับเลขคำสั่งซื้อ ใช้สร้างเลข ENG-000001, ENG-000002, ... ไม่ซ้ำกันแม้หลายคนสั่งพร้อมกัน */
 export const orderNumberSeq = pgSequence("order_number_seq", { startWith: 1 });
@@ -121,7 +128,47 @@ export const sessions = pgTable(
   (table) => [index("sessions_user_id_idx").on(table.userId)]
 );
 
+/** รายละเอียดของแต่ละประวัติ (เก็บเป็น jsonb) — ห้ามใส่ข้อมูลส่วนตัวของนักศึกษา */
+export type AdminLogDetails = {
+  /** เลขคำสั่งซื้อ เช่น ENG-000001 (เก็บไว้ด้วย เผื่อคำสั่งซื้อถูกลบภายหลัง) */
+  orderNumber?: string;
+  /** สถานะก่อนเปลี่ยน */
+  from?: (typeof orderStatus.enumValues)[number];
+  /** สถานะหลังเปลี่ยน */
+  to?: (typeof orderStatus.enumValues)[number];
+};
+
+/**
+ * ประวัติการทำงานของแอดมิน (1 แถว = 1 การกระทำ) — เขียนเพิ่มอย่างเดียว ห้ามแก้/ลบจากโค้ดแอป
+ * admin_id ไม่ cascade: ลบบัญชีแอดมินที่มีประวัติไม่ได้ ประวัติจึงไม่หายไปพร้อมบัญชี
+ */
+export const adminLogs = pgTable(
+  "admin_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** แอดมินที่ทำรายการ */
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => users.id),
+    /** ชื่อแอดมิน ณ ตอนที่ทำรายการ (เก็บสำเนาไว้ ถ้าเปลี่ยนชื่อหรือลบบัญชีภายหลัง ประวัติก็ยังอ่านรู้เรื่อง) — แถวเก่าก่อนมีคอลัมน์นี้เป็น null */
+    adminName: text("admin_name"),
+    action: adminAction("action").notNull(),
+    /** คำสั่งซื้อที่เกี่ยวข้อง (ไม่บังคับ — การกระทำในอนาคตอาจไม่เกี่ยวกับคำสั่งซื้อ) */
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+    /** รายละเอียด เช่น { orderNumber: "ENG-000001", from: "pending", to: "verified" } */
+    details: jsonb("details").$type<AdminLogDetails>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("admin_logs_admin_id_idx").on(table.adminId),
+    index("admin_logs_order_id_idx").on(table.orderId),
+    index("admin_logs_created_at_idx").on(table.createdAt),
+  ]
+);
+
 // ชนิดข้อมูล TypeScript ของแต่ละแถว ใช้ในโค้ดส่วนอื่นได้เลย
 export type User = typeof users.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type Slip = typeof slips.$inferSelect;
+export type AdminLog = typeof adminLogs.$inferSelect;
+export type AdminAction = (typeof adminAction.enumValues)[number];

@@ -1,5 +1,6 @@
 // ฐานข้อมูล PGlite ในหน่วยความจำสำหรับเทสต์ (ไม่แตะ .data/ และหายไปเมื่อเทสต์จบ)
 import path from "node:path";
+import { eq } from "drizzle-orm";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -96,4 +97,27 @@ export async function seedSampleOrders(db: Database): Promise<void> {
       createdAt: new Date("2026-11-07T08:01:00Z"),
     },
   ]);
+}
+
+/** แอดมินตัวอย่าง (เจ้าหน้าที่ไม่มีรหัสนักศึกษา) — คืนค่า id ของแอดมิน */
+export async function seedAdmin(db: Database): Promise<string> {
+  const [admin] = await db
+    .insert(schema.users)
+    .values({ email: "staff@example.com", fullName: "เจ้าหน้าที่ทดสอบ", role: "admin" })
+    .returning({ id: schema.users.id });
+  return admin.id;
+}
+
+/** หาคำสั่งซื้อจากเลข เช่น "ENG-000002" (ใช้ในเทสต์) */
+export async function findOrder(
+  db: Database,
+  orderNumber: string
+): Promise<{ id: string; status: schema.Order["status"] }> {
+  const [order] = await db
+    .select({ id: schema.orders.id, status: schema.orders.status })
+    .from(schema.orders)
+    .where(eq(schema.orders.orderNumber, orderNumber))
+    .limit(1);
+  if (!order) throw new Error(`ไม่พบคำสั่งซื้อ ${orderNumber} ในข้อมูลตัวอย่าง`);
+  return order;
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "admin_logs" ADD COLUMN "admin_name" text;

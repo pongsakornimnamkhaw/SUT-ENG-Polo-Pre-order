@@ -270,5 +270,9 @@
     "passwordMismatch": "Passwords do not match",
     "consent": "Please accept the data-use terms",
     "duplicate": "An account with this email or student ID already exists"
+  },
+  "FormField": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   }
 }

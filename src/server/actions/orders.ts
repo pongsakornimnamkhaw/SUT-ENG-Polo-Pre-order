@@ -2,12 +2,13 @@
 // ส่วนการ "ดึงข้อมูล" มาแสดง อยู่ที่ src/server/queries/orders.ts
 "use server";
 
-import { eq, sql } from "drizzle-orm";
-import { getDb, schema } from "@/server/db";
+import { sql } from "drizzle-orm";
+import { getDb } from "@/server/db";
 import { requireAdmin, requireUser } from "@/server/auth/session";
 import { formatOrderNumber } from "@/lib/product";
 import { calculateTotal, isValidQuantity, isValidSize } from "@/lib/pricing";
 import { createPromptPayQrDataUrl, isValidPromptPayId } from "@/server/services/promptpay";
+import { changeOrderStatus } from "@/server/services/order-status";
 
 /** ขอเลขคำสั่งซื้อใหม่ เช่น "ENG-000001" (เรียกตอนกด "ถัดไป: ชำระเงิน" ในหน้าเลือกไซซ์) */
 export async function reserveOrderNumber(): Promise<string> {
@@ -19,21 +20,25 @@ export async function reserveOrderNumber(): Promise<string> {
   return formatOrderNumber(n);
 }
 
-/** แอดมินเปลี่ยนสถานะคำสั่งซื้อ: อนุมัติ = "verified", ปฏิเสธ = "rejected" */
+/**
+ * แอดมินเปลี่ยนสถานะคำสั่งซื้อ: อนุมัติ = "verified", ปฏิเสธ = "rejected"
+ * ทุกครั้งที่สถานะเปลี่ยนจริง จะบันทึกลงตาราง admin_logs ว่าแอดมินคนไหนเปลี่ยน
+ */
 export async function setOrderStatus(
   orderId: string,
   status: "verified" | "rejected"
 ): Promise<{ ok: boolean }> {
-  await requireAdmin();
+  // อยู่นอก try เพราะ requireAdmin() redirect ด้วยการ throw — ถ้าจับไว้ redirect จะไม่ทำงาน
+  const admin = await requireAdmin();
   if (status !== "verified" && status !== "rejected") return { ok: false };
 
-  const db = await getDb();
-  const updated = await db
-    .update(schema.orders)
-    .set({ status, updatedAt: new Date() })
-    .where(eq(schema.orders.id, orderId))
-    .returning({ id: schema.orders.id });
-  return { ok: updated.length === 1 };
+  try {
+    const db = await getDb();
+    return await changeOrderStatus(db, { adminId: admin.id, adminName: admin.fullName, orderId, status });
+  } catch (error) {
+    console.error("setOrderStatus failed", error);
+    return { ok: false };
+  }
 }
 
 export type PaymentQrResult =
