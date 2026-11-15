@@ -8,6 +8,7 @@ import { redirect } from "@/i18n/navigation";
 import { getDb, schema } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, destroySession } from "@/server/auth/session";
+import { cleanCode } from "@/lib/clean-input";
 
 /**
  * ผลลัพธ์ที่ส่งกลับไปให้ฟอร์มแสดง
@@ -20,13 +21,15 @@ export type AuthFormState = {
 };
 
 const text = (formData: FormData, key: string) => String(formData.get(key) ?? "").trim();
+/** ช่องที่เป็นรหัส/อีเมล/เบอร์โทร: ล้างอักขระมองไม่เห็นและตัว full-width ที่ติดมาจากการวาง */
+const code = (formData: FormData, key: string) => cleanCode(String(formData.get(key) ?? ""));
 
 // ---------- สมัครสมาชิก ----------
 export async function register(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const fullName = text(formData, "fullName");
-  const studentId = text(formData, "studentId").toUpperCase();
-  const phone = text(formData, "phone");
-  const email = text(formData, "email").toLowerCase();
+  const studentId = code(formData, "studentId").toUpperCase();
+  const phone = code(formData, "phone");
+  const email = code(formData, "email").toLowerCase();
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
   const values = { fullName, studentId, phone, email };
@@ -68,7 +71,7 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
 
 // ---------- เข้าสู่ระบบ ----------
 export async function login(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
-  const identifier = text(formData, "identifier");
+  const identifier = code(formData, "identifier");
   const password = String(formData.get("password") ?? "");
   const remember = formData.get("remember") === "on";
   const values = { identifier };
