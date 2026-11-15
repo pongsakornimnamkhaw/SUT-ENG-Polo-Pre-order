@@ -6,7 +6,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   // PGlite (ฐานข้อมูลจำลองตอนพัฒนา) มีไฟล์ WebAssembly ต้องโหลดตรงจาก node_modules ห้ามรวมเข้า bundle
-  serverExternalPackages: ["@electric-sql/pglite"],
+  // exceljs ใช้โมดูลของ Node.js หลายตัว ให้โหลดตรงจาก node_modules เช่นกัน
+  serverExternalPackages: ["@electric-sql/pglite", "exceljs"],
   turbopack: {
     rules: {
       "*.css": {
