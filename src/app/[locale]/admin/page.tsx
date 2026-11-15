@@ -181,14 +181,40 @@ export default function AdminPage() {
       {/* พื้นที่เนื้อหาหลัก (Main Content Area) */}
       <div className="flex-1 flex flex-col min-w-0">
         <main className="flex-1 px-6 sm:px-8 lg:px-10 py-8 max-w-7xl w-full">
-          {/* Header ด้านบนของหน้า Admin */}
-          <div className="flex flex-col gap-1 pb-6 border-b border-[#E6DDDA]">
-            <h1 className="font-heading font-semibold text-[28px] leading-[36px] text-[#1E1A1B]">
-              หน้าจัดการสำหรับเจ้าหน้าที่
-            </h1>
-            <p className="font-sans text-[15px] leading-[24px] text-[#625B5D]">
-              ภาพรวมระบบและการสั่งจองเสื้อโปโล สำนักวิชาวิศวกรรมศาสตร์ มทส.
-            </p>
+          {/* Header ด้านบนของหน้า Admin + ปุ่มส่งออก Excel */}
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-[#E6DDDA]">
+            <div className="flex flex-col gap-1">
+              <h1 className="font-heading font-semibold text-[28px] leading-[36px] text-[#1E1A1B]">
+                หน้าจัดการสำหรับเจ้าหน้าที่
+              </h1>
+              <p className="font-sans text-[15px] leading-[24px] text-[#625B5D]">
+                ภาพรวมระบบและการสั่งจองเสื้อโปโล สำนักวิชาวิศวกรรมศาสตร์ มทส.
+              </p>
+            </div>
+
+            {/* ดาวน์โหลดไฟล์ Excel จากฐานข้อมูล (ใช้ <a> ธรรมดา เพราะเป็นการดาวน์โหลดไฟล์ ไม่ใช่เปลี่ยนหน้า) */}
+            <a
+              href="/api/admin/orders/export"
+              download
+              className="inline-flex items-center justify-center gap-2 h-[42px] px-4 rounded-[10px] bg-[#800020] text-white font-sans font-semibold text-[14px] hover:bg-[#6A001A] transition-colors shrink-0 self-start sm:self-auto"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              ส่งออก Excel
+            </a>
           </div>
 
           {/* การ์ดสรุปสถิติด้านบน (Admin Cards - อัปเดตอัตโนมัติ) */}
