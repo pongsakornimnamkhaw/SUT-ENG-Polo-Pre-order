@@ -80,7 +80,10 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
               - จอ xl: ตัวครอบ (relative) ไม่มีความสูงของตัวเอง ความสูงแถวจึงมาจากคอลัมน์ขวา
                 แล้วกล่องรายการ (absolute inset-0) ย่อให้สูงเท่าคอลัมน์ขวาพอดี รายการเกินก็เลื่อนดูในกล่อง */}
           <div className="relative w-full xl:flex-1 min-w-0">
-          <div className="xl:absolute xl:inset-0 flex flex-col gap-[16px] w-full min-h-[240px] max-h-[660px] xl:min-h-0 xl:max-h-none overflow-y-auto p-[12px] sm:p-[16px] sm:pr-[12px] bg-white border border-[#E6DDDA] rounded-[20px] shadow-sm overscroll-contain [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#E6DDDA] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#800020]/40">
+          {/* กล่องนอก = ขอบ/มุมโค้ง/ระยะขอบ, กล่องใน = ส่วนที่เลื่อน
+              แถบเลื่อนจึงอยู่ด้านในกล่อง ห่างจากขอบขวาและไม่ทับมุมโค้งบน-ล่าง */}
+          <div className="xl:absolute xl:inset-0 flex flex-col w-full min-h-[240px] max-h-[660px] xl:min-h-0 xl:max-h-none py-[12px] sm:py-[16px] pr-[6px] bg-white border border-[#E6DDDA] rounded-[20px] shadow-sm overflow-hidden">
+          <div className="flex flex-col gap-[16px] flex-1 min-h-0 overflow-y-auto overscroll-contain pl-[12px] sm:pl-[16px] pr-[6px] sm:pr-[10px] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#E6DDDA] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#800020]/40">
             {filteredOrders.length > 0 ? (
               filteredOrders.map((order) => (
                 <OrderCard
@@ -123,6 +126,7 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                 </p>
               </div>
             )}
+          </div>
           </div>
           </div>
 
