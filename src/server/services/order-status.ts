@@ -13,6 +13,8 @@ export type ChangeOrderStatusInput = {
   orderId: string;
   /** อนุมัติ = "verified", ปฏิเสธ = "rejected" */
   status: "verified" | "rejected";
+  /** เหตุผลที่ปฏิเสธสลิป (จะถูกล้างเป็น null เมื่ออนุมัติ) */
+  rejectionReason?: string | null;
 };
 
 /**
@@ -39,7 +41,11 @@ export async function changeOrderStatus(
 
     await tx
       .update(orders)
-      .set({ status: input.status, updatedAt: new Date() })
+      .set({
+        status: input.status,
+        rejectionReason: input.status === "rejected" ? (input.rejectionReason ?? null) : null,
+        updatedAt: new Date(),
+      })
       .where(eq(orders.id, input.orderId));
 
     await writeAdminLog(tx, {

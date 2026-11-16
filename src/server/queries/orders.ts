@@ -108,6 +108,7 @@ export type AdminOrderRow = {
   slipMimeType?: string;
   status: "pending" | "verified" | "rejected";
   statusLabel: string;
+  rejectionReason?: string | null;
 };
 
 const thaiDateTime = new Intl.DateTimeFormat("th-TH", {
@@ -133,6 +134,7 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       quantity: schema.orders.quantity,
       totalAmount: schema.orders.totalAmount,
       status: schema.orders.status,
+      rejectionReason: schema.orders.rejectionReason,
       studentName: schema.users.fullName,
       studentId: schema.users.studentId,
       email: schema.users.email,
@@ -177,6 +179,7 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       slipMimeType: slip?.mimeType,
       status: order.status,
       statusLabel: th.Status[order.status],
+      rejectionReason: order.rejectionReason,
     };
   });
 }

@@ -21,6 +21,7 @@ export interface AdminOrderRecord {
   slipMimeType?: string;
   status: AdminOrderStatus;
   statusLabel?: string;
+  rejectionReason?: string | null;
   isHighlighted?: boolean;
 }
 
@@ -398,6 +399,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     hasSlip: true,
     status: "rejected",
     statusLabel: "ข้อมูลไม่ถูกต้อง",
+    rejectionReason: "ยอดเงินในสลิปไม่ตรงกับคำสั่งซื้อ",
   },
   {
     id: "ord-030",
@@ -409,6 +411,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     hasSlip: true,
     status: "rejected",
     statusLabel: "ข้อมูลไม่ถูกต้อง",
+    rejectionReason: "ภาพสลิปไม่ชัดเจนหรืออ่านข้อมูลไม่ได้",
   },
 ];
 

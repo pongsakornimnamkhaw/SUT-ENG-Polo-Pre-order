@@ -7,8 +7,17 @@ import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS } from "@/components/AdminNav";
 import AdminCard from "@/components/AdminCard";
 import AdminOrderTable, { AdminOrderRecord } from "@/components/AdminOrderTable";
 import AdminDetail from "@/components/AdminDetail";
+import { MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
 import { setOrderStatus } from "@/server/actions/orders";
 import { logout } from "@/server/actions/auth";
+
+const REJECTION_PRESETS = [
+  "ยอดเงินในสลิปไม่ตรงกับคำสั่งซื้อ",
+  "ภาพสลิปไม่ชัดเจนหรืออ่านข้อมูลไม่ได้",
+  "ชื่อบัญชีปลายทางไม่ถูกต้อง",
+  "วันเวลาโอนไม่ตรงกับหลักฐาน",
+  "สลิปซ้ำกับคำสั่งซื้ออื่น",
+] as const;
 
 const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงไทย", "กรุงเทพ", "กรุงศรี"];
 
@@ -115,6 +124,10 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
   const [isZoomModalOpen, setIsZoomModalOpen] = useState<boolean>(false);
   // เมนูเลื่อนออกมาบนมือถือ/แท็บเล็ต
   const [menuOpen, setMenuOpen] = useState(false);
+  // สถานะของ Modal ปฏิเสธสลิป (บังคับกรอกเหตุผลทุกครั้ง)
+  const [rejectingOrder, setRejectingOrder] = useState<AdminOrderRecord | null>(null);
+  const [rejectReason, setRejectReason] = useState<string>("");
+  const [rejectError, setRejectError] = useState<string>("");
 
   // คำนวณสถิติรวมแบบ Real-time ตามข้อมูลปัจจุบัน
   const stats = useMemo(() => {
@@ -158,28 +171,88 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
     [selectedOrder]
   );
 
-  // บันทึกสถานะลงฐานข้อมูล แล้วอัปเดตตารางบนหน้าจอเมื่อสำเร็จ
-  const changeStatus = (order: AdminOrderRecord, status: "verified" | "rejected") => {
-    setPendingAction(status);
+  // บันทึกสถานะอนุมัติลงฐานข้อมูล แล้วอัปเดตตารางบนหน้าจอเมื่อสำเร็จ
+  const handleApproveOrder = (order: AdminOrderRecord) => {
+    setPendingAction("verified");
     startTransition(async () => {
-      const result = await setOrderStatus(order.id, status);
+      const result = await setOrderStatus(order.id, "verified");
       setPendingAction(null);
       if (!result.ok) {
         window.alert("บันทึกสถานะไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
         return;
       }
-      const statusLabel = status === "verified" ? "ตรวจสอบเสร็จสิ้น" : "ข้อมูลไม่ถูกต้อง";
       setOrders((prev) =>
-        prev.map((item) => (item.id === order.id ? { ...item, status, statusLabel } : item))
+        prev.map((item) =>
+          item.id === order.id
+            ? { ...item, status: "verified", statusLabel: "ตรวจสอบเสร็จสิ้น", rejectionReason: null }
+            : item
+        )
       );
     });
   };
 
-  // อนุมัติสลิป (เปลี่ยนสถานะเป็น "ตรวจสอบเสร็จสิ้น")
-  const handleApproveOrder = (order: AdminOrderRecord) => changeStatus(order, "verified");
+  // เปิด Modal กรอกเหตุผลเมื่อกด "ปฏิเสธสลิป"
+  const openRejectModal = (order: AdminOrderRecord) => {
+    setRejectingOrder(order);
+    setRejectReason("");
+    setRejectError("");
+  };
 
-  // ปฏิเสธสลิป (เปลี่ยนสถานะเป็น "ข้อมูลไม่ถูกต้อง")
-  const handleRejectOrder = (order: AdminOrderRecord) => changeStatus(order, "rejected");
+  const closeRejectModal = () => {
+    if (pendingAction === "rejected") return;
+    setRejectingOrder(null);
+    setRejectReason("");
+    setRejectError("");
+  };
+
+  // ยืนยันการปฏิเสธสลิปพร้อมเหตุผล
+  const handleConfirmReject = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!rejectingOrder || pendingAction === "rejected") return;
+
+    const trimmed = rejectReason.trim();
+    if (!trimmed) {
+      setRejectError("กรุณาระบุเหตุผลที่ปฏิเสธสลิป");
+      return;
+    }
+    if (trimmed.length > MAX_REJECTION_REASON_LENGTH) {
+      setRejectError(`เหตุผลต้องไม่เกิน ${MAX_REJECTION_REASON_LENGTH} ตัวอักษร`);
+      return;
+    }
+
+    const targetOrder = rejectingOrder;
+    setRejectError("");
+    setPendingAction("rejected");
+    startTransition(async () => {
+      const result = await setOrderStatus(targetOrder.id, "rejected", trimmed);
+      setPendingAction(null);
+      if (!result.ok) {
+        if (result.error === "reasonRequired") {
+          setRejectError("กรุณาระบุเหตุผลที่ปฏิเสธสลิป");
+        } else if (result.error === "reasonTooLong") {
+          setRejectError(`เหตุผลต้องไม่เกิน ${MAX_REJECTION_REASON_LENGTH} ตัวอักษร`);
+        } else {
+          setRejectError("บันทึกสถานะไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        }
+        return;
+      }
+      setOrders((prev) =>
+        prev.map((item) =>
+          item.id === targetOrder.id
+            ? {
+                ...item,
+                status: "rejected",
+                statusLabel: "ข้อมูลไม่ถูกต้อง",
+                rejectionReason: trimmed,
+              }
+            : item
+        )
+      );
+      setRejectingOrder(null);
+      setRejectReason("");
+      setRejectError("");
+    });
+  };
 
   const isSelectedPdf = selectedOrder?.slipMimeType === "application/pdf";
 
@@ -352,6 +425,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
                   transferDateTime={selectedMeta.transferDateTime}
                   bankName={selectedMeta.bankName}
                   isAmountMatched={selectedMeta.isAmountMatched}
+                  rejectionReason={selectedOrder.rejectionReason}
                   disabled={selectedOrder.status !== "pending"}
                   approveLabel={
                     selectedOrder.status === "verified"
@@ -366,7 +440,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
                   isApproving={pendingAction === "verified"}
                   isRejecting={pendingAction === "rejected"}
                   onApprove={() => handleApproveOrder(selectedOrder)}
-                  onReject={() => handleRejectOrder(selectedOrder)}
+                  onReject={() => openRejectModal(selectedOrder)}
                   onZoomClick={() => setIsZoomModalOpen(true)}
                   onClose={() => setSelectedOrderId(null)}
                 />
@@ -448,6 +522,127 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
           </section>
         </main>
       </div>
+
+      {/* Modal กรอกเหตุผลการปฏิเสธสลิป (บังคับกรอกทุกครั้ง) */}
+      {rejectingOrder && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reject-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={closeRejectModal}
+        >
+          <form
+            onSubmit={handleConfirmReject}
+            className="bg-white rounded-[16px] p-6 max-w-lg w-full flex flex-col gap-4 shadow-xl border border-[#E6DDDA]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3
+                  id="reject-modal-title"
+                  className="font-heading font-semibold text-[18px] leading-[27px] text-[#1E1A1B]"
+                >
+                  ปฏิเสธสลิป {rejectingOrder.orderNumber}
+                </h3>
+                <p className="font-sans text-[13px] leading-[21px] text-[#625B5D]">
+                  {rejectingOrder.studentName} ({rejectingOrder.studentId})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeRejectModal}
+                disabled={pendingAction === "rejected"}
+                aria-label="ปิดหน้าต่าง"
+                className="w-8 h-8 rounded-full hover:bg-[#F3EEEC] flex items-center justify-center text-[#625B5D] cursor-pointer border-0 bg-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <span className="font-sans font-medium text-[13px] text-[#625B5D]">
+                เลือกเหตุผลด่วน
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {REJECTION_PRESETS.map((preset) => {
+                  const isSelected = rejectReason.trim() === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      disabled={pendingAction === "rejected"}
+                      onClick={() => {
+                        setRejectReason(preset);
+                        setRejectError("");
+                      }}
+                      className={`px-3 py-1.5 rounded-full text-[12px] font-sans font-medium border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                        isSelected
+                          ? "bg-[#FCE8E6] border-[#B42318] text-[#B42318]"
+                          : "bg-[#FAF7F5] border-[#E6DDDA] text-[#1E1A1B] hover:border-[#B42318]/50"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="rejection-reason-input"
+                  className="font-sans font-semibold text-[14px] text-[#1E1A1B]"
+                >
+                  เหตุผลที่ปฏิเสธสลิป <span className="text-[#B42318]">*</span>
+                </label>
+                <span className="font-sans text-[12px] text-[#8E8688]">
+                  {rejectReason.trim().length}/{MAX_REJECTION_REASON_LENGTH}
+                </span>
+              </div>
+              <textarea
+                id="rejection-reason-input"
+                value={rejectReason}
+                onChange={(e) => {
+                  setRejectReason(e.target.value);
+                  if (rejectError) setRejectError("");
+                }}
+                maxLength={MAX_REJECTION_REASON_LENGTH}
+                rows={4}
+                required
+                autoFocus
+                disabled={pendingAction === "rejected"}
+                placeholder="ระบุเหตุผลที่ปฏิเสธสลิป เช่น ยอดโอนไม่ครบ หรือภาพสลิปไม่ชัดเจน..."
+                className="w-full rounded-[12px] border border-[#E6DDDA] bg-white px-3.5 py-2.5 font-sans text-[14px] leading-[22px] text-[#1E1A1B] placeholder:text-[#8E8688] focus:outline-none focus:border-[#B42318] resize-none disabled:bg-[#FAF7F5]"
+              />
+              {rejectError && (
+                <p role="alert" className="font-sans text-[13px] text-[#B42318] m-0">
+                  {rejectError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-row justify-end gap-3 pt-1">
+              <button
+                type="button"
+                onClick={closeRejectModal}
+                disabled={pendingAction === "rejected"}
+                className="h-[44px] px-5 rounded-[12px] border border-[#E6DDDA] bg-white font-sans font-semibold text-[14px] text-[#625B5D] hover:bg-[#FAF7F5] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                disabled={pendingAction === "rejected" || rejectReason.trim().length === 0}
+                className="h-[44px] px-5 rounded-[12px] border-0 bg-[#B42318] hover:bg-[#912018] font-sans font-semibold text-[14px] text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {pendingAction === "rejected" ? "กำลังดำเนินการ..." : "ยืนยันการปฏิเสธ"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Modal ดูภาพสลิปขนาดเต็มเมื่อกด "ดูภาพขนาดเต็ม" */}
       {isZoomModalOpen && selectedOrder && selectedMeta && (
