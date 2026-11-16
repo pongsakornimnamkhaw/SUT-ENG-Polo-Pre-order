@@ -46,6 +46,7 @@ export interface AdminDetailProps {
   isAmountMatched?: boolean;
   verificationText?: React.ReactNode;
   verificationIcon?: React.ReactNode;
+  rejectionReason?: string | null;
 
   /**
    * ปุ่มดำเนินการ (อนุมัติ / ปฏิเสธ)
@@ -116,6 +117,7 @@ export default function AdminDetail({
   isAmountMatched = true,
   verificationText,
   verificationIcon,
+  rejectionReason,
   approveLabel = "อนุมัติการชำระเงิน",
   approveIcon,
   onApprove,
@@ -325,6 +327,17 @@ export default function AdminDetail({
                 {verificationText ?? defaultVerificationText}
               </span>
             </div>
+
+            {rejectionReason && (
+              <div className="box-border flex flex-col gap-[4px] px-[12px] py-[10px] w-full rounded-[10px] bg-[#FCE8E6] border border-[#F5C2C0] text-[#B42318]">
+                <span className="font-sans font-semibold text-[12px] leading-[18px]">
+                  เหตุผลที่ปฏิเสธสลิป
+                </span>
+                <p className="font-sans font-normal text-[13px] leading-[20px] m-0 break-words whitespace-pre-wrap">
+                  {rejectionReason}
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-[10px] w-full mb-[4px]">

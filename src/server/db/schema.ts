@@ -78,6 +78,8 @@ export const orders = pgTable(
     /** ยอดรวม (บาท) = unitPrice × quantity */
     totalAmount: integer("total_amount").notNull(),
     status: orderStatus("status").notNull().default("pending"),
+    /** เหตุผลที่แอดมินปฏิเสธสลิปล่าสุด (มีค่าเฉพาะเมื่อ status = 'rejected') */
+    rejectionReason: text("rejection_reason"),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

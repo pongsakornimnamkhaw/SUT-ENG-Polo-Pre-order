@@ -17,6 +17,9 @@ export const BANK_CODES = ["kbank", "scb", "bbl", "ktb", "bay", "ttb", "gsb", "o
 export const SLIP_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 export const SLIP_MAX_BYTES = 5 * 1024 * 1024;
 
+/** ความยาวสูงสุดของเหตุผลที่แอดมินปฏิเสธสลิป */
+export const MAX_REJECTION_REASON_LENGTH = 500;
+
 /** เลข 1 → "ENG-000001" */
 export function formatOrderNumber(n: number | string) {
   return `ENG-${String(n).padStart(6, "0")}`;

@@ -196,6 +196,38 @@
     "back": "Back",
     "next": "Next: Upload slip"
   },
+  "DatePicker": {
+    "placeholder": "Select date",
+    "today": "Today",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
+  },
+  "OrderDetail": {
+    "close": "Close",
+    "orderedAt": "Ordered on {date}",
+    "slipTitle": "Slip details",
+    "transferredAt": "Transferred at",
+    "amount": "Amount transferred",
+    "bank": "From bank",
+    "submittedAt": "Slip submitted",
+    "amountMismatch": "The amount entered doesn't match the amount due ({amount}). Staff will check it against the slip.",
+    "openFile": "View slip",
+    "slipImageAlt": "Transfer slip",
+    "noSlip": "No slip has been submitted for this order yet",
+    "history": "Previously submitted slips",
+    "resubmit": "Resubmit slip",
+    "statusNote": {
+      "pending": "Staff are reviewing your slip. The status will change to “Verified” once it has been checked.",
+      "verified": "Your payment has been verified. Bring your student ID or order number to pick up your shirt at the times shown.",
+      "rejected": "The transfer details were incorrect. Please check them and submit a new slip."
+    }
+  },
+  "TimePicker": {
+    "placeholder": "Select time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "done": "Done"
+  },
   "SlipPage": {
     "title": "Upload transfer slip",
     "subtitle": "Attach your proof of transfer. Staff will review it and update the status on My Orders",
@@ -208,6 +240,9 @@
     "transferInfo": "Transfer details",
     "date": "Transfer date",
     "time": "Transfer time",
+    "dateRequired": "Please select the transfer date",
+    "timeRequired": "Please select both the hour and minute of the transfer",
+    "bankRequired": "Please select the bank you transferred from",
     "amount": "Amount transferred (THB)",
     "bank": "From bank",
     "bankPlaceholder": "Select bank",

@@ -5,7 +5,7 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "@/server/db";
 import { requireAdmin, requireUser } from "@/server/auth/session";
-import { formatOrderNumber } from "@/lib/product";
+import { formatOrderNumber, MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
 import { calculateTotal, isValidQuantity, isValidSize } from "@/lib/pricing";
 import { createPromptPayQrDataUrl, isValidPromptPayId } from "@/server/services/promptpay";
 import { changeOrderStatus } from "@/server/services/order-status";
@@ -20,21 +20,45 @@ export async function reserveOrderNumber(): Promise<string> {
   return formatOrderNumber(n);
 }
 
+export type SetOrderStatusResult =
+  | { ok: true }
+  | { ok: false; error?: "invalidStatus" | "reasonRequired" | "reasonTooLong" | "notFound" };
+
 /**
- * แอดมินเปลี่ยนสถานะคำสั่งซื้อ: อนุมัติ = "verified", ปฏิเสธ = "rejected"
+ * แอดมินเปลี่ยนสถานะคำสั่งซื้อ: อนุมัติ = "verified", ปฏิเสธ = "rejected" (ต้องระบุเหตุผลทุกครั้ง)
  * ทุกครั้งที่สถานะเปลี่ยนจริง จะบันทึกลงตาราง admin_logs ว่าแอดมินคนไหนเปลี่ยน
  */
 export async function setOrderStatus(
   orderId: string,
-  status: "verified" | "rejected"
-): Promise<{ ok: boolean }> {
+  status: "verified" | "rejected",
+  rejectionReason?: string
+): Promise<SetOrderStatusResult> {
   // อยู่นอก try เพราะ requireAdmin() redirect ด้วยการ throw — ถ้าจับไว้ redirect จะไม่ทำงาน
   const admin = await requireAdmin();
-  if (status !== "verified" && status !== "rejected") return { ok: false };
+  if (status !== "verified" && status !== "rejected") {
+    return { ok: false, error: "invalidStatus" };
+  }
+
+  const trimmedReason = rejectionReason?.trim() ?? "";
+  if (status === "rejected") {
+    if (!trimmedReason) {
+      return { ok: false, error: "reasonRequired" };
+    }
+    if (trimmedReason.length > MAX_REJECTION_REASON_LENGTH) {
+      return { ok: false, error: "reasonTooLong" };
+    }
+  }
 
   try {
     const db = await getDb();
-    return await changeOrderStatus(db, { adminId: admin.id, adminName: admin.fullName, orderId, status });
+    const result = await changeOrderStatus(db, {
+      adminId: admin.id,
+      adminName: admin.fullName,
+      orderId,
+      status,
+      rejectionReason: status === "rejected" ? trimmedReason : null,
+    });
+    return result.ok ? { ok: true } : { ok: false, error: "notFound" };
   } catch (error) {
     console.error("setOrderStatus failed", error);
     return { ok: false };

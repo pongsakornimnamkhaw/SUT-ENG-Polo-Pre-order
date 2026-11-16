@@ -87,8 +87,8 @@ export default function HomePage() {
                   subtitle={t("productSubtitle")}
                   price="350"
                   badgeText="Pre-Order"
-                  actionHref="/order/size"
-                  actionLabel={t("orderNow")}
+                  // ไม่ใส่ปุ่มสั่งจองในการ์ด เพราะมีปุ่ม "สั่งจองเลย" ใต้คำอธิบายใน Hero อยู่แล้ว
+                  hideAction
                   className="shadow-xl"
                 />
               </div>

@@ -34,6 +34,8 @@ export interface ProductCardProps {
   /** Link href when action button is clicked (e.g. "/order/size") */
   actionHref?: string;
   customAction?: React.ReactNode;
+  /** ไม่แสดงปุ่ม (ใช้เมื่อมีปุ่มเดียวกันอยู่ใกล้ ๆ แล้ว เช่น ในส่วน Hero ของหน้าแรก) */
+  hideAction?: boolean;
 
   /** Link URL when whole card is clicked */
   href?: string;
@@ -58,6 +60,7 @@ export default function ProductCard({
   onActionClick,
   actionHref,
   customAction,
+  hideAction = false,
   href,
   onClick,
   className = "",
@@ -159,7 +162,7 @@ export default function ProductCard({
           </div>
 
           {/* Action Button */}
-          {customAction ? (
+          {hideAction ? null : customAction ? (
             customAction
           ) : actionHref ? (
             <Link

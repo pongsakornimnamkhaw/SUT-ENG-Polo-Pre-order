@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import OrderCard from "@/components/OrderCard";
 import { useFormatter, useTranslations } from "next-intl";
 import type { MyOrder } from "@/server/queries/orders";
+import OrderDetailModal from "./OrderDetailModal";
 
 // แท็บสถานะคำสั่งซื้อจาก Figma
 // ข้อความของแต่ละแท็บอยู่ใน messages ที่ OrdersPage.tabs.<id>
@@ -20,6 +21,8 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
   // ตัวจัดรูปแบบวันที่ตามภาษา (ไทย: 12 พ.ย. 2569 · 14:35 / อังกฤษ: Nov 12, 2026, 2:35 PM)
   const format = useFormatter();
   const [activeStatus, setActiveStatus] = useState("all");
+  // คำสั่งซื้อที่กด "ดู" อยู่ (null = ปิด popup)
+  const [selectedOrder, setSelectedOrder] = useState<MyOrder | null>(null);
 
   // คำนวณจำนวนรายการในแต่ละสถานะ
   const statusCounts: Record<string, number> = {
@@ -82,6 +85,8 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
               filteredOrders.map((order) => (
                 <OrderCard
                   key={order.id}
+                  // ห้ามหดตัวในกล่องที่เลื่อนได้ — บนมือถือการ์ดสูงกว่า 145px ถ้าหดเนื้อหาจะล้นออกนอกการ์ด
+                  className="shrink-0"
                   orderNumber={order.orderNumber}
                   status={order.statusCode}
                   itemDescription={t("itemDescription", {
@@ -101,11 +106,14 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                   price={order.price}
                   currency={t("currency")}
                   imageSrc="/FrontPolo.png"
-                  // ข้อมูลไม่ถูกต้อง → ไปส่งสลิปใหม่, สถานะอื่น → ดูหน้าชำระเงิน
+                  // ข้อมูลไม่ถูกต้อง → ไปส่งสลิปใหม่, สถานะอื่น → เปิด popup สรุปคำสั่งซื้อ
                   actionLabel={order.statusCode === "rejected" ? t("resubmit") : t("view")}
-                  actionHref={`/orders/${order.orderNumber}/${
-                    order.statusCode === "rejected" ? "slip" : "payment"
-                  }?size=${order.size}&qty=${order.quantity}`}
+                  actionHref={
+                    order.statusCode === "rejected"
+                      ? `/orders/${order.orderNumber}/slip?size=${order.size}&qty=${order.quantity}`
+                      : undefined
+                  }
+                  onActionClick={order.statusCode === "rejected" ? undefined : () => setSelectedOrder(order)}
                 />
               ))
             ) : (
@@ -216,6 +224,8 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
         </div>
       </main>
       <Footer />
+
+      {selectedOrder && <OrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />}
     </div>
   );
 }

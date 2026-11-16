@@ -22,6 +22,11 @@
     --font-display: var(--font-playfair);
   }
 
+  /* เว้นที่ของแถบเลื่อนด้านขวาไว้เสมอ — ตอนเปิด popup ล็อกการเลื่อนแล้วแถบเลื่อนหายไป หน้าจะไม่ขยับไปทางขวา */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     background: var(--background);
     color: var(--foreground);

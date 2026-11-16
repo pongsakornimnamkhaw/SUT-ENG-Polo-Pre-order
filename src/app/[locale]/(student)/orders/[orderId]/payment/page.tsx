@@ -93,7 +93,7 @@ export default function PaymentPage() {
             {t("subtitle")}
           </p>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_440px]">
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_440px]">
             {/* ฝั่งซ้าย: QR */}
             <div className="flex flex-col items-center rounded-2xl border border-[#E6DDDA] bg-white p-6 sm:p-8 text-center">
               <span className="rounded-md bg-[#1F4E99] px-3 py-1.5 text-sm font-semibold text-white">

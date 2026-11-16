@@ -21,6 +21,7 @@ export interface AdminOrderRecord {
   slipMimeType?: string;
   status: AdminOrderStatus;
   statusLabel?: string;
+  rejectionReason?: string | null;
   isHighlighted?: boolean;
 }
 
@@ -398,6 +399,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     hasSlip: true,
     status: "rejected",
     statusLabel: "ข้อมูลไม่ถูกต้อง",
+    rejectionReason: "ยอดเงินในสลิปไม่ตรงกับคำสั่งซื้อ",
   },
   {
     id: "ord-030",
@@ -409,6 +411,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     hasSlip: true,
     status: "rejected",
     statusLabel: "ข้อมูลไม่ถูกต้อง",
+    rejectionReason: "ภาพสลิปไม่ชัดเจนหรืออ่านข้อมูลไม่ได้",
   },
 ];
 
@@ -541,7 +544,7 @@ export default function AdminOrderTable({
         }`}
       >
         {/* คอลัมน์ 1: เลขที่ (96px) */}
-        <div className="w-[96px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
+        <div className="w-[84px] sm:w-[96px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
           เลขที่
         </div>
 
@@ -551,12 +554,12 @@ export default function AdminOrderTable({
         </div>
 
         {/* คอลัมน์ 3: ไซซ์ (52px) */}
-        <div className="w-[52px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
+        <div className="hidden sm:block w-[52px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
           ไซซ์
         </div>
 
         {/* คอลัมน์ 4: ยอด (56px) */}
-        <div className="w-[56px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
+        <div className="hidden sm:block w-[56px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
           ยอด
         </div>
 
@@ -585,7 +588,7 @@ export default function AdminOrderTable({
                 }`}
               >
                 {/* 1. เลขที่คำสั่งซื้อ (96px) */}
-                <div className="w-[96px] shrink-0">
+                <div className="w-[84px] sm:w-[96px] shrink-0">
                   <span className="font-sans font-semibold text-[14px] leading-[23px] text-[#1E1A1B]">
                     {order.orderNumber}
                   </span>
@@ -593,23 +596,23 @@ export default function AdminOrderTable({
 
                 {/* 2. ข้อมูลนักศึกษา (flex-1 min-w-0: ชื่อ + รหัสนักศึกษา) */}
                 <div className="flex flex-col items-start flex-1 min-w-0">
-                  <span className="font-sans font-medium text-[16px] leading-[23px] text-[#1E1A1B] truncate w-full">
+                  <span className="font-sans font-medium text-[14px] sm:text-[16px] leading-[23px] text-[#1E1A1B] truncate w-full">
                     {order.studentName}
                   </span>
-                  <span className="font-sans font-normal text-[16px] leading-[20px] text-[#8E8688] truncate w-full">
+                  <span className="font-sans font-normal text-[13px] sm:text-[16px] leading-[20px] text-[#8E8688] truncate w-full">
                     {order.studentId}
                   </span>
                 </div>
 
                 {/* 3. ไซซ์และจำนวน (52px) */}
-                <div className="w-[52px] shrink-0">
+                <div className="hidden sm:block w-[52px] shrink-0">
                   <span className="font-sans font-normal text-[14px] leading-[23px] text-[#1E1A1B]">
                     {order.sizeText}
                   </span>
                 </div>
 
                 {/* 4. ยอดเงิน (56px) */}
-                <div className="w-[56px] shrink-0">
+                <div className="hidden sm:block w-[56px] shrink-0">
                   <span className="font-sans font-normal text-[14px] leading-[23px] text-[#1E1A1B]">
                     {order.amount}
                   </span>

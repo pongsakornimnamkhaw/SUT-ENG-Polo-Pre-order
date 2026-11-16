@@ -91,7 +91,7 @@ export async function submitOrderWithSlip(formData: FormData): Promise<SubmitSli
         await tx.insert(schema.slips).values({ orderId: existing.id, ...slipValues });
         await tx
           .update(schema.orders)
-          .set({ status: "pending", updatedAt: new Date() })
+          .set({ status: "pending", rejectionReason: null, updatedAt: new Date() })
           .where(eq(schema.orders.id, existing.id));
       });
       return { ok: true };

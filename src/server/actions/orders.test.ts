@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/server/db";
-import { adminLogs } from "@/server/db/schema";
+import { adminLogs, orders } from "@/server/db/schema";
 import { requireAdmin } from "@/server/auth/session";
+import { MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
 import { getPaymentQr, setOrderStatus } from "@/server/actions/orders";
 import { createTestDb, findOrder, seedAdmin, seedSampleOrders } from "../../../test/helpers/test-db";
 
@@ -68,13 +69,51 @@ describe("setOrderStatus", () => {
     });
   }
 
-  it("ปฏิเสธคำสั่งซื้อ → บันทึกประวัติเป็นชื่อแอดมินที่ล็อกอินอยู่", async () => {
+  it("ปฏิเสธโดยไม่ใส่เหตุผลหรือใส่แค่ช่องว่าง → reasonRequired และไม่แตะฐานข้อมูล", async () => {
     loginAs(adminId);
     const order = await findOrder(testDb.current!, "ENG-000002"); // pending
 
-    expect(await setOrderStatus(order.id, "rejected")).toEqual({ ok: true });
+    expect(await setOrderStatus(order.id, "rejected")).toEqual({
+      ok: false,
+      error: "reasonRequired",
+    });
+    expect(await setOrderStatus(order.id, "rejected", "   \n\t  ")).toEqual({
+      ok: false,
+      error: "reasonRequired",
+    });
+    expect((await findOrder(testDb.current!, "ENG-000002")).status).toBe("pending");
+    expect(await testDb.current!.select().from(adminLogs).where(eq(adminLogs.orderId, order.id))).toHaveLength(0);
+  });
 
-    expect((await findOrder(testDb.current!, "ENG-000002")).status).toBe("rejected");
+  it("ปฏิเสธโดยส่งเหตุผลเกินความยาวที่กำหนด → reasonTooLong", async () => {
+    loginAs(adminId);
+    const order = await findOrder(testDb.current!, "ENG-000002");
+
+    expect(
+      await setOrderStatus(order.id, "rejected", "ก".repeat(MAX_REJECTION_REASON_LENGTH + 1))
+    ).toEqual({
+      ok: false,
+      error: "reasonTooLong",
+    });
+    expect((await findOrder(testDb.current!, "ENG-000002")).status).toBe("pending");
+  });
+
+  it("ปฏิเสธคำสั่งซื้อพร้อมเหตุผล → บันทึกเหตุผล (ตัดช่องว่าง) และบันทึกประวัติแอดมิน", async () => {
+    loginAs(adminId);
+    const order = await findOrder(testDb.current!, "ENG-000002"); // pending
+
+    expect(
+      await setOrderStatus(order.id, "rejected", "  ยอดเงินในสลิปไม่ตรงกับคำสั่งซื้อ  ")
+    ).toEqual({ ok: true });
+
+    const [updated] = await testDb.current!
+      .select({ status: orders.status, rejectionReason: orders.rejectionReason })
+      .from(orders)
+      .where(eq(orders.id, order.id));
+    expect(updated).toEqual({
+      status: "rejected",
+      rejectionReason: "ยอดเงินในสลิปไม่ตรงกับคำสั่งซื้อ",
+    });
     const logs = await testDb.current!.select().from(adminLogs).where(eq(adminLogs.orderId, order.id));
     expect(logs).toHaveLength(1);
     expect(logs[0]).toMatchObject({
@@ -85,12 +124,24 @@ describe("setOrderStatus", () => {
     });
   });
 
-  it("status ที่ไม่ใช่ verified/rejected → ok: false ไม่แตะฐานข้อมูล", async () => {
+  it("อนุมัติคำสั่งซื้อที่เคยถูกปฏิเสธ → เปลี่ยนเป็น verified และล้างเหตุผลการปฏิเสธ", async () => {
+    loginAs(adminId);
+    const order = await findOrder(testDb.current!, "ENG-000002");
+    expect(await setOrderStatus(order.id, "verified")).toEqual({ ok: true });
+
+    const [updated] = await testDb.current!
+      .select({ status: orders.status, rejectionReason: orders.rejectionReason })
+      .from(orders)
+      .where(eq(orders.id, order.id));
+    expect(updated).toEqual({ status: "verified", rejectionReason: null });
+  });
+
+  it("status ที่ไม่ใช่ verified/rejected → invalidStatus ไม่แตะฐานข้อมูล", async () => {
     loginAs(adminId);
     const order = await findOrder(testDb.current!, "ENG-000001");
 
     // @ts-expect-error — จำลองค่าที่ส่งมาจากเบราว์เซอร์แบบผิดรูปแบบ
-    expect(await setOrderStatus(order.id, "pending")).toEqual({ ok: false });
+    expect(await setOrderStatus(order.id, "pending")).toEqual({ ok: false, error: "invalidStatus" });
     expect((await findOrder(testDb.current!, "ENG-000001")).status).toBe("verified");
   });
 

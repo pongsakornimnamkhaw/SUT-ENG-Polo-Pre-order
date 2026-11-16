@@ -186,6 +186,7 @@ export default function Header({
             type="button"
             onClick={() => {
               setIsUserMenuOpen((prev) => !prev);
+              setIsMobileMenuOpen(false); // เปิดได้ทีละเมนู
               onUserClick?.();
             }}
             aria-expanded={isUserMenuOpen}
@@ -271,7 +272,10 @@ export default function Header({
           {/* 3.3 Mobile / Tablet Hamburger Toggle Button (< lg) */}
           <button
             type="button"
-            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            onClick={() => {
+              setIsMobileMenuOpen((prev) => !prev);
+              setIsUserMenuOpen(false); // เปิดได้ทีละเมนู
+            }}
             aria-expanded={isMobileMenuOpen}
             aria-label={isMobileMenuOpen ? t("closeMenu") : t("openMenu")}
             className="lg:hidden flex items-center justify-center w-[40px] h-[40px] rounded-[10px] border border-[#E6DDDA] bg-white text-[#1E1A1B] hover:bg-[#FAF7F5] transition-colors cursor-pointer shrink-0"
