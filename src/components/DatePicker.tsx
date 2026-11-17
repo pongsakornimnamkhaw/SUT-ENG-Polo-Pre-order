@@ -10,6 +10,8 @@ type DatePickerProps = {
   label: string;
   /** ชื่อช่อง ใช้ตอนส่งฟอร์ม */
   name: string;
+  /** ค่าเริ่มต้นรูปแบบ "2026-11-15" */
+  defaultValue?: string;
   /** เลือกวันหลังวันนี้ไม่ได้ (เช่น วันที่โอนเงิน) */
   disableFuture?: boolean;
   /** ข้อความข้อผิดพลาด (ขอบจะเป็นสีแดง) */
@@ -47,17 +49,18 @@ function compare(a: Ymd, b: Ymd) {
   return utcDate(a).getTime() - utcDate(b).getTime();
 }
 
-export default function DatePicker({ label, name, disableFuture = false, error, onChange }: DatePickerProps) {
+export default function DatePicker({ label, name, defaultValue = "", disableFuture = false, error, onChange }: DatePickerProps) {
   const t = useTranslations("DatePicker");
   const locale = useLocale();
   // ปฏิทินสูงประมาณ 340px (ใช้ตัดสินใจว่าเปิดลงหรือเปิดขึ้น)
   const { wrapperRef, open, setOpen, toggle: togglePopover, placementClass } = usePopover(340);
 
-  const [value, setValue] = useState(""); // "" = ยังไม่เลือก
+  const initialValid = /^\d{4}-\d{2}-\d{2}$/.test(defaultValue) ? defaultValue : "";
+  const [value, setValue] = useState(initialValid); // "" = ยังไม่เลือก
   // เดือนที่กำลังแสดงในปฏิทิน
   const [view, setView] = useState(() => {
-    const today = todayInBangkok();
-    return { year: today.year, month: today.month };
+    const initial = initialValid ? fromValue(initialValid) : todayInBangkok();
+    return { year: initial.year, month: initial.month };
   });
 
   const today = todayInBangkok();

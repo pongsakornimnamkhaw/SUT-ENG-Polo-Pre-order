@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/server/db";
-import { adminLogs, orders } from "@/server/db/schema";
+import { orders, adminLogs, slips } from "@/server/db/schema";
 import { changeOrderStatus } from "@/server/services/order-status";
 import { createTestDb, findOrder, seedAdmin, seedSampleOrders } from "../../../test/helpers/test-db";
 
@@ -63,7 +63,7 @@ describe("changeOrderStatus", () => {
 
     const result = await changeOrderStatus(db, { adminId, adminName: "เจ้าหน้าที่ทดสอบ", orderId: randomUUID(), status: "rejected" });
 
-    expect(result).toEqual({ ok: false });
+    expect(result).toEqual({ ok: false, error: "notFound" });
     expect(await db.select().from(adminLogs)).toHaveLength(before.length);
   });
 
@@ -77,5 +77,50 @@ describe("changeOrderStatus", () => {
 
     expect((await findOrder(db, "ENG-000003")).status).toBe("rejected");
     expect(await logsOf(order.id)).toHaveLength(0);
+  });
+
+  it("expectedSlipId ไม่ตรงกับสลิปล่าสุด (นักศึกษาเพิ่งแก้สลิป) → slipChanged และสถานะไม่เปลี่ยน", async () => {
+    const order = await findOrder(db, "ENG-000003");
+    await db
+      .update(orders)
+      .set({ status: "pending" })
+      .where(eq(orders.id, order.id));
+
+    const [insertedSlip] = await db
+      .insert(slips)
+      .values({
+        orderId: order.id,
+        transferredAt: new Date("2026-11-08T10:00:00Z"),
+        amount: "350.00",
+        bankCode: "kbank",
+        fileName: "new-slip.png",
+        mimeType: "image/png",
+        fileSize: 3,
+        fileData: Buffer.from([1, 2, 3]),
+      })
+      .returning({ id: slips.id });
+
+    const staleSlipId = randomUUID();
+    const staleResult = await changeOrderStatus(db, {
+      adminId,
+      adminName: "เจ้าหน้าที่ทดสอบ",
+      orderId: order.id,
+      status: "verified",
+      expectedSlipId: staleSlipId,
+    });
+    expect(staleResult).toEqual({ ok: false, error: "slipChanged" });
+    expect((await findOrder(db, "ENG-000003")).status).toBe("pending");
+    expect(await logsOf(order.id)).toHaveLength(0);
+
+    // เมื่อส่ง expectedSlipId ตรงกับสลิปล่าสุดจริง → อนุมัติได้
+    const okResult = await changeOrderStatus(db, {
+      adminId,
+      adminName: "เจ้าหน้าที่ทดสอบ",
+      orderId: order.id,
+      status: "verified",
+      expectedSlipId: insertedSlip.id,
+    });
+    expect(okResult).toEqual({ ok: true });
+    expect((await findOrder(db, "ENG-000003")).status).toBe("verified");
   });
 });

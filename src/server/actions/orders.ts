@@ -30,7 +30,7 @@ export async function reserveOrderNumber(): Promise<string> {
 
 export type SetOrderStatusResult =
   | { ok: true }
-  | { ok: false; error?: "invalidStatus" | "reasonRequired" | "reasonTooLong" | "notFound" };
+  | { ok: false; error?: "invalidStatus" | "reasonRequired" | "reasonTooLong" | "notFound" | "slipChanged" };
 
 /**
  * แอดมินเปลี่ยนสถานะคำสั่งซื้อ: อนุมัติ = "verified", ปฏิเสธ = "rejected" (ต้องระบุเหตุผลทุกครั้ง)
@@ -39,7 +39,8 @@ export type SetOrderStatusResult =
 export async function setOrderStatus(
   orderId: string,
   status: "verified" | "rejected",
-  rejectionReason?: string
+  rejectionReason?: string,
+  expectedSlipId?: string | null
 ): Promise<SetOrderStatusResult> {
   // อยู่นอก try เพราะ requireAdmin() redirect ด้วยการ throw — ถ้าจับไว้ redirect จะไม่ทำงาน
   const admin = await requireAdmin();
@@ -65,8 +66,9 @@ export async function setOrderStatus(
       orderId,
       status,
       rejectionReason: status === "rejected" ? trimmedReason : null,
+      expectedSlipId,
     });
-    return result.ok ? { ok: true } : { ok: false, error: "notFound" };
+    return result.ok ? { ok: true } : { ok: false, error: result.error };
   } catch (error) {
     console.error("setOrderStatus failed", error);
     return { ok: false };

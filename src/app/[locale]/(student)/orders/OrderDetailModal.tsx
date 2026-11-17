@@ -3,22 +3,58 @@
 // Popup สรุปคำสั่งซื้อ — เด้งขึ้นมาตอนกด "ดู" ในหน้าคำสั่งซื้อของฉัน
 // รวมสินค้า/ยอดเงิน + รายละเอียดสลิปที่ผู้ใช้กรอกไว้ + รูปสลิป ไว้ในกล่องเดียว
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import Status from "@/components/Status";
+import DatePicker from "@/components/DatePicker";
+import TimePicker from "@/components/TimePicker";
+import SelectField from "@/components/SelectField";
+import FormField from "@/components/FormField";
+import { BANK_CODES, SLIP_MAX_BYTES, SLIP_TYPES } from "@/lib/product";
+import { updateOrderSlip } from "@/server/actions/slips";
 import type { MyOrder } from "@/server/queries/orders";
 
 const TIME_ZONE = "Asia/Bangkok";
 
+function formatBangkokDateValue(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}
+
+function formatBangkokTimeValue(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+}
+
 export default function OrderDetailModal({ order, onClose }: { order: MyOrder; onClose: () => void }) {
+  const router = useRouter();
   const t = useTranslations("OrderDetail");
   const tSummary = useTranslations("OrderSummary");
   const tSlip = useTranslations("SlipPage");
   const tPolo = useTranslations("Polo");
   const tc = useTranslations("Common");
   const format = useFormatter();
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [newSlipFile, setNewSlipFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState("");
+  const [dateError, setDateError] = useState("");
+  const [timeError, setTimeError] = useState("");
+  const [bankError, setBankError] = useState("");
+  const [editError, setEditError] = useState("");
+  const [isSaving, startSaving] = useTransition();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // กด Esc = ปิด และล็อกไม่ให้หน้าข้างหลังเลื่อนตามระหว่างเปิด popup
   useEffect(() => {
@@ -49,6 +85,67 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
   const bankName = (code: string) => (tSlip.has(`banks.${code}`) ? tSlip(`banks.${code}`) : code);
 
   const [slip, ...olderSlips] = order.slips;
+  const banks = BANK_CODES.map((code) => ({ value: code, label: tSlip(`banks.${code}`) }));
+  const canEditPending = order.statusCode === "pending";
+
+  function handleSelectSlipFile(file: File | undefined) {
+    if (!file) return;
+    if (!SLIP_TYPES.includes(file.type)) {
+      setFileError(tSlip("errorType"));
+      return;
+    }
+    if (file.size > SLIP_MAX_BYTES) {
+      setFileError(tSlip("errorSize"));
+      return;
+    }
+    setFileError("");
+    setNewSlipFile(file);
+  }
+
+  function startEditing() {
+    setNewSlipFile(null);
+    setFileError("");
+    setDateError("");
+    setTimeError("");
+    setBankError("");
+    setEditError("");
+    setIsEditing(true);
+  }
+
+  function handleSaveEdit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const missingDate = !formData.get("transferDate");
+    const missingTime = !formData.get("transferTime");
+    const missingBank = !formData.get("bank");
+    setDateError(missingDate ? tSlip("dateRequired") : "");
+    setTimeError(missingTime ? tSlip("timeRequired") : "");
+    setBankError(missingBank ? tSlip("bankRequired") : "");
+    if (missingDate || missingTime || missingBank || fileError) return;
+
+    formData.set("orderNumber", order.orderNumber);
+    if (newSlipFile) {
+      formData.set("slip", newSlipFile);
+    } else {
+      formData.delete("slip");
+    }
+
+    setEditError("");
+    startSaving(async () => {
+      const result = await updateOrderSlip(formData);
+      if (!result.ok) {
+        setEditError(result.error);
+        if (result.error === "alreadyVerified") {
+          setIsEditing(false);
+          router.refresh();
+        }
+        return;
+      }
+      setIsEditing(false);
+      setNewSlipFile(null);
+      router.refresh();
+    });
+  }
 
   return (
     // พื้นหลังมืด: กดตรงนี้ = ปิด
@@ -117,9 +214,132 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
             </div>
           </dl>
 
-          {/* รายละเอียดสลิป */}
-          <h3 className="mt-6 border-t border-[#E6DDDA] pt-5 font-heading text-lg font-semibold">{t("slipTitle")}</h3>
-          {slip ? (
+          {/* รายละเอียดสลิป หรือ ฟอร์มแก้ไขข้อมูล/สลิป */}
+          <h3 className="mt-6 border-t border-[#E6DDDA] pt-5 font-heading text-lg font-semibold">
+            {isEditing ? t("editTitle") : t("slipTitle")}
+          </h3>
+          {isEditing && canEditPending ? (
+            <form onSubmit={handleSaveEdit} className="mt-3 flex flex-col gap-4">
+              <p className="rounded-xl bg-[#FAF7F5] px-3.5 py-2.5 text-xs leading-relaxed text-secondary">
+                {t("editHint")}
+              </p>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".jpg,.jpeg,.png,.pdf"
+                className="hidden"
+                onChange={(event) => {
+                  handleSelectSlipFile(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6DDDA] bg-[#FAF7F5] px-4 py-3">
+                <span className="min-w-0 flex-1 truncate text-sm text-secondary">
+                  {newSlipFile ? t("selectedNewFile", { name: newSlipFile.name }) : t("keepCurrentSlip")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isSaving}
+                  className="shrink-0 rounded-lg border border-burgundy bg-white px-3 py-1.5 text-sm font-semibold text-burgundy hover:bg-[#F7E9EC] cursor-pointer disabled:opacity-50"
+                >
+                  {t("changeSlipFile")}
+                </button>
+              </div>
+              {fileError && (
+                <p className="text-sm text-red-700" role="alert">
+                  {fileError}
+                </p>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <DatePicker
+                    key={`date-${slip?.id ?? order.id}`}
+                    label={tSlip("date")}
+                    name="transferDate"
+                    defaultValue={slip ? formatBangkokDateValue(slip.transferredAt) : ""}
+                    disableFuture
+                    error={dateError}
+                    onChange={() => setDateError("")}
+                  />
+                  {dateError && (
+                    <p className="mt-1 text-sm text-red-700" role="alert">
+                      {dateError}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <TimePicker
+                    key={`time-${slip?.id ?? order.id}`}
+                    label={tSlip("time")}
+                    name="transferTime"
+                    defaultValue={slip ? formatBangkokTimeValue(slip.transferredAt) : ""}
+                    error={timeError}
+                    onChange={() => setTimeError("")}
+                  />
+                  {timeError && (
+                    <p className="mt-1 text-sm text-red-700" role="alert">
+                      {timeError}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField
+                  label={tSlip("amount")}
+                  type="text"
+                  name="amount"
+                  defaultValue={slip ? slip.amount.toFixed(2) : order.price.toFixed(2)}
+                  required
+                />
+                <div>
+                  <SelectField
+                    key={`bank-${slip?.id ?? order.id}`}
+                    label={tSlip("bank")}
+                    placeholder={tSlip("bankPlaceholder")}
+                    options={banks}
+                    name="bank"
+                    defaultValue={slip?.bankCode ?? ""}
+                    error={bankError}
+                    onChange={() => setBankError("")}
+                  />
+                  {bankError && (
+                    <p className="mt-1 text-sm text-red-700" role="alert">
+                      {bankError}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {editError && (
+                <p className="rounded-xl bg-[#FCE8E6] px-4 py-3 text-sm text-[#B42318]" role="alert">
+                  {t(`editErrors.${editError}`)}
+                </p>
+              )}
+
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(false)}
+                  disabled={isSaving}
+                  className="flex h-11 items-center justify-center rounded-xl border border-[#E6DDDA] bg-white font-semibold text-secondary hover:bg-[#FAF7F5] cursor-pointer disabled:opacity-50"
+                >
+                  {t("cancelEdit")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="flex h-11 items-center justify-center rounded-xl bg-burgundy font-semibold text-white hover:bg-[#6A001A] cursor-pointer disabled:opacity-50"
+                >
+                  {isSaving ? t("saving") : t("saveChanges")}
+                </button>
+              </div>
+            </form>
+          ) : slip ? (
             <div className="mt-3 grid gap-4 sm:grid-cols-[1fr_150px]">
               <div>
                 <dl className="flex flex-col divide-y divide-[#E6DDDA] text-sm">
@@ -165,8 +385,8 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
             <p className="mt-3 text-sm text-secondary">{t("noSlip")}</p>
           )}
 
-          {/* สลิปที่เคยส่งก่อนหน้า (กรณีส่งใหม่หลัง "ข้อมูลไม่ถูกต้อง") */}
-          {olderSlips.length > 0 && (
+          {/* สลิปที่เคยส่งก่อนหน้า (กรณีส่งใหม่หลัง "ข้อมูลไม่ถูกต้อง" หรือแก้ไขสลิป) */}
+          {!isEditing && olderSlips.length > 0 && (
             <div className="mt-5">
               <h4 className="text-sm font-semibold">{t("history")}</h4>
               <ul className="mt-2 flex flex-col gap-2">
@@ -184,36 +404,57 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
             </div>
           )}
 
-          {/* ข้อความตามสถานะ */}
-          <div
-            className={`mt-5 flex gap-2 rounded-xl p-4 text-sm ${
-              order.statusCode === "verified"
-                ? "bg-[#E4F3EA] text-[#1B7A43]"
-                : order.statusCode === "rejected"
-                  ? "bg-[#FCE8E6] text-[#B42318]"
-                  : "bg-[#EAF1FB] text-[#1F4E99]"
-            }`}
-          >
-            <span aria-hidden="true">ⓘ</span>
-            <p>{t(`statusNote.${order.statusCode}`)}</p>
-          </div>
+          {/* ข้อความตามสถานะ (แสดงเมื่อไม่ได้อยู่ในโหมดแก้ไข) */}
+          {!isEditing && (
+            <>
+              <div
+                className={`mt-5 flex gap-2 rounded-xl p-4 text-sm ${
+                  order.statusCode === "verified"
+                    ? "bg-[#E4F3EA] text-[#1B7A43]"
+                    : order.statusCode === "rejected"
+                      ? "bg-[#FCE8E6] text-[#B42318]"
+                      : "bg-[#EAF1FB] text-[#1F4E99]"
+                }`}
+              >
+                <span aria-hidden="true">ⓘ</span>
+                <p>{t(`statusNote.${order.statusCode}`)}</p>
+              </div>
 
-          {/* เหตุผลที่แอดมินปฏิเสธสลิป */}
-          {order.statusCode === "rejected" && order.rejectionReason && (
-            <div className="mt-3 flex flex-col gap-1 rounded-xl border border-[#F5C2C0] bg-[#FCE8E6] p-4 text-sm text-[#B42318]">
-              <span className="font-semibold">{t("rejectionReasonTitle")}</span>
-              <p className="m-0 break-words whitespace-pre-wrap">{order.rejectionReason}</p>
-            </div>
-          )}
+              {editError === "alreadyVerified" && (
+                <p className="mt-3 rounded-xl bg-[#FCE8E6] px-4 py-3 text-sm text-[#B42318]" role="alert">
+                  {t("editErrors.alreadyVerified")}
+                </p>
+              )}
 
-          {/* ข้อมูลไม่ถูกต้อง → ส่งสลิปใหม่ */}
-          {order.statusCode === "rejected" && (
-            <Link
-              href={`/orders/${order.orderNumber}/slip?size=${order.size}&qty=${order.quantity}`}
-              className="mt-4 flex h-12 items-center justify-center rounded-xl bg-burgundy font-semibold text-white hover:bg-[#6A001A]"
-            >
-              {t("resubmit")}
-            </Link>
+              {/* เหตุผลที่แอดมินปฏิเสธสลิป */}
+              {order.statusCode === "rejected" && order.rejectionReason && (
+                <div className="mt-3 flex flex-col gap-1 rounded-xl border border-[#F5C2C0] bg-[#FCE8E6] p-4 text-sm text-[#B42318]">
+                  <span className="font-semibold">{t("rejectionReasonTitle")}</span>
+                  <p className="m-0 break-words whitespace-pre-wrap">{order.rejectionReason}</p>
+                </div>
+              )}
+
+              {/* รอตรวจสอบ → แก้ไขข้อมูลการโอน / สลิปได้ */}
+              {canEditPending && (
+                <button
+                  type="button"
+                  onClick={startEditing}
+                  className="mt-4 flex h-12 w-full items-center justify-center rounded-xl border-[1.5px] border-burgundy bg-white font-semibold text-burgundy hover:bg-[#F7E9EC] cursor-pointer"
+                >
+                  {t("editSlip")}
+                </button>
+              )}
+
+              {/* ข้อมูลไม่ถูกต้อง → ส่งสลิปใหม่ */}
+              {order.statusCode === "rejected" && (
+                <Link
+                  href={`/orders/${order.orderNumber}/slip?size=${order.size}&qty=${order.quantity}`}
+                  className="mt-4 flex h-12 items-center justify-center rounded-xl bg-burgundy font-semibold text-white hover:bg-[#6A001A]"
+                >
+                  {t("resubmit")}
+                </Link>
+              )}
+            </>
           )}
         </div>
       </div>

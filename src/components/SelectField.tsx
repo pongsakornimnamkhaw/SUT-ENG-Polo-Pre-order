@@ -12,6 +12,8 @@ type SelectFieldProps = {
     options: { value: string; label: string }[];
     /** ชื่อช่อง ใช้ตอนส่งฟอร์ม */
     name?: string;
+    /** ค่าเริ่มต้น */
+    defaultValue?: string;
     /** ไอคอนหน้าช่อง (ไม่ใส่ก็ได้) */
     icon?: React.ReactNode;
     /** ข้อความข้อผิดพลาด (ขอบจะเป็นสีแดง) */
@@ -19,10 +21,10 @@ type SelectFieldProps = {
     onChange?: (value: string) => void;
 };
 
-export default function SelectField({ label, placeholder, options, name, icon, error, onChange }: SelectFieldProps) {
+export default function SelectField({ label, placeholder, options, name, defaultValue = "", icon, error, onChange }: SelectFieldProps) {
     // รายการสูงสุดประมาณ 230px (ใช้ตัดสินใจว่าเปิดลงหรือเปิดขึ้น)
     const { wrapperRef, open, setOpen, toggle, placementClass } = usePopover(230);
-    const [value, setValue] = useState("");
+    const [value, setValue] = useState(defaultValue);
     const selected = options.find((option) => option.value === value);
 
     function pick(next: string) {

@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/server/db";
 import * as schema from "@/server/db/schema";
-import { requireUser } from "@/server/auth/session";
-import { getMyOrders } from "@/server/queries/orders";
+import { requireAdmin, requireUser } from "@/server/auth/session";
+import { getAllOrdersForAdmin, getMyOrders } from "@/server/queries/orders";
 import { changeOrderStatus } from "@/server/services/order-status";
 import { createTestDb, findOrder, seedAdmin, seedSampleOrders } from "../../../test/helpers/test-db";
 
@@ -53,5 +53,37 @@ describe("getMyOrders", () => {
     expect(rejectedOrder?.statusCode).toBe("rejected");
     expect(rejectedOrder?.rejectionReason).toBe("สลิปไม่ชัด กรุณาอัปโหลดใหม่");
     expect(olderRejected?.rejectionReason).toBeNull();
+  });
+
+  it("getAllOrdersForAdmin คืนข้อมูลผู้สั่งและ history (ทั้งสลิปเก่า-ใหม่ และ admin_logs)", async () => {
+    vi.mocked(requireAdmin).mockResolvedValue({
+      id: adminId,
+      fullName: "เจ้าหน้าที่ทดสอบ",
+      email: "staff@example.com",
+      studentId: null,
+      role: "admin",
+    });
+
+    const rows = await getAllOrdersForAdmin();
+    // ENG-000001 มี 2 สลิปจาก seedSampleOrders + 1 admin_log จาก test ด้านบน
+    const order1 = rows.find((r) => r.orderNumber === "ENG-000001");
+    expect(order1).toBeDefined();
+    expect(order1?.studentName).toBe("สมชาย ใจดี");
+    expect(order1?.studentId).toBe("B6512345");
+    expect(order1?.studentEmail).toBe("somchai@example.com");
+
+    const slipItems = order1?.history?.filter((h) => h.kind === "slip") ?? [];
+    const adminItems = order1?.history?.filter((h) => h.kind === "admin") ?? [];
+    expect(slipItems).toHaveLength(2);
+    expect(slipItems[0].isLatest).toBe(true);
+    expect(slipItems[1].isLatest).toBe(false);
+    expect(adminItems).toHaveLength(1);
+    expect(adminItems[0]).toMatchObject({
+      kind: "admin",
+      adminName: "เจ้าหน้าที่ทดสอบ",
+      action: "order_status_changed",
+      fromStatus: "verified",
+      toStatus: "rejected",
+    });
   });
 });

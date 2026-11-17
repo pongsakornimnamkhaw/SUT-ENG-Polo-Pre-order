@@ -217,6 +217,22 @@
     "noSlip": "No slip has been submitted for this order yet",
     "history": "Previously submitted slips",
     "resubmit": "Resubmit slip",
+    "editSlip": "Edit transfer details / slip",
+    "editTitle": "Edit transfer details & slip",
+    "editHint": "Only transfer details and the slip image can be edited (size and quantity cannot be changed). Leave the file empty to keep your current slip.",
+    "changeSlipFile": "Choose a new slip file (optional)",
+    "keepCurrentSlip": "Keeping current slip (choose a file to replace it)",
+    "selectedNewFile": "New file selected: {name}",
+    "saveChanges": "Save changes",
+    "saving": "Saving...",
+    "cancelEdit": "Cancel",
+    "editErrors": {
+      "invalidInput": "Invalid transfer details. Please check the date, time, amount and bank.",
+      "invalidFile": "Invalid slip file (JPG, PNG or PDF, up to 5 MB)",
+      "orderNotFound": "Order not found. Please refresh and try again.",
+      "alreadyVerified": "This order has already been verified and can no longer be edited.",
+      "serverError": "Couldn't save changes. Please try again."
+    },
     "rejectionReasonTitle": "Reason for rejection",
     "statusNote": {
       "pending": "Staff are reviewing your slip. The status will change to “Verified” once it has been checked.",

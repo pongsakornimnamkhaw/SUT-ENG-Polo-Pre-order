@@ -2,6 +2,7 @@
 
 import React from "react";
 import { parseSizeQuantityText } from "@/lib/pricing";
+import StudentIdentityCard from "@/components/StudentIdentityCard";
 import type { PickupOrderRecord } from "@/components/PickupOrderTable";
 
 export interface PickupDetailProps {
@@ -51,7 +52,6 @@ export default function PickupDetail({
   const { size, quantity } = parseSizeAndQuantity(order);
   const isPickedUp = order.status === "verified" && Boolean(order.pickedUpAtIso);
   const isReady = order.status === "verified" && !order.pickedUpAtIso;
-  const avatarInitial = order.studentName.trim().charAt(0) || "น";
 
   return (
     <aside
@@ -76,24 +76,11 @@ export default function PickupDetail({
       </div>
 
       {/* 2. Student Identity Card */}
-      <div className="box-border flex flex-row items-center p-[14px] gap-[12px] w-full bg-[#FAF7F5] border border-[#EAE4DF] rounded-[12px]">
-        <div className="flex items-center justify-center w-[44px] h-[44px] rounded-full bg-[#800020] text-[#FFFFFF] font-heading font-semibold text-[18px] shrink-0">
-          {avatarInitial}
-        </div>
-        <div className="flex flex-col items-start min-w-0 flex-1 gap-[2px]">
-          <span className="font-sans font-semibold text-[14px] leading-[20px] text-[#1F1A1C] truncate w-full">
-            {order.studentName}
-          </span>
-          <span className="font-sans font-semibold text-[12px] leading-[18px] text-[#800020] truncate w-full">
-            รหัสนักศึกษา: {order.studentId}
-          </span>
-          {order.studentEmail && (
-            <span className="font-sans font-normal text-[12px] leading-[17px] text-[#6D6E70] truncate w-full">
-              {order.studentEmail}
-            </span>
-          )}
-        </div>
-      </div>
+      <StudentIdentityCard
+        studentName={order.studentName}
+        studentId={order.studentId}
+        studentEmail={order.studentEmail}
+      />
 
       {/* 3. Visual Shirt Size Pick Box */}
       <div className="box-border flex flex-col items-center justify-center px-[20px] py-[14px] gap-[6px] w-full bg-[#FBF4F6] border-[1.5px] border-[#800020] rounded-[12px] text-center">

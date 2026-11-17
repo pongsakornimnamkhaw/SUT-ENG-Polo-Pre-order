@@ -3,6 +3,7 @@ import "server-only";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 import { requireAdmin, requireUser } from "@/server/auth/session";
+import type { AdminOrderHistoryItem } from "@/components/AdminOrderTable";
 import th from "../../../messages/th.json";
 
 // ---------- คำสั่งซื้อของฉัน ----------
@@ -72,7 +73,7 @@ export async function getMyOrders(): Promise<MyOrder[]> {
     })
     .from(schema.slips)
     .where(inArray(schema.slips.orderId, rows.map((row) => row.id)))
-    .orderBy(desc(schema.slips.createdAt));
+    .orderBy(desc(schema.slips.createdAt), desc(schema.slips.id));
 
   return rows.map(({ createdAt, ...row }) => ({
     ...row,
@@ -109,11 +110,13 @@ export type AdminOrderRow = {
   bankName?: string;
   isAmountMatched?: boolean;
   hasSlip: boolean;
+  latestSlipId?: string;
   slipUrl?: string;
   slipMimeType?: string;
   status: "pending" | "verified" | "rejected";
   statusLabel: string;
   rejectionReason?: string | null;
+  history?: AdminOrderHistoryItem[];
   updatedAtText?: string;
   pickedUpAtIso?: string | null;
   pickedUpTimeText?: string;
@@ -163,24 +166,91 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
 
   if (orders.length === 0) return [];
 
-  // สลิปล่าสุดของแต่ละคำสั่งซื้อ (DISTINCT ON = เอาแถวแรกของแต่ละ order_id หลังเรียงใหม่ → เก่า)
-  const slips = await db
-    .selectDistinctOn([schema.slips.orderId], {
-      id: schema.slips.id,
-      orderId: schema.slips.orderId,
-      transferredAt: schema.slips.transferredAt,
-      amount: schema.slips.amount,
-      bankCode: schema.slips.bankCode,
-      mimeType: schema.slips.mimeType,
-    })
-    .from(schema.slips)
-    .where(inArray(schema.slips.orderId, orders.map((o) => o.id)))
-    .orderBy(schema.slips.orderId, desc(schema.slips.createdAt));
-  const slipByOrder = new Map(slips.map((s) => [s.orderId, s]));
+  const orderIds = orders.map((o) => o.id);
+
+  // ดึงสลิปทั้งหมด (ไม่ดึงตัวไฟล์) และประวัติการดำเนินการของแอดมินพร้อมกัน เพื่อสร้าง Timeline ของแต่ละคำสั่งซื้อ
+  const [slips, logs] = await Promise.all([
+    db
+      .select({
+        id: schema.slips.id,
+        orderId: schema.slips.orderId,
+        transferredAt: schema.slips.transferredAt,
+        amount: schema.slips.amount,
+        bankCode: schema.slips.bankCode,
+        mimeType: schema.slips.mimeType,
+        createdAt: schema.slips.createdAt,
+      })
+      .from(schema.slips)
+      .where(inArray(schema.slips.orderId, orderIds))
+      .orderBy(desc(schema.slips.createdAt), desc(schema.slips.id)),
+    db
+      .select({
+        id: schema.adminLogs.id,
+        orderId: schema.adminLogs.orderId,
+        adminName: schema.adminLogs.adminName,
+        action: schema.adminLogs.action,
+        details: schema.adminLogs.details,
+        createdAt: schema.adminLogs.createdAt,
+      })
+      .from(schema.adminLogs)
+      .where(inArray(schema.adminLogs.orderId, orderIds))
+      .orderBy(desc(schema.adminLogs.createdAt), desc(schema.adminLogs.id)),
+  ]);
+
+  const slipsByOrder = new Map<string, (typeof slips)[number][]>();
+  for (const s of slips) {
+    const list = slipsByOrder.get(s.orderId) ?? [];
+    list.push(s);
+    slipsByOrder.set(s.orderId, list);
+  }
+
+  const logsByOrder = new Map<string, (typeof logs)[number][]>();
+  for (const l of logs) {
+    if (!l.orderId) continue;
+    const list = logsByOrder.get(l.orderId) ?? [];
+    list.push(l);
+    logsByOrder.set(l.orderId, list);
+  }
 
   const banks = th.SlipPage.banks as Record<string, string>;
   return orders.map((order) => {
-    const slip = slipByOrder.get(order.id);
+    const orderSlips = slipsByOrder.get(order.id) ?? [];
+    const orderLogs = logsByOrder.get(order.id) ?? [];
+    const slip = orderSlips[0];
+
+    const slipHistory: AdminOrderHistoryItem[] = orderSlips.map((s, idx) => {
+      const numAmount = Number(s.amount);
+      const amountText = Number.isNaN(numAmount)
+        ? `${s.amount} บาท`
+        : `${numAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`;
+      return {
+        id: `slip-${s.id}`,
+        kind: "slip",
+        createdAtText: thaiDateTime.format(s.createdAt),
+        timestampMs: s.createdAt.getTime(),
+        amountText,
+        bankName: banks[s.bankCode] ?? s.bankCode,
+        transferDateTime: thaiDateTime.format(s.transferredAt),
+        slipUrl: `/api/slips/${s.id}`,
+        slipMimeType: s.mimeType,
+        isLatest: idx === 0,
+      };
+    });
+
+    const adminHistory: AdminOrderHistoryItem[] = orderLogs.map((l) => ({
+      id: `admin-${l.id}`,
+      kind: "admin",
+      createdAtText: thaiDateTime.format(l.createdAt),
+      timestampMs: l.createdAt.getTime(),
+      adminName: l.adminName ?? "เจ้าหน้าที่",
+      action: l.action,
+      fromStatus: l.details.from,
+      toStatus: l.details.to,
+      pickedUp: l.details.pickedUp,
+    }));
+
+    const history = [...slipHistory, ...adminHistory].sort((a, b) => b.timestampMs - a.timestampMs);
+
     return {
       id: order.id,
       orderNumber: order.orderNumber,
@@ -196,11 +266,13 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       bankName: slip ? (banks[slip.bankCode] ?? slip.bankCode) : undefined,
       isAmountMatched: slip ? Number(slip.amount) === order.totalAmount : undefined,
       hasSlip: Boolean(slip),
+      latestSlipId: slip?.id,
       slipUrl: slip ? `/api/slips/${slip.id}` : undefined,
       slipMimeType: slip?.mimeType,
       status: order.status,
       statusLabel: th.Status[order.status],
       rejectionReason: order.rejectionReason,
+      history,
       updatedAtText: thaiDateTime.format(order.updatedAt),
       pickedUpAtIso: order.pickedUpAt ? order.pickedUpAt.toISOString() : null,
       pickedUpTimeText: order.pickedUpAt ? `${thaiTimeOnly.format(order.pickedUpAt)} น.` : undefined,

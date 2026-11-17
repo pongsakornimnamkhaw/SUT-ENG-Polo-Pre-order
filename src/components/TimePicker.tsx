@@ -11,6 +11,8 @@ type TimePickerProps = {
   label: string;
   /** ชื่อช่อง ใช้ตอนส่งฟอร์ม */
   name: string;
+  /** ค่าเริ่มต้นรูปแบบ "14:30" */
+  defaultValue?: string;
   /** ข้อความข้อผิดพลาด (ขอบจะเป็นสีแดง) */
   error?: string;
   onChange?: (value: string) => void;
@@ -27,15 +29,16 @@ function scrollSelectedToCenter(column: HTMLDivElement | null) {
   }
 }
 
-export default function TimePicker({ label, name, error, onChange }: TimePickerProps) {
+export default function TimePicker({ label, name, defaultValue = "", error, onChange }: TimePickerProps) {
   const t = useTranslations("TimePicker");
   // กล่องเลือกเวลาสูงประมาณ 270px (ใช้ตัดสินใจว่าเปิดลงหรือเปิดขึ้น)
   const { wrapperRef, open, setOpen, toggle, placementClass } = usePopover(270);
   const hourColumnRef = useRef<HTMLDivElement>(null);
   const minuteColumnRef = useRef<HTMLDivElement>(null);
 
-  const [hour, setHour] = useState("");
-  const [minute, setMinute] = useState("");
+  const [initH = "", initM = ""] = /^\d{2}:\d{2}$/.test(defaultValue) ? defaultValue.split(":") : [];
+  const [hour, setHour] = useState(initH);
+  const [minute, setMinute] = useState(initM);
   const value = hour && minute ? `${hour}:${minute}` : "";
 
   // เปิดกล่องแล้ว เลื่อนไปที่ค่าที่เลือกไว้

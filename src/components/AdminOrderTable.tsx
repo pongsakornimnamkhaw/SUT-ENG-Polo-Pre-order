@@ -4,11 +4,37 @@ import React, { useState, useMemo } from "react";
 
 export type AdminOrderStatus = "pending" | "verified" | "rejected";
 
+export type AdminOrderHistoryItem =
+  | {
+      id: string;
+      kind: "slip";
+      createdAtText: string;
+      timestampMs: number;
+      amountText: string;
+      bankName: string;
+      transferDateTime: string;
+      slipUrl: string;
+      slipMimeType: string;
+      isLatest: boolean;
+    }
+  | {
+      id: string;
+      kind: "admin";
+      createdAtText: string;
+      timestampMs: number;
+      adminName: string;
+      action: "order_status_changed" | "order_picked_up";
+      fromStatus?: AdminOrderStatus;
+      toStatus?: AdminOrderStatus;
+      pickedUp?: boolean;
+    };
+
 export interface AdminOrderRecord {
   id: string;
   orderNumber: string;
   studentName: string;
   studentId: string;
+  studentEmail?: string;
   sizeText: string;
   amount: number | string;
   enteredAmount?: number | string;
@@ -16,12 +42,14 @@ export interface AdminOrderRecord {
   bankName?: string;
   isAmountMatched?: boolean;
   hasSlip?: boolean;
+  latestSlipId?: string;
   slipUrl?: string;
   /** ชนิดไฟล์สลิป เช่น image/png หรือ application/pdf */
   slipMimeType?: string;
   status: AdminOrderStatus;
   statusLabel?: string;
   rejectionReason?: string | null;
+  history?: AdminOrderHistoryItem[];
   isHighlighted?: boolean;
 }
 
@@ -513,7 +541,7 @@ export default function AdminOrderTable({
 
   return (
     <div
-      className={`box-border flex flex-col items-start p-0 w-full max-w-[605px] h-[576px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] overflow-hidden shadow-sm ${className}`}
+      className={`box-border flex flex-col items-start p-0 w-full h-[576px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] overflow-hidden shadow-sm ${className}`}
     >
       {/* 1. Header Filter Tabs Frame (Height: 65px, Padding: 16px, Gap: 6px) */}
       <div className="box-border flex flex-row items-center px-[16px] py-[16px] gap-[6px] w-full h-[65px] self-stretch shrink-0 border-b border-transparent overflow-x-auto">

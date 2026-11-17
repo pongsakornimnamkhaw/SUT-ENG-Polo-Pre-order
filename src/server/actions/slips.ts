@@ -1,7 +1,7 @@
 // Server Actions ของสลิปการโอนเงิน
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 import { requireUser } from "@/server/auth/session";
 import {
@@ -20,6 +20,52 @@ export type SubmitSlipResult =
   | { ok: true }
   | { ok: false; error: "invalidInput" | "invalidFile" | "orderNotFound" | "alreadySubmitted" | "serverError" };
 
+export type UpdateSlipResult =
+  | { ok: true }
+  | { ok: false; error: "invalidInput" | "invalidFile" | "orderNotFound" | "alreadyVerified" | "serverError" };
+
+function parseTransferFields(formData: FormData) {
+  const orderNumber = String(formData.get("orderNumber") ?? "");
+  const transferDate = String(formData.get("transferDate") ?? "");
+  const transferTime = String(formData.get("transferTime") ?? "");
+  const amount = Number(String(formData.get("amount") ?? "").replace(/,/g, ""));
+  const bankCode = String(formData.get("bank") ?? "");
+
+  const transferredAt = new Date(`${transferDate}T${transferTime}:00+07:00`); // เวลาประเทศไทย
+  const valid =
+    /^ENG-\d{6}$/.test(orderNumber) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(transferDate) &&
+    /^\d{2}:\d{2}$/.test(transferTime) &&
+    !Number.isNaN(transferredAt.getTime()) &&
+    transferredAt.getTime() < Date.now() + 24 * 60 * 60 * 1000 && // โอนในอนาคตไม่ได้
+    Number.isFinite(amount) &&
+    amount > 0 &&
+    amount < 1_000_000 &&
+    (BANK_CODES as readonly string[]).includes(bankCode);
+
+  if (!valid) return null;
+  return { orderNumber, transferredAt, amount, bankCode };
+}
+
+type SlipFileFields = {
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  fileData: Buffer;
+};
+
+async function readValidSlipFile(file: FormDataEntryValue | null): Promise<SlipFileFields | null> {
+  if (!(file instanceof File) || file.size === 0 || file.size > SLIP_MAX_BYTES || !SLIP_TYPES.includes(file.type)) {
+    return null;
+  }
+  return {
+    fileName: file.name.slice(0, 200),
+    mimeType: file.type,
+    fileSize: file.size,
+    fileData: Buffer.from(await file.arrayBuffer()),
+  };
+}
+
 /**
  * เรียกจากหน้าอัปโหลดสลิปตอนกด "ยืนยันการสั่งจอง"
  * - คำสั่งซื้อใหม่: บันทึกตาราง orders + slips พร้อมกัน (สำเร็จทั้งคู่ หรือไม่บันทึกเลย)
@@ -29,33 +75,16 @@ export async function submitOrderWithSlip(formData: FormData): Promise<SubmitSli
   const user = await requireUser();
 
   // ---------- ตรวจข้อมูลทุกช่องบนเซิร์ฟเวอร์ ----------
-  const orderNumber = String(formData.get("orderNumber") ?? "");
+  const transfer = parseTransferFields(formData);
   const size = String(formData.get("size") ?? "") as ShirtSize;
   const quantity = Number(formData.get("quantity"));
-  const transferDate = String(formData.get("transferDate") ?? "");
-  const transferTime = String(formData.get("transferTime") ?? "");
-  const amount = Number(String(formData.get("amount") ?? "").replace(/,/g, ""));
-  const bankCode = String(formData.get("bank") ?? "");
-  const file = formData.get("slip");
 
-  const transferredAt = new Date(`${transferDate}T${transferTime}:00+07:00`); // เวลาประเทศไทย
-  const inputValid =
-    /^ENG-\d{6}$/.test(orderNumber) &&
-    SIZES.includes(size) &&
-    Number.isInteger(quantity) &&
-    quantity >= MIN_QUANTITY &&
-    quantity <= MAX_QUANTITY &&
-    /^\d{4}-\d{2}-\d{2}$/.test(transferDate) &&
-    /^\d{2}:\d{2}$/.test(transferTime) &&
-    !Number.isNaN(transferredAt.getTime()) &&
-    transferredAt.getTime() < Date.now() + 24 * 60 * 60 * 1000 && // โอนในอนาคตไม่ได้
-    Number.isFinite(amount) &&
-    amount > 0 &&
-    amount < 1_000_000 &&
-    (BANK_CODES as readonly string[]).includes(bankCode);
-  if (!inputValid) return { ok: false, error: "invalidInput" };
+  if (!transfer || !SIZES.includes(size) || !Number.isInteger(quantity) || quantity < MIN_QUANTITY || quantity > MAX_QUANTITY) {
+    return { ok: false, error: "invalidInput" };
+  }
 
-  if (!(file instanceof File) || file.size === 0 || file.size > SLIP_MAX_BYTES || !SLIP_TYPES.includes(file.type)) {
+  const slipFile = await readValidSlipFile(formData.get("slip"));
+  if (!slipFile) {
     return { ok: false, error: "invalidFile" };
   }
 
@@ -65,22 +94,19 @@ export async function submitOrderWithSlip(formData: FormData): Promise<SubmitSli
     // เลขคำสั่งซื้อต้องเป็นเลขที่ระบบออกให้แล้วเท่านั้น (กันการพิมพ์เลขเองใน URL)
     const seq = await db.execute(sql`select last_value from order_number_seq`);
     const lastIssued = Number((seq.rows[0] as { last_value: string | number }).last_value);
-    if (Number(orderNumber.slice(4)) > lastIssued) return { ok: false, error: "orderNotFound" };
+    if (Number(transfer.orderNumber.slice(4)) > lastIssued) return { ok: false, error: "orderNotFound" };
 
     const slipValues = {
-      transferredAt,
-      amount: amount.toFixed(2),
-      bankCode,
-      fileName: file.name.slice(0, 200),
-      mimeType: file.type,
-      fileSize: file.size,
-      fileData: Buffer.from(await file.arrayBuffer()),
+      transferredAt: transfer.transferredAt,
+      amount: transfer.amount.toFixed(2),
+      bankCode: transfer.bankCode,
+      ...slipFile,
     };
 
     const [existing] = await db
       .select({ id: schema.orders.id, userId: schema.orders.userId, status: schema.orders.status })
       .from(schema.orders)
-      .where(eq(schema.orders.orderNumber, orderNumber))
+      .where(eq(schema.orders.orderNumber, transfer.orderNumber))
       .limit(1);
 
     if (existing) {
@@ -102,7 +128,7 @@ export async function submitOrderWithSlip(formData: FormData): Promise<SubmitSli
       const [order] = await tx
         .insert(schema.orders)
         .values({
-          orderNumber,
+          orderNumber: transfer.orderNumber,
           userId: user.id,
           size,
           quantity,
@@ -115,6 +141,91 @@ export async function submitOrderWithSlip(formData: FormData): Promise<SubmitSli
     return { ok: true };
   } catch (error) {
     console.error("submitOrderWithSlip failed", error);
+    return { ok: false, error: "serverError" };
+  }
+}
+
+/**
+ * เรียกจาก OrderDetailModal เมื่อนักศึกษาแก้ไขข้อมูลการโอน/รูปสลิปขณะสถานะเป็น "pending" (หรือ "rejected")
+ * - ห้ามแก้หากแอดมินอนุมัติ ("verified") ไปแล้ว (ล็อกแถวด้วย FOR UPDATE ป้องกันชนกับแอดมิน)
+ * - บันทึกเป็นแถวใหม่ในตาราง slips เสมอ (เก็บประวัติเดิมไว้) หากไม่แนบไฟล์ใหม่จะคัดลอกไฟล์จากสลิปล่าสุด
+ */
+export async function updateOrderSlip(formData: FormData): Promise<UpdateSlipResult> {
+  const user = await requireUser();
+
+  const transfer = parseTransferFields(formData);
+  if (!transfer) {
+    return { ok: false, error: "invalidInput" };
+  }
+
+  const rawFile = formData.get("slip");
+  const hasNewFile = rawFile instanceof File && rawFile.size > 0;
+  let newSlipFile: SlipFileFields | null = null;
+  if (hasNewFile) {
+    newSlipFile = await readValidSlipFile(rawFile);
+    if (!newSlipFile) {
+      return { ok: false, error: "invalidFile" };
+    }
+  }
+
+  try {
+    const db = await getDb();
+
+    return await db.transaction(async (tx) => {
+      // ล็อกแถวคำสั่งซื้อไว้จนจบ transaction เพื่อไม่ให้ชนกับตอนแอดมินกดอนุมัติ/ปฏิเสธ
+      const [existing] = await tx
+        .select({ id: schema.orders.id, userId: schema.orders.userId, status: schema.orders.status })
+        .from(schema.orders)
+        .where(eq(schema.orders.orderNumber, transfer.orderNumber))
+        .limit(1)
+        .for("update");
+
+      if (!existing || existing.userId !== user.id) {
+        return { ok: false, error: "orderNotFound" };
+      }
+      if (existing.status === "verified") {
+        return { ok: false, error: "alreadyVerified" };
+      }
+
+      let fileFields: SlipFileFields;
+      if (newSlipFile) {
+        fileFields = newSlipFile;
+      } else {
+        const [latestSlip] = await tx
+          .select({
+            fileName: schema.slips.fileName,
+            mimeType: schema.slips.mimeType,
+            fileSize: schema.slips.fileSize,
+            fileData: schema.slips.fileData,
+          })
+          .from(schema.slips)
+          .where(eq(schema.slips.orderId, existing.id))
+          .orderBy(desc(schema.slips.createdAt), desc(schema.slips.id))
+          .limit(1);
+
+        if (!latestSlip) {
+          return { ok: false, error: "invalidFile" };
+        }
+        fileFields = latestSlip;
+      }
+
+      await tx.insert(schema.slips).values({
+        orderId: existing.id,
+        transferredAt: transfer.transferredAt,
+        amount: transfer.amount.toFixed(2),
+        bankCode: transfer.bankCode,
+        ...fileFields,
+      });
+
+      await tx
+        .update(schema.orders)
+        .set({ status: "pending", rejectionReason: null, updatedAt: new Date() })
+        .where(eq(schema.orders.id, existing.id));
+
+      return { ok: true };
+    });
+  } catch (error) {
+    console.error("updateOrderSlip failed", error);
     return { ok: false, error: "serverError" };
   }
 }

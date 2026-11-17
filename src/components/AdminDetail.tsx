@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
+import StudentIdentityCard from "@/components/StudentIdentityCard";
+import type { AdminOrderHistoryItem, AdminOrderStatus } from "@/components/AdminOrderTable";
 
 export interface AdminDetailProps {
   /**
@@ -9,6 +11,15 @@ export interface AdminDetailProps {
    * @default "ENG-000123"
    */
   orderNumber?: string;
+
+  /** ข้อมูลผู้สั่งซื้อ */
+  studentName?: string;
+  studentId?: string;
+  studentEmail?: string;
+
+  /** ประวัติการแก้ไขสลิปและการดำเนินการของแอดมิน */
+  history?: AdminOrderHistoryItem[];
+  onPreviewHistorySlip?: (item: Extract<AdminOrderHistoryItem, { kind: "slip" }>) => void;
 
   /**
    * หัวข้อการ์ดแบบกำหนดเอง (หากไม่ระบุจะแสดงเป็น "ตรวจสลิป {orderNumber}")
@@ -102,9 +113,20 @@ function DefaultSlipPlaceholder() {
  *   - Left: Slip Preview (210x300px) + Zoom Link
  *   - Right: Payment Info (#FAF7F5, Radius 12px) + Verification Banner (#E4F3EA/#FCE8E6) + Action Buttons (#800020 & #B42318)
  */
+function formatStatusText(status?: AdminOrderStatus): string {
+  if (status === "verified") return "อนุมัติแล้ว";
+  if (status === "rejected") return "ข้อมูลไม่ถูกต้อง";
+  return "รอตรวจสอบ";
+}
+
 export default function AdminDetail({
   orderNumber = "ENG-000123",
   title,
+  studentName,
+  studentId,
+  studentEmail,
+  history = [],
+  onPreviewHistorySlip,
   slipImageUrl,
   slipImageAlt = "รูปภาพสลิปโอนเงิน",
   customSlipPreview,
@@ -133,7 +155,9 @@ export default function AdminDetail({
   embedded = false,
   className = "",
 }: AdminDetailProps) {
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const displayTitle = title ?? `ตรวจสลิป ${orderNumber}`;
+  const slipEditCount = history.filter((item) => item.kind === "slip").length;
 
   const defaultVerificationText = isAmountMatched
     ? "ยอดเงินตรงกับคำสั่งซื้อ"
@@ -179,7 +203,16 @@ export default function AdminDetail({
         </button>
       </div>
 
-      {/* 2. Side-by-Side Body: ฝั่งซ้าย (รูปสลิป + ดูภาพเต็ม) | ฝั่งขวา (รายละเอียด + สถานะ + ปุ่ม Action) */}
+      {/* 2. Student Identity Card (เหมือนหน้า PickupDetail) */}
+      {studentName && (
+        <StudentIdentityCard
+          studentName={studentName}
+          studentId={studentId}
+          studentEmail={studentEmail}
+        />
+      )}
+
+      {/* 3. Side-by-Side Body: ฝั่งซ้าย (รูปสลิป + ดูภาพเต็ม) | ฝั่งขวา (รายละเอียด + สถานะ + ปุ่ม Action) */}
       <div className="flex flex-col sm:flex-row items-stretch gap-[16px] w-full">
         {/* ฝั่งซ้าย: รูปสลิป + ปุ่มดูภาพขนาดเต็ม */}
         <div className="flex flex-col items-start gap-[10px] w-full sm:w-[210px] shrink-0">
@@ -373,6 +406,110 @@ export default function AdminDetail({
           </div>
         </div>
       </div>
+
+      {/* 4. Collapsible Order Revision & Admin Action History */}
+      {history.length > 0 && (
+        <div className="w-full rounded-[12px] border border-[#E6DDDA] bg-[#FAF7F5] overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setIsHistoryOpen((prev) => !prev)}
+            aria-expanded={isHistoryOpen}
+            className="flex w-full items-center justify-between gap-2 px-[14px] py-[10px] bg-transparent border-0 text-left cursor-pointer hover:bg-[#F3EEEC] transition-colors"
+          >
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="font-sans font-semibold text-[13px] leading-[20px] text-[#1E1A1B]">
+                ประวัติคำสั่งซื้อ ({history.length})
+              </span>
+              {slipEditCount > 1 && (
+                <span className="inline-flex items-center rounded-full bg-[#FFF2D9] px-2 py-0.5 font-sans font-semibold text-[11px] leading-[16px] text-[#9A5B00]">
+                  ส่งสลิป {slipEditCount} ครั้ง
+                </span>
+              )}
+            </div>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className={`shrink-0 text-[#625B5D] transition-transform duration-150 ${isHistoryOpen ? "rotate-180" : ""}`}
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          {isHistoryOpen && (
+            <ul className="m-0 list-none border-t border-[#E6DDDA] bg-white p-3 flex flex-col gap-2 max-h-[240px] overflow-y-auto [scrollbar-width:thin]">
+              {history.map((item) =>
+                item.kind === "slip" ? (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#E6DDDA] bg-[#FAF7F5] px-3 py-2"
+                  >
+                    <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 font-sans font-semibold text-[11px] leading-[16px] ${
+                            item.isLatest
+                              ? "bg-[#EAF1FB] text-[#1F4E99]"
+                              : "bg-[#F3EEEC] text-[#625B5D]"
+                          }`}
+                        >
+                          {item.isLatest ? "สลิปล่าสุด" : "สลิปเดิม"}
+                        </span>
+                        <span className="font-sans text-[11px] text-[#625B5D]">
+                          ส่งเมื่อ {item.createdAtText}
+                        </span>
+                      </div>
+                      <span className="font-sans font-medium text-[12px] leading-[18px] text-[#1E1A1B] break-words">
+                        {item.amountText} · {item.bankName} · โอน {item.transferDateTime}
+                      </span>
+                    </div>
+                    {onPreviewHistorySlip ? (
+                      <button
+                        type="button"
+                        onClick={() => onPreviewHistorySlip(item)}
+                        className="shrink-0 rounded-lg border border-[#E6DDDA] bg-white px-2.5 py-1 font-sans font-semibold text-[12px] text-[#800020] hover:bg-[#F7E9EC] cursor-pointer"
+                      >
+                        ดูไฟล์
+                      </button>
+                    ) : (
+                      <a
+                        href={item.slipUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 rounded-lg border border-[#E6DDDA] bg-white px-2.5 py-1 font-sans font-semibold text-[12px] text-[#800020] hover:bg-[#F7E9EC] no-underline"
+                      >
+                        ดูไฟล์
+                      </a>
+                    )}
+                  </li>
+                ) : (
+                  <li
+                    key={item.id}
+                    className="flex flex-col gap-0.5 rounded-[10px] border border-[#EAE4DF] bg-white px-3 py-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-sans font-semibold text-[12px] leading-[18px] text-[#1E1A1B]">
+                        {item.action === "order_status_changed"
+                          ? `${item.adminName} · ${formatStatusText(item.fromStatus)} → ${formatStatusText(item.toStatus)}`
+                          : `${item.adminName} · ${item.pickedUp ? "บันทึกรับเสื้อแล้ว" : "ยกเลิกการรับเสื้อ"}`}
+                      </span>
+                      <span className="font-sans text-[11px] text-[#625B5D]">
+                        {item.createdAtText}
+                      </span>
+                    </div>
+                  </li>
+                )
+              )}
+            </ul>
+          )}
+        </div>
+      )}
     </aside>
   );
 }

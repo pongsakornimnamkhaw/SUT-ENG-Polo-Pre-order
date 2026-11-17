@@ -21,8 +21,9 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
   // ตัวจัดรูปแบบวันที่ตามภาษา (ไทย: 12 พ.ย. 2569 · 14:35 / อังกฤษ: Nov 12, 2026, 2:35 PM)
   const format = useFormatter();
   const [activeStatus, setActiveStatus] = useState("all");
-  // คำสั่งซื้อที่กด "ดู" อยู่ (null = ปิด popup)
-  const [selectedOrder, setSelectedOrder] = useState<MyOrder | null>(null);
+  // รหัสคำสั่งซื้อที่กดดูอยู่ (null = ปิด popup) — เก็บเป็น id เพื่อให้อัปเดตข้อมูลล่าสุดหลัง router.refresh() ทันที
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const selectedOrder = orders.find((order) => order.id === selectedOrderId) ?? null;
 
   // คำนวณจำนวนรายการในแต่ละสถานะ
   const statusCounts: Record<string, number> = {
@@ -112,7 +113,7 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                       price={order.price}
                       currency={t("currency")}
                       imageSrc="/FrontPolo.png"
-                      onClick={() => setSelectedOrder(order)}
+                      onClick={() => setSelectedOrderId(order.id)}
                       // ข้อมูลไม่ถูกต้อง → ไปส่งสลิปใหม่, สถานะอื่น → เปิด popup สรุปคำสั่งซื้อ
                       actionLabel={order.statusCode === "rejected" ? t("resubmit") : t("view")}
                       actionHref={
@@ -120,7 +121,7 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                           ? `/orders/${order.orderNumber}/slip?size=${order.size}&qty=${order.quantity}`
                           : undefined
                       }
-                      onActionClick={order.statusCode === "rejected" ? undefined : () => setSelectedOrder(order)}
+                      onActionClick={order.statusCode === "rejected" ? undefined : () => setSelectedOrderId(order.id)}
                     />
                   ))
                 ) : (
@@ -238,7 +239,7 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
       </main>
       <Footer />
 
-      {selectedOrder && <OrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />}
+      {selectedOrder && <OrderDetailModal order={selectedOrder} onClose={() => setSelectedOrderId(null)} />}
     </div>
   );
 }

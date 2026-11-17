@@ -3,9 +3,13 @@
 // หน้าจัดการสำหรับเจ้าหน้าที่ (Dashboard) — ข้อมูลส่งมาจาก page.tsx ที่ดึงจากฐานข้อมูล
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS } from "@/components/AdminNav";
 import AdminCard from "@/components/AdminCard";
-import AdminOrderTable, { AdminOrderRecord } from "@/components/AdminOrderTable";
+import AdminOrderTable, {
+  type AdminOrderHistoryItem,
+  type AdminOrderRecord,
+} from "@/components/AdminOrderTable";
 import AdminDetail from "@/components/AdminDetail";
 import ExportExcelButton from "@/components/ExportExcelButton";
 import { parseSizeQuantityText, SIZES, type Size } from "@/lib/pricing";
@@ -100,7 +104,26 @@ type AdminDashboardProps = {
 };
 
 export default function AdminDashboard({ initialOrders, admin }: AdminDashboardProps) {
-  const [orders, setOrders] = useState<AdminOrderRecord[]>(initialOrders);
+  const router = useRouter();
+  const [orderOverrides, setOrderOverrides] = useState<{
+    base: AdminOrderRecord[];
+    items: Record<string, Partial<AdminOrderRecord>>;
+  }>({ base: initialOrders, items: {} });
+  const orders = useMemo(() => {
+    const activeItems = orderOverrides.base === initialOrders ? orderOverrides.items : {};
+    return initialOrders.map((order) =>
+      activeItems[order.id] ? { ...order, ...activeItems[order.id] } : order
+    );
+  }, [initialOrders, orderOverrides]);
+  const patchOrder = (orderId: string, patch: Partial<AdminOrderRecord>) => {
+    setOrderOverrides((prev) => {
+      const baseItems = prev.base === initialOrders ? prev.items : {};
+      return {
+        base: initialOrders,
+        items: { ...baseItems, [orderId]: { ...baseItems[orderId], ...patch } },
+      };
+    });
+  };
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
     initialOrders[0]?.id ?? null
   );
@@ -108,6 +131,9 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
   const [pendingAction, setPendingAction] = useState<"verified" | "rejected" | null>(null);
   const [, startTransition] = useTransition();
   const [isZoomModalOpen, setIsZoomModalOpen] = useState<boolean>(false);
+  const [previewHistorySlip, setPreviewHistorySlip] = useState<
+    Extract<AdminOrderHistoryItem, { kind: "slip" }> | null
+  >(null);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState<boolean>(false);
   // เมนูเลื่อนออกมาบนมือถือ/แท็บเล็ต
   const [menuOpen, setMenuOpen] = useState(false);
@@ -181,19 +207,19 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
   const handleApproveOrder = (order: AdminOrderRecord) => {
     setPendingAction("verified");
     startTransition(async () => {
-      const result = await setOrderStatus(order.id, "verified");
+      const result = await setOrderStatus(order.id, "verified", undefined, order.latestSlipId ?? null);
       setPendingAction(null);
       if (!result.ok) {
-        window.alert("บันทึกสถานะไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        if (result.error === "slipChanged") {
+          window.alert("นักศึกษาเพิ่งอัปเดตสลิปหรือข้อมูลการโอนใหม่ ระบบจะโหลดข้อมูลล่าสุดให้ตรวจสอบอีกครั้ง");
+          router.refresh();
+        } else {
+          window.alert("บันทึกสถานะไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        }
         return;
       }
-      setOrders((prev) =>
-        prev.map((item) =>
-          item.id === order.id
-            ? { ...item, status: "verified", statusLabel: "ตรวจสอบเสร็จสิ้น", rejectionReason: null }
-            : item
-        )
-      );
+      patchOrder(order.id, { status: "verified", statusLabel: "ตรวจสอบเสร็จสิ้น", rejectionReason: null });
+      router.refresh();
     });
   };
 
@@ -230,10 +256,16 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
     setRejectError("");
     setPendingAction("rejected");
     startTransition(async () => {
-      const result = await setOrderStatus(targetOrder.id, "rejected", trimmed);
+      const result = await setOrderStatus(targetOrder.id, "rejected", trimmed, targetOrder.latestSlipId ?? null);
       setPendingAction(null);
       if (!result.ok) {
-        if (result.error === "reasonRequired") {
+        if (result.error === "slipChanged") {
+          setRejectingOrder(null);
+          setRejectReason("");
+          setRejectError("");
+          window.alert("นักศึกษาเพิ่งอัปเดตสลิปหรือข้อมูลการโอนใหม่ ระบบจะโหลดข้อมูลล่าสุดให้ตรวจสอบอีกครั้ง");
+          router.refresh();
+        } else if (result.error === "reasonRequired") {
           setRejectError("กรุณาระบุเหตุผลที่ปฏิเสธสลิป");
         } else if (result.error === "reasonTooLong") {
           setRejectError(`เหตุผลต้องไม่เกิน ${MAX_REJECTION_REASON_LENGTH} ตัวอักษร`);
@@ -242,21 +274,15 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
         }
         return;
       }
-      setOrders((prev) =>
-        prev.map((item) =>
-          item.id === targetOrder.id
-            ? {
-                ...item,
-                status: "rejected",
-                statusLabel: "ข้อมูลไม่ถูกต้อง",
-                rejectionReason: trimmed,
-              }
-            : item
-        )
-      );
+      patchOrder(targetOrder.id, {
+        status: "rejected",
+        statusLabel: "ข้อมูลไม่ถูกต้อง",
+        rejectionReason: trimmed,
+      });
       setRejectingOrder(null);
       setRejectReason("");
       setRejectError("");
+      router.refresh();
     });
   };
 
@@ -282,6 +308,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
       if (event.key !== "Escape") return;
       if (isZoomModalOpen) {
         setIsZoomModalOpen(false);
+        setPreviewHistorySlip(null);
       } else if (rejectingOrder) {
         if (pendingAction !== "rejected") {
           setRejectingOrder(null);
@@ -310,11 +337,26 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
     }
   };
 
+  const activeZoomUrl = previewHistorySlip ? previewHistorySlip.slipUrl : selectedOrder?.slipUrl;
+  const activeZoomMime = previewHistorySlip
+    ? previewHistorySlip.slipMimeType
+    : selectedOrder?.slipMimeType;
+  const isZoomPdf = activeZoomMime === "application/pdf";
+
   const renderAdminDetail = (onClosePanel: () => void, embedded = false) => {
     if (!selectedOrder || !selectedMeta) return null;
     return (
       <AdminDetail
+        key={selectedOrder.id}
         orderNumber={selectedOrder.orderNumber}
+        studentName={selectedOrder.studentName}
+        studentId={selectedOrder.studentId}
+        studentEmail={selectedOrder.studentEmail}
+        history={selectedOrder.history}
+        onPreviewHistorySlip={(item) => {
+          setPreviewHistorySlip(item);
+          setIsZoomModalOpen(true);
+        }}
         slipImageUrl={isSelectedPdf ? undefined : selectedOrder.slipUrl}
         customSlipPreview={
           isSelectedPdf ? (
@@ -350,7 +392,10 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
         isRejecting={pendingAction === "rejected"}
         onApprove={() => handleApproveOrder(selectedOrder)}
         onReject={() => openRejectModal(selectedOrder)}
-        onZoomClick={() => setIsZoomModalOpen(true)}
+        onZoomClick={() => {
+          setPreviewHistorySlip(null);
+          setIsZoomModalOpen(true);
+        }}
         onClose={onClosePanel}
         embedded={embedded}
       />
@@ -458,7 +503,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
               value={stats.verifiedCount}
               unit="รายการ"
               subtext={`อนุมัติแล้ว ${stats.approvedCount} รายการ`}
-              valueColor="#1B7A43"
+              valueColor="#000000"
               subtextColor="#1B7A43"
             />
             <AdminCard
@@ -705,11 +750,15 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
         </div>
       )}
 
-      {/* Modal ดูภาพสลิปขนาดเต็มเมื่อกด "ดูภาพขนาดเต็ม" */}
+      {/* Modal ดูภาพสลิปขนาดเต็มเมื่อกด "ดูภาพขนาดเต็ม" หรือ "ดูไฟล์" จากประวัติ */}
       {isZoomModalOpen && selectedOrder && selectedMeta && (
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setIsZoomModalOpen(false)} >
+          onClick={() => {
+            setIsZoomModalOpen(false);
+            setPreviewHistorySlip(null);
+          }}
+        >
           <div
             className="bg-white rounded-[16px] p-6 max-w-md w-full flex flex-col gap-4 shadow-xl border border-[#E6DDDA]"
             onClick={(e) => e.stopPropagation()}
@@ -721,28 +770,32 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
                 </h3>
                 <p className="font-sans text-[13px] text-[#625B5D]">
                   {selectedOrder.studentName} ({selectedOrder.studentId})
+                  {previewHistorySlip ? ` · ส่งเมื่อ ${previewHistorySlip.createdAtText}` : ""}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setIsZoomModalOpen(false)}
+                onClick={() => {
+                  setIsZoomModalOpen(false);
+                  setPreviewHistorySlip(null);
+                }}
                 className="w-8 h-8 rounded-full hover:bg-[#F3EEEC] flex items-center justify-center text-[#625B5D] cursor-pointer border-0"
               >
                 ✕
               </button>
             </div>
 
-            {selectedOrder.slipUrl && isSelectedPdf ? (
+            {activeZoomUrl && isZoomPdf ? (
               <iframe
-                src={selectedOrder.slipUrl}
+                src={activeZoomUrl}
                 title="ไฟล์สลิป PDF"
                 className="w-full h-[460px] rounded-[12px] border border-[#E6DDDA]"
               />
-            ) : selectedOrder.slipUrl ? (
+            ) : activeZoomUrl ? (
               <div className="relative w-full h-[460px] bg-[#F3EEEC] rounded-[12px] overflow-hidden border border-[#E6DDDA]">
                 {/* unoptimized = เบราว์เซอร์โหลดรูปเองพร้อม cookie ล็อกอิน (ระบบย่อรูปของ Next.js ไม่มี cookie จึงโหลดไม่ได้) */}
                 <Image
-                  src={selectedOrder.slipUrl}
+                  src={activeZoomUrl}
                   alt="ภาพสลิปขนาดเต็ม"
                   fill
                   unoptimized
