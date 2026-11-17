@@ -198,6 +198,14 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
             <p>{t(`statusNote.${order.statusCode}`)}</p>
           </div>
 
+          {/* เหตุผลที่แอดมินปฏิเสธสลิป */}
+          {order.statusCode === "rejected" && order.rejectionReason && (
+            <div className="mt-3 flex flex-col gap-1 rounded-xl border border-[#F5C2C0] bg-[#FCE8E6] p-4 text-sm text-[#B42318]">
+              <span className="font-semibold">{t("rejectionReasonTitle")}</span>
+              <p className="m-0 break-words whitespace-pre-wrap">{order.rejectionReason}</p>
+            </div>
+          )}
+
           {/* ข้อมูลไม่ถูกต้อง → ส่งสลิปใหม่ */}
           {order.statusCode === "rejected" && (
             <Link

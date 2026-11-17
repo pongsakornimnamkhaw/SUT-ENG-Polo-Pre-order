@@ -43,6 +43,13 @@
       "when": 1794839007747,
       "tag": "0005_kind_marauders",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794910792852,
+      "tag": "0006_far_dreaming_celestial",
+      "breakpoints": true
     }
   ]
 }

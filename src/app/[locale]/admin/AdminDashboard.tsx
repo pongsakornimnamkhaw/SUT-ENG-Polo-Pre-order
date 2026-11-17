@@ -7,6 +7,7 @@ import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS } from "@/components/AdminNav";
 import AdminCard from "@/components/AdminCard";
 import AdminOrderTable, { AdminOrderRecord } from "@/components/AdminOrderTable";
 import AdminDetail from "@/components/AdminDetail";
+import { parseSizeQuantityText, SIZES, type Size } from "@/lib/pricing";
 import { MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
 import { setOrderStatus } from "@/server/actions/orders";
 import { logout } from "@/server/actions/auth";
@@ -21,14 +22,12 @@ const REJECTION_PRESETS = [
 
 const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงไทย", "กรุงเทพ", "กรุงศรี"];
 
-export type PoloSize = "S" | "M" | "L" | "XL" | "2XL" | "3XL";
+export type PoloSize = Size;
 
 export interface SizeBreakdownItem {
   size: PoloSize;
   quantity: number;
 }
-
-const POLO_SIZES: PoloSize[] = ["S", "M", "L", "XL", "2XL", "3XL"];
 
 /**
  * แปลงและสรุปยอดจำนวนเสื้อแยกตามไซซ์จากรายการคำสั่งซื้อ
@@ -39,34 +38,20 @@ function calculateSizeBreakdown(orders: AdminOrderRecord[]): {
   totalShirts: number;
   maxQuantity: number;
 } {
-  const sizeMap: Record<PoloSize, number> = {
-    S: 0,
-    M: 0,
-    L: 0,
-    XL: 0,
-    "2XL": 0,
-    "3XL": 0,
-  };
+  const sizeMap = new Map<PoloSize, number>(SIZES.map((size) => [size, 0]));
 
   orders
     .filter((o) => o.status !== "rejected")
     .forEach((order) => {
-      // แยกไซซ์และจำนวนจากรูปแบบ เช่น "M×1", "2XL×2"
-      const match = order.sizeText
-        .trim()
-        .match(/^(S|M|L|XL|2XL|3XL)\s*[×xX*]\s*(\d+)$/i);
-      if (match) {
-        const sizeKey = match[1].toUpperCase() as PoloSize;
-        const qty = parseInt(match[2], 10) || 0;
-        if (sizeKey in sizeMap) {
-          sizeMap[sizeKey] += qty;
-        }
+      const parsed = parseSizeQuantityText(order.sizeText);
+      if (parsed) {
+        sizeMap.set(parsed.size, (sizeMap.get(parsed.size) ?? 0) + parsed.quantity);
       }
     });
 
-  const items: SizeBreakdownItem[] = POLO_SIZES.map((size) => ({
+  const items: SizeBreakdownItem[] = SIZES.map((size) => ({
     size,
-    quantity: sizeMap[size],
+    quantity: sizeMap.get(size) ?? 0,
   }));
 
   const totalShirts = items.reduce((sum, item) => sum + item.quantity, 0);

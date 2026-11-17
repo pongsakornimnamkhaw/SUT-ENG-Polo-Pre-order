@@ -80,54 +80,56 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
               - จอ xl: ตัวครอบ (relative) ไม่มีความสูงของตัวเอง ความสูงแถวจึงมาจากคอลัมน์ขวา
                 แล้วกล่องรายการ (absolute inset-0) ย่อให้สูงเท่าคอลัมน์ขวาพอดี รายการเกินก็เลื่อนดูในกล่อง */}
           <div className="relative w-full xl:flex-1 min-w-0">
-          {/* กล่องนอก = ขอบ/มุมโค้ง/ระยะขอบ, กล่องใน = ส่วนที่เลื่อน
+            {/* กล่องนอก = ขอบ/มุมโค้ง/ระยะขอบ, กล่องใน = ส่วนที่เลื่อน
               แถบเลื่อนจึงอยู่ด้านในกล่อง ห่างจากขอบขวาและไม่ทับมุมโค้งบน-ล่าง */}
-          <div className="xl:absolute xl:inset-0 flex flex-col w-full min-h-[240px] max-h-[660px] xl:min-h-0 xl:max-h-none py-[12px] sm:py-[16px] pr-[6px] bg-white border border-[#E6DDDA] rounded-[20px] shadow-sm overflow-hidden">
-          <div className="flex flex-col gap-[16px] flex-1 min-h-0 overflow-y-auto overscroll-contain pl-[12px] sm:pl-[16px] pr-[6px] sm:pr-[10px] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#E6DDDA] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#800020]/40">
-            {filteredOrders.length > 0 ? (
-              filteredOrders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  // ห้ามหดตัวในกล่องที่เลื่อนได้ — บนมือถือการ์ดสูงกว่า 145px ถ้าหดเนื้อหาจะล้นออกนอกการ์ด
-                  className="shrink-0"
-                  orderNumber={order.orderNumber}
-                  status={order.statusCode}
-                  itemDescription={t("itemDescription", {
-                    item: tPolo("name"),
-                    size: order.size,
-                    quantity: order.quantity,
-                  })}
-                  orderDate={t("orderedAt", {
-                    date: format.dateTime(new Date(order.orderedAt), {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }),
-                  })}
-                  price={order.price}
-                  currency={t("currency")}
-                  imageSrc="/FrontPolo.png"
-                  // ข้อมูลไม่ถูกต้อง → ไปส่งสลิปใหม่, สถานะอื่น → เปิด popup สรุปคำสั่งซื้อ
-                  actionLabel={order.statusCode === "rejected" ? t("resubmit") : t("view")}
-                  actionHref={
-                    order.statusCode === "rejected"
-                      ? `/orders/${order.orderNumber}/slip?size=${order.size}&qty=${order.quantity}`
-                      : undefined
-                  }
-                  onActionClick={order.statusCode === "rejected" ? undefined : () => setSelectedOrder(order)}
-                />
-              ))
-            ) : (
-              <div className="flex flex-col items-center justify-center flex-1 py-16 px-6 text-center">
-                <p className="font-sans text-[16px] leading-[26px] text-[#8E8688]">
-                  {t("empty")}
-                </p>
+            <div className="xl:absolute xl:inset-0 flex flex-col w-full min-h-[240px] max-h-[660px] xl:min-h-0 xl:max-h-none py-[12px] sm:py-[16px] pr-[6px] bg-white border border-[#E6DDDA] rounded-[20px] shadow-sm overflow-hidden">
+              <div className="flex flex-col gap-[16px] flex-1 min-h-0 overflow-y-auto overscroll-contain pl-[12px] sm:pl-[16px] pr-[6px] sm:pr-[10px] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#E6DDDA] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#800020]/40">
+                {filteredOrders.length > 0 ? (
+                  filteredOrders.map((order) => (
+                    <OrderCard
+                      key={order.id}
+                      // ห้ามหดตัวในกล่องที่เลื่อนได้ — บนมือถือการ์ดสูงกว่า 145px ถ้าหดเนื้อหาจะล้นออกนอกการ์ด
+                      className="shrink-0"
+                      orderNumber={order.orderNumber}
+                      status={order.statusCode}
+                      rejectionReason={order.statusCode === "rejected" ? order.rejectionReason : null}
+                      itemDescription={t("itemDescription", {
+                        item: tPolo("name"),
+                        size: order.size,
+                        quantity: order.quantity,
+                      })}
+                      orderDate={t("orderedAt", {
+                        date: format.dateTime(new Date(order.orderedAt), {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }),
+                      })}
+                      price={order.price}
+                      currency={t("currency")}
+                      imageSrc="/FrontPolo.png"
+                      onClick={() => setSelectedOrder(order)}
+                      // ข้อมูลไม่ถูกต้อง → ไปส่งสลิปใหม่, สถานะอื่น → เปิด popup สรุปคำสั่งซื้อ
+                      actionLabel={order.statusCode === "rejected" ? t("resubmit") : t("view")}
+                      actionHref={
+                        order.statusCode === "rejected"
+                          ? `/orders/${order.orderNumber}/slip?size=${order.size}&qty=${order.quantity}`
+                          : undefined
+                      }
+                      onActionClick={order.statusCode === "rejected" ? undefined : () => setSelectedOrder(order)}
+                    />
+                  ))
+                ) : (
+                  <div className="flex flex-col items-center justify-center flex-1 py-16 px-6 text-center">
+                    <p className="font-sans text-[16px] leading-[26px] text-[#8E8688]">
+                      {t("empty")}
+                    </p>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:flex xl:flex-col gap-[16px] w-full xl:w-[380px] 2xl:w-[450px] shrink-0">
@@ -211,18 +213,23 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                   {t("email")}{" "}
                 </span>
                 <a
-                  href="mailto:support@sut.ac.th"
-                  className="font-sans font-normal text-[17px] sm:text-[20px] leading-[150%] text-burgundy hover:underline break-all"
+                  href="mailto:pranitta@sut.ac.th"
+                  className="font-sans font-normal text-[17px] sm:text-[20px] leading-[100%] text-burgundy hover:underline break-all"
                 >
-                  support@sut.ac.th
+                  pranitta@sut.ac.th
                 </a>
               </p>
-              <span className="font-sans font-normal text-[17px] sm:text-[20px] leading-[150%] text-[#1E1A1B]">
+              <span className="font-sans font-normal text-[17px] sm:text-[20px] leading-[100%] text-[#1E1A1B]">
                 {t("phone")}{" "}
-                <a href="tel:+66XXXXXXXX" className="text-burgundy hover:underline">
-                  0XXXXXXXXX
+                <a href="tel:+66044223735" className="text-burgundy hover:underline">
+                  044 223735
                 </a>
               </span>
+
+              <p className="font-sans font-normal text-[15px] sm:text-[20px] leading-[120%] text-secondary m-0">
+                {t("contactPerson")}
+              </p> 
+
             </aside>
           </div>
         </div>

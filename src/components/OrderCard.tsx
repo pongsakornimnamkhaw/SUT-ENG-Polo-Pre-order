@@ -33,6 +33,11 @@ export interface OderCardProps {
   customStatus?: React.ReactNode;
 
   /**
+   * เหตุผลที่แอดมินปฏิเสธสลิป (แสดงเมื่อมีค่า)
+   */
+  rejectionReason?: string | null;
+
+  /**
    * รายละเอียดสินค้า / ไซซ์และจำนวน
    * Figma: IBM Plex Sans Thai 400 Regular, 15px, Line-height: 25px, Color: #1E1A1B
    * @default "เสื้อโปโลสำนักวิชาฯ · ไซซ์ M × 1"
@@ -183,6 +188,7 @@ export default function OderCard({
   status = "Pending",
   statusLabel,
   customStatus,
+  rejectionReason,
   itemDescription,
   itemName,
   size,
@@ -341,6 +347,19 @@ export default function OderCard({
           {renderActionButton()}
         </div>
       </div>
+
+      {/* เหตุผลที่แอดมินปฏิเสธสลิป */}
+      {rejectionReason && (
+        <div className="box-border flex items-start gap-2 w-full rounded-[10px] bg-[#FCE8E6] border border-[#F5C2C0] px-3 py-2 text-[13px] leading-[20px] text-[#B42318]">
+          <span aria-hidden="true" className="shrink-0 mt-[1px]">
+            ⓘ
+          </span>
+          <p className="m-0 min-w-0 break-words whitespace-pre-wrap">
+            <span className="font-semibold">{t("rejectionReasonLabel")} </span>
+            {rejectionReason}
+          </p>
+        </div>
+      )}
     </div>
   );
 

@@ -6,12 +6,11 @@ import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS } from "@/components/AdminNav";
 import AdminCard from "@/components/AdminCard";
 import PickupOrderTable, { type PickupOrderRecord } from "@/components/PickupOrderTable";
 import PickupDetail from "@/components/PickupDetail";
+import { isValidSize, parseSizeQuantityText, SIZES, type Size } from "@/lib/pricing";
 import { setOrderPickupStatus } from "@/server/actions/orders";
 import { logout } from "@/server/actions/auth";
 
-export type PoloSize = "S" | "M" | "L" | "XL" | "2XL" | "3XL";
-
-const POLO_SIZES: PoloSize[] = ["S", "M", "L", "XL", "2XL", "3XL"];
+export type PoloSize = Size;
 
 interface SizePickupProgressItem {
   size: PoloSize;
@@ -44,21 +43,12 @@ const thaiTimeFormatter = new Intl.DateTimeFormat("th-TH", {
 });
 
 function parseOrderSizeAndQty(order: PickupOrderRecord): { size: PoloSize | null; qty: number } {
-  if (
-    order.size &&
-    POLO_SIZES.includes(order.size as PoloSize) &&
-    typeof order.quantity === "number"
-  ) {
-    return { size: order.size as PoloSize, qty: order.quantity };
+  if (order.size && isValidSize(order.size) && typeof order.quantity === "number") {
+    return { size: order.size, qty: order.quantity };
   }
-  const match = order.sizeText
-    .trim()
-    .match(/^(S|M|L|XL|2XL|3XL)\s*[×xX*]\s*(\d+)$/i);
-  if (match) {
-    return {
-      size: match[1].toUpperCase() as PoloSize,
-      qty: parseInt(match[2], 10) || 1,
-    };
+  const parsed = parseSizeQuantityText(order.sizeText);
+  if (parsed) {
+    return { size: parsed.size, qty: parsed.quantity };
   }
   return { size: null, qty: 1 };
 }
@@ -68,39 +58,25 @@ function calculateSizePickupProgress(orders: PickupOrderRecord[]): {
   totalPickedUpShirts: number;
   totalEligibleShirts: number;
 } {
-  const totalBySize: Record<PoloSize, number> = {
-    S: 0,
-    M: 0,
-    L: 0,
-    XL: 0,
-    "2XL": 0,
-    "3XL": 0,
-  };
-  const pickedBySize: Record<PoloSize, number> = {
-    S: 0,
-    M: 0,
-    L: 0,
-    XL: 0,
-    "2XL": 0,
-    "3XL": 0,
-  };
+  const totalBySize = new Map<PoloSize, number>(SIZES.map((size) => [size, 0]));
+  const pickedBySize = new Map<PoloSize, number>(SIZES.map((size) => [size, 0]));
 
   orders
     .filter((o) => o.status === "verified")
     .forEach((order) => {
       const { size, qty } = parseOrderSizeAndQty(order);
       if (size) {
-        totalBySize[size] += qty;
+        totalBySize.set(size, (totalBySize.get(size) ?? 0) + qty);
         if (order.pickedUpAtIso) {
-          pickedBySize[size] += qty;
+          pickedBySize.set(size, (pickedBySize.get(size) ?? 0) + qty);
         }
       }
     });
 
-  const items: SizePickupProgressItem[] = POLO_SIZES.map((size) => ({
+  const items: SizePickupProgressItem[] = SIZES.map((size) => ({
     size,
-    pickedUp: pickedBySize[size],
-    total: totalBySize[size],
+    pickedUp: pickedBySize.get(size) ?? 0,
+    total: totalBySize.get(size) ?? 0,
   }));
 
   const totalPickedUpShirts = items.reduce((sum, i) => sum + i.pickedUp, 0);

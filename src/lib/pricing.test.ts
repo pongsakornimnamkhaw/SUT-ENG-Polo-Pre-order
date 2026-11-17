@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { calculateTotal, isValidQuantity, isValidSize, MAX_QUANTITY, MIN_QUANTITY, UNIT_PRICE } from "@/lib/pricing";
+import {
+  calculateTotal,
+  isValidQuantity,
+  isValidSize,
+  MAX_QUANTITY,
+  MIN_QUANTITY,
+  parseSizeQuantityText,
+  SIZE_CHART,
+  SIZES,
+  UNIT_PRICE,
+} from "@/lib/pricing";
 
 describe("pricing", () => {
   it("ราคาต่อตัวคือ 350 บาท และจำนวน 1–10", () => {
@@ -8,11 +18,29 @@ describe("pricing", () => {
     expect(MAX_QUANTITY).toBe(10);
   });
 
-  it("รับเฉพาะไซซ์ที่ขาย", () => {
+  it("รับเฉพาะไซซ์ที่ขาย (XS ถึง 6XL)", () => {
+    expect(isValidSize("XS")).toBe(true);
     expect(isValidSize("M")).toBe(true);
     expect(isValidSize("3XL")).toBe(true);
-    expect(isValidSize("XS")).toBe(false);
+    expect(isValidSize("4XL")).toBe(true);
+    expect(isValidSize("5XL")).toBe(true);
+    expect(isValidSize("6XL")).toBe(true);
+    expect(isValidSize("XXS")).toBe(false);
+    expect(isValidSize("7XL")).toBe(false);
     expect(isValidSize("")).toBe(false);
+  });
+
+  it("SIZE_CHART ครบทุกไซซ์ XS–6XL ตามขนาดที่กำหนด", () => {
+    expect(SIZE_CHART.map((row) => row.size)).toEqual([...SIZES]);
+    expect(SIZE_CHART[0]).toEqual({ size: "XS", chest: 36, length: 25 });
+    expect(SIZE_CHART[SIZE_CHART.length - 1]).toEqual({ size: "6XL", chest: 56, length: 31 });
+  });
+
+  it("parseSizeQuantityText แยกไซซ์และจำนวนได้ทั้งไซซ์ใหม่และเก่า", () => {
+    expect(parseSizeQuantityText("XS×2")).toEqual({ size: "XS", quantity: 2 });
+    expect(parseSizeQuantityText("4XL x 3")).toEqual({ size: "4XL", quantity: 3 });
+    expect(parseSizeQuantityText("6xl*1")).toEqual({ size: "6XL", quantity: 1 });
+    expect(parseSizeQuantityText("7XL×1")).toBeNull();
   });
 
   it("รับเฉพาะจำนวนเต็ม 1–10", () => {

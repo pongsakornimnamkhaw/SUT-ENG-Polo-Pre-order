@@ -73,12 +73,16 @@ describe("exportFileName", () => {
 describe("summarizeBySize", () => {
   it("รวมจำนวนตามไซซ์ ครบทุกไซซ์ และไม่นับ rejected", () => {
     expect(summarizeBySize([verified, pending, rejected])).toEqual([
+      { size: "XS", quantity: 0 },
       { size: "S", quantity: 2 },
       { size: "M", quantity: 1 },
       { size: "L", quantity: 0 },
       { size: "XL", quantity: 0 },
       { size: "2XL", quantity: 0 },
       { size: "3XL", quantity: 0 },
+      { size: "4XL", quantity: 0 },
+      { size: "5XL", quantity: 0 },
+      { size: "6XL", quantity: 0 },
     ]);
   });
 });
@@ -133,14 +137,16 @@ describe("buildOrdersWorkbook", () => {
     expect(sheet.getRow(4).getCell(15).value).toBe("");
   });
 
-  it("ชีตสรุปไซซ์: 6 ไซซ์ + แถวรวม", async () => {
+  it("ชีตสรุปไซซ์: 10 ไซซ์ + แถวรวม", async () => {
     const wb = await load(await buildOrdersWorkbook([verified, pending, rejected]));
     const sheet = wb.getWorksheet("สรุปตามไซซ์")!;
-    expect(sheet.rowCount).toBe(8);
+    expect(sheet.rowCount).toBe(12);
     expect(rowValues(sheet, 1)).toEqual(["ไซซ์", "จำนวน (ตัว)"]);
-    expect(rowValues(sheet, 2)).toEqual(["S", 2]);
-    expect(rowValues(sheet, 3)).toEqual(["M", 1]);
-    expect(rowValues(sheet, 8)).toEqual(["รวม", 3]);
+    expect(rowValues(sheet, 2)).toEqual(["XS", 0]);
+    expect(rowValues(sheet, 3)).toEqual(["S", 2]);
+    expect(rowValues(sheet, 4)).toEqual(["M", 1]);
+    expect(rowValues(sheet, 11)).toEqual(["6XL", 0]);
+    expect(rowValues(sheet, 12)).toEqual(["รวม", 3]);
   });
 
   it("ไม่มีคำสั่งซื้อ → มีแต่หัวตาราง", async () => {

@@ -25,7 +25,7 @@ export const userRole = pgEnum("user_role", ["student", "admin"]);
 export const orderStatus = pgEnum("order_status", ["pending", "verified", "rejected"]);
 
 /** ไซซ์เสื้อ */
-export const shirtSize = pgEnum("shirt_size", ["S", "M", "L", "XL", "2XL", "3XL"]);
+export const shirtSize = pgEnum("shirt_size", ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"]);
 
 /**
  * การกระทำของแอดมินที่บันทึกลง admin_logs

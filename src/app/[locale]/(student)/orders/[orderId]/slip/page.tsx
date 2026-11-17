@@ -14,11 +14,11 @@ import FormField from "@/components/FormField";
 import SelectField from "@/components/SelectField";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
+import { isValidSize, UNIT_PRICE } from "@/lib/pricing";
 import { submitOrderWithSlip } from "@/server/actions/slips";
 
 // ราคาต่อตัว (ตอนต่อฐานข้อมูล: ดึงจากตาราง orders ตาม orderId แทน)
-const price = 350;
-const validSizes = ["S", "M", "L", "XL", "2XL", "3XL"];
+const price = UNIT_PRICE;
 
 // ไฟล์ที่รับได้ และขนาดสูงสุด 5 MB
 const acceptedTypes = ["image/jpeg", "image/png", "application/pdf"];
@@ -36,7 +36,7 @@ export default function UploadSlipPage() {
   // ไซซ์/จำนวนส่งต่อมาจากหน้าชำระเงิน เช่น ?size=XL&qty=3 (ถ้าไม่มีหรือค่าแปลก ใช้ M × 1)
   const searchParams = useSearchParams();
   const sizeParam = searchParams.get("size") ?? "";
-  const size = validSizes.includes(sizeParam) ? sizeParam : "M";
+  const size = isValidSize(sizeParam) ? sizeParam : "M";
   const qtyParam = Number(searchParams.get("qty"));
   const quantity = Number.isInteger(qtyParam) && qtyParam >= 1 && qtyParam <= 10 ? qtyParam : 1;
   const total = price * quantity;

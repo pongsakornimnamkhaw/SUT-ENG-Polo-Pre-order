@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { parseSizeQuantityText } from "@/lib/pricing";
 import type { PickupOrderRecord } from "@/components/PickupOrderTable";
 
 export interface PickupDetailProps {
@@ -18,11 +19,9 @@ function parseSizeAndQuantity(order: PickupOrderRecord): { size: string; quantit
   if (order.size && typeof order.quantity === "number") {
     return { size: order.size, quantity: order.quantity };
   }
-  const match = order.sizeText
-    .trim()
-    .match(/^(S|M|L|XL|2XL|3XL)\s*[×xX*]\s*(\d+)$/i);
-  if (match) {
-    return { size: match[1].toUpperCase(), quantity: parseInt(match[2], 10) || 1 };
+  const parsed = parseSizeQuantityText(order.sizeText);
+  if (parsed) {
+    return parsed;
   }
   return { size: order.sizeText, quantity: 1 };
 }

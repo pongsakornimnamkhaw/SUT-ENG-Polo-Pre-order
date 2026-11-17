@@ -7,7 +7,14 @@ import { getDb } from "@/server/db";
 import { requireAdmin, requireUser } from "@/server/auth/session";
 import { formatOrderNumber, MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
 import { calculateTotal, isValidQuantity, isValidSize } from "@/lib/pricing";
-import { createPromptPayQrDataUrl, isValidPromptPayId } from "@/server/services/promptpay";
+import {
+  createBillPaymentQrDataUrl,
+  createPromptPayQrDataUrl,
+  isValidBillerId,
+  isValidBillerRef,
+  isValidPromptPayId,
+  normalizeBillerRef,
+} from "@/server/services/promptpay";
 import { changeOrderStatus } from "@/server/services/order-status";
 import { updateOrderPickup } from "@/server/services/order-pickup";
 
@@ -109,13 +116,32 @@ export type PaymentQrResult =
   | { ok: false; error: "invalidOrder" | "notConfigured" };
 
 /**
- * สร้าง QR พร้อมเพย์ที่ใส่ยอดตามจำนวนเสื้อ
+ * สร้าง QR ชำระเงินที่ใส่ยอดตามจำนวนเสื้อ (รองรับ Bill Payment และ PromptPay)
  * ยอดคำนวณใหม่ที่เซิร์ฟเวอร์เสมอ ไม่รับยอดเงินจากเบราว์เซอร์
- * (เมื่อมี getMyOrders แล้ว: เปลี่ยนให้รับ orderId แล้วดึง size/quantity จากฐานข้อมูลแทน)
+ * (เมื่อมี getMyOrders แล้ว: เปลี่ยนให้ดึง size/quantity จากฐานข้อมูลตาม orderId แทน)
  */
-export async function getPaymentQr(input: { size: string; quantity: number }): Promise<PaymentQrResult> {
+export async function getPaymentQr(input: {
+  size: string;
+  quantity: number;
+  orderId?: string;
+}): Promise<PaymentQrResult> {
   if (!isValidSize(input.size) || !isValidQuantity(input.quantity)) {
     return { ok: false, error: "invalidOrder" };
+  }
+
+  const amount = calculateTotal(input.quantity);
+
+  const billerId = process.env.BILLER_ID?.trim() ?? "";
+  if (billerId) {
+    const ref1 = process.env.BILLER_REF1?.trim() ?? "";
+    const orderRef2 = input.orderId ? normalizeBillerRef(input.orderId) : "";
+    const envRef2 = process.env.BILLER_REF2?.trim() ?? "";
+    const ref2 = orderRef2 || envRef2 || undefined;
+    if (!isValidBillerId(billerId) || !isValidBillerRef(ref1) || (ref2 !== undefined && !isValidBillerRef(ref2))) {
+      return { ok: false, error: "notConfigured" };
+    }
+    const qrDataUrl = await createBillPaymentQrDataUrl({ billerId, ref1, ref2 }, amount);
+    return { ok: true, amount, qrDataUrl };
   }
 
   const promptPayId = process.env.PROMPTPAY_ID ?? "";
@@ -123,7 +149,6 @@ export async function getPaymentQr(input: { size: string; quantity: number }): P
     return { ok: false, error: "notConfigured" };
   }
 
-  const amount = calculateTotal(input.quantity);
   const qrDataUrl = await createPromptPayQrDataUrl(promptPayId, amount);
   return { ok: true, amount, qrDataUrl };
 }

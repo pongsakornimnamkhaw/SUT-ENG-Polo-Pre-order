@@ -1,12 +1,42 @@
-// ราคาและกติกาการสั่งเสื้อ ใช้ร่วมกันทั้งหน้าเว็บและฝั่งเซิร์ฟเวอร์ (แก้ราคาที่นี่ที่เดียว)
+// ราคาและกติกาการสั่งเสื้อ ใช้ร่วมกันทั้งหน้าเว็บและฝั่งเซิร์ฟเวอร์ (แก้ราคาและตารางไซซ์ที่นี่ที่เดียว)
 export const UNIT_PRICE = 350;
-export const SIZES = ["S", "M", "L", "XL", "2XL", "3XL"] as const;
+export const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"] as const;
 export type Size = (typeof SIZES)[number];
+
+export interface SizeChartRow {
+  size: Size;
+  chest: number;
+  length: number;
+}
+
+/** ตารางไซซ์ (นิ้ว): รอบอก และความยาวเสื้อ */
+export const SIZE_CHART: readonly SizeChartRow[] = [
+  { size: "XS", chest: 36, length: 25 },
+  { size: "S", chest: 38, length: 26 },
+  { size: "M", chest: 40, length: 27 },
+  { size: "L", chest: 42, length: 28 },
+  { size: "XL", chest: 44, length: 29 },
+  { size: "2XL", chest: 46, length: 30 },
+  { size: "3XL", chest: 48, length: 30 },
+  { size: "4XL", chest: 50, length: 30 },
+  { size: "5XL", chest: 52, length: 31 },
+  { size: "6XL", chest: 56, length: 31 },
+];
+
 export const MIN_QUANTITY = 1;
 export const MAX_QUANTITY = 10;
 
 export function isValidSize(value: string): value is Size {
   return (SIZES as readonly string[]).includes(value);
+}
+
+/** แยกไซซ์และจำนวนจากข้อความ เช่น "M×1", "2XL×2", "4XL×3" */
+export function parseSizeQuantityText(sizeText: string): { size: Size; quantity: number } | null {
+  const match = sizeText.trim().match(/^([A-Za-z0-9]+)\s*[×xX*]\s*(\d+)$/);
+  if (!match) return null;
+  const normalized = match[1].toUpperCase();
+  if (!isValidSize(normalized)) return null;
+  return { size: normalized, quantity: parseInt(match[2], 10) || 1 };
 }
 
 export function isValidQuantity(value: number): boolean {

@@ -1,11 +1,10 @@
 // ข้อมูลสินค้าที่ใช้ร่วมกันทั้งหน้าเว็บและเซิร์ฟเวอร์
 // เซิร์ฟเวอร์คำนวณยอดเงินจากค่าในไฟล์นี้เสมอ (ไม่เชื่อยอดที่ส่งมาจากหน้าเว็บ)
+import { SIZES, UNIT_PRICE, type Size } from "./pricing";
 
 /** ราคาต่อตัว (บาท) */
-export const UNIT_PRICE = 350;
-
-export const SIZES = ["S", "M", "L", "XL", "2XL", "3XL"] as const;
-export type ShirtSize = (typeof SIZES)[number];
+export { SIZES, UNIT_PRICE };
+export type ShirtSize = Size;
 
 export const MIN_QUANTITY = 1;
 export const MAX_QUANTITY = 10;

@@ -26,6 +26,7 @@ export type MyOrder = {
   id: string;
   orderNumber: string;
   statusCode: "pending" | "verified" | "rejected";
+  rejectionReason: string | null;
   size: string;
   quantity: number;
   /** ราคาต่อตัว (บาท) */
@@ -46,6 +47,7 @@ export async function getMyOrders(): Promise<MyOrder[]> {
       id: schema.orders.id,
       orderNumber: schema.orders.orderNumber,
       statusCode: schema.orders.status,
+      rejectionReason: schema.orders.rejectionReason,
       size: schema.orders.size,
       quantity: schema.orders.quantity,
       unitPrice: schema.orders.unitPrice,

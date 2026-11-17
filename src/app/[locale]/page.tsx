@@ -11,15 +11,7 @@ import StepCard from "@/components/StepCard";
 
 import { Link } from "@/i18n/navigation";
 import PoloSlideshow from "@/components/PoloSlideshow";
-
-const SIZE_CHART = [
-  { size: "S", chest: "36", length: "26" },
-  { size: "M", chest: "38", length: "27" },
-  { size: "L", chest: "40", length: "28" },
-  { size: "XL", chest: "42", length: "29" },
-  { size: "2XL", chest: "44", length: "30" },
-  { size: "3XL", chest: "46", length: "31" },
-];
+import { SIZE_CHART, SIZES } from "@/lib/pricing";
 
 // คำถาม/คำตอบแต่ละภาษาอยู่ใน messages ที่ Home.faq.<key>.q และ .a
 const FAQ_KEYS = ["payment", "pickup", "changeSize", "wrongSlip"] as const;
@@ -133,14 +125,14 @@ export default function HomePage() {
               <StepCard
                 stepNumber={3}
                 icon={
-                  <svg 
-                    xmlns="http://www.w3.org/2000/svg" 
-                    viewBox="0 0 24 24" height="24px" width="24px" 
-                    fill="currentColor" 
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24" height="24px" width="24px"
+                    fill="currentColor"
                     className="w-[34px] h-[34px] text-[#800020]"
                     aria-hidden="true"
                   >
-                    <path d="M11,16V7.85l-2.6,2.6L7,9l5-5l5,5l-1.4,1.45L13,7.85V16H11ZM6,20q-0.82,0-1.41-0.59T4,18V15H6v3H18V15h2v3q0,0.82-0.59,1.41T18,20H6Z"/>
+                    <path d="M11,16V7.85l-2.6,2.6L7,9l5-5l5,5l-1.4,1.45L13,7.85V16H11ZM6,20q-0.82,0-1.41-0.59T4,18V15H6v3H18V15h2v3q0,0.82-0.59,1.41T18,20H6Z" />
                   </svg>
                 }
                 title={t("steps.slip.title")}
@@ -149,15 +141,15 @@ export default function HomePage() {
               <StepCard
                 stepNumber={4}
                 icon={
-                  <svg 
-                    xmlns="http://www.w3.org/2000/svg" 
-                    viewBox="0 0 24 24" 
-                    height="24px" width="24px" 
-                    fill="currentColor" 
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    height="24px" width="24px"
+                    fill="currentColor"
                     className="w-[34px] h-[34px] text-[#800020]"
                     aria-hidden="true"
                   >
-                    <path d="M11,19.43V12.58L5,9.1v6.85l6,3.48Zm2,0l6-3.48V9.1l-6,3.47v6.85Zm-2,2.3L4,17.7q-0.47-0.27-0.74-0.72Q3,16.52 3,15.98V8.02q0-0.55 0.26-1T4,6.3l7-4.03Q11.48,2 12,2q0.53,0 1,0.27L20,6.3q0.48,0.27 0.74,0.72t0.26,1v7.95q0,0.55-0.26,1T20,17.7l-7,4.03Q12.53,22 12,22t-1-0.27Zm5-13.2l1.93-1.1L12,4L10.05,5.13L16,8.52Zm-4,2.33l1.95-1.13L8.03,6.3L6.08,7.43L12,10.85Z"/>
+                    <path d="M11,19.43V12.58L5,9.1v6.85l6,3.48Zm2,0l6-3.48V9.1l-6,3.47v6.85Zm-2,2.3L4,17.7q-0.47-0.27-0.74-0.72Q3,16.52 3,15.98V8.02q0-0.55 0.26-1T4,6.3l7-4.03Q11.48,2 12,2q0.53,0 1,0.27L20,6.3q0.48,0.27 0.74,0.72t0.26,1v7.95q0,0.55-0.26,1T20,17.7l-7,4.03Q12.53,22 12,22t-1-0.27Zm5-13.2l1.93-1.1L12,4L10.05,5.13L16,8.52Zm-4,2.33l1.95-1.13L8.03,6.3L6.08,7.43L12,10.85Z" />
                   </svg>
                 }
                 title={t("steps.receive.title")}
@@ -172,7 +164,7 @@ export default function HomePage() {
           <div className="w-full max-w-[1440px] px-6 sm:px-10 lg:px-[120px] pt-12 lg:pt-[72px] pb-6 lg:pb-8">
             <div className="flex flex-col items-start gap-[8px] space-y-3">
               <span className="font-sans font-semibold text-[22px] leading-[21px] tracking-[0.1em] text-[#F26522]">
-                      Pre-order
+                Pre-order
               </span>
               <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-bold text-muted leading-tight">
                 <span>{t("preorderTitle")}</span>
@@ -203,7 +195,7 @@ export default function HomePage() {
                 </p>
 
                 <div className="flex flex-wrap items-center gap-[8px]">
-                  {["S", "M", "L", "XL", "2XL", "3XL"].map((size) => (
+                  {SIZES.map((size) => (
                     <div
                       key={size}
                       className="box-border flex items-center justify-center px-[12px] py-[6px] border border-[#E6DDDA] rounded-[8px] bg-white text-[#625B5D] font-sans font-medium text-[14px] leading-[23px]"
@@ -244,6 +236,7 @@ export default function HomePage() {
             {/* Outer Container (1200px, Gap: 32px) */}
             <div className="box-border flex flex-col lg:flex-row items-start gap-[32px] w-full max-w-[1200px]">
               {/* Card 1: ตารางไซซ์ (Size Chart) (584x547px, Padding: 28px, Gap: 20px) */}
+
               <div id="size-chart" className="scroll-mt-[96px] box-border flex flex-col items-start p-[28px] gap-[20px] w-full lg:w-[584px] min-h-[547px] bg-white border border-[#E6DDDA] rounded-[16px]">
                 {/* Header: SIZE CHART + Title */}
                 <div className="flex flex-col items-start gap-[8px]">
@@ -288,10 +281,6 @@ export default function HomePage() {
                     </div>
                   ))}
                 </div>
-
-                <p className="font-sans font-normal text-[13px] leading-[21px] text-[#8E8688]">
-                  {t("sizeNote")}
-                </p>
               </div>
 
               {/* Card 2: คำถามที่พบบ่อย (FAQ) (584x499px, Padding: 28px, Gap: 12px) */}
@@ -314,9 +303,8 @@ export default function HomePage() {
                       <div
                         key={faqKey}
                         onClick={() => toggleFaq(idx)}
-                        className={`box-border flex flex-col items-start px-[20px] py-[16px] gap-[8px] w-full border border-[#E6DDDA] rounded-[12px] cursor-pointer transition-colors duration-200 ${
-                          isOpen ? "bg-[#FAF7F5]" : "bg-white hover:bg-black/[0.01]"
-                        }`}
+                        className={`box-border flex flex-col items-start px-[20px] py-[16px] gap-[8px] w-full border border-[#E6DDDA] rounded-[12px] cursor-pointer transition-colors duration-200 ${isOpen ? "bg-[#FAF7F5]" : "bg-white hover:bg-black/[0.01]"
+                          }`}
                       >
                         {/* Question Row */}
                         <div className="flex flex-row justify-between items-center w-full">
@@ -376,7 +364,7 @@ export default function HomePage() {
                 </div>
 
                 {/* Contact Row */}
-                <div className="flex flex-row items-center pt-[8px] gap-[10px] w-full">
+                <div className="flex flex-row items-start pt-[8px] gap-[10px] w-full">
                   {/* icon/phone */}
                   <svg
                     width="18"
@@ -384,7 +372,7 @@ export default function HomePage() {
                     viewBox="0 0 24 24"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
-                    className="w-[18px] h-[18px] text-[#800020] shrink-0"
+                    className="w-[18px] h-[18px] text-burgundy shrink-0"
                     aria-hidden="true"
                   >
                     <path
@@ -395,9 +383,15 @@ export default function HomePage() {
                       strokeLinejoin="round"
                     />
                   </svg>
-                  <span className="font-sans font-medium text-[15px] leading-[25px] text-[#800020]">
-                    {t("contact")}
-                  </span>
+
+                  <div className="flex flex-col items-start gap-[2px]">
+                    <span className="font-sans font-medium text-[17px] leading-[25px] text-burgundy">
+                      {t("contact")}
+                    </span>
+                    <span className="font-sans font-normal text-[15px] leading-[25px] text-burgundy/90">
+                      {t("contactPerson")}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

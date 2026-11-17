@@ -34,15 +34,19 @@ CREATE DATABASE polo_preorder OWNER polo_app;
 
 ```env
 DATABASE_URL=postgres://polo_app:รหัสผ่าน@localhost:5432/polo_preorder
-PROMPTPAY_ID=
+BILLER_ID=099400028865430
+BILLER_REF1=STATION1
 ```
 
 | ตัวแปร | จำเป็น | ความหมาย |
 |---|---|---|
 | `DATABASE_URL` | ✅ | ที่อยู่ฐานข้อมูล — **ถ้าไม่ตั้ง แอปจะไม่ทำงานในโหมด production** |
+| `BILLER_ID` | ✅ (แนะนำ) | Biller ID 15 หลักสำหรับสร้าง Thai QR Bill Payment (Tag 30) แบบล็อกยอดเงิน |
+| `BILLER_REF1` | ✅ (เมื่อใช้ `BILLER_ID`) | ค่า Ref 1 ของ Biller (เช่น `STATION1`, `A-Z`/`a-z`/`0-9` สูงสุด 20 ตัว) ส่วน Ref 2 ระบบจะใส่เลขคำสั่งซื้อให้อัตโนมัติ |
+| `BILLER_REF2` | — | ค่าสำรองของ Ref 2 กรณีไม่มีเลขคำสั่งซื้อ (ไม่จำเป็นต้องตั้ง) |
 | `PORT` | — | พอร์ตของเว็บ (ค่าเริ่มต้น 3000) |
 | `SESSION_COOKIE_SECURE` | — | ค่าเริ่มต้น `true` ใน production ตั้ง `false` **เฉพาะตอนทดสอบบนเครือข่ายภายในที่ยังไม่มี HTTPS** ไม่งั้นล็อกอินไม่ได้ |
-| `PROMPTPAY_ID` | — | หมายเลขพร้อมเพย์ (ยังไม่ได้ใช้ในเวอร์ชันนี้) |
+| `PROMPTPAY_ID` | — | หมายเลขพร้อมเพย์ 10 หรือ 13 หลัก (ใช้เป็นทางเลือกสำรองเมื่อไม่ได้ตั้ง `BILLER_ID`) |
 
 > ⚠️ ห้ามนำไฟล์ `.env.local` ขึ้น Git (ตั้งค่า `.gitignore` ไว้แล้ว)
 

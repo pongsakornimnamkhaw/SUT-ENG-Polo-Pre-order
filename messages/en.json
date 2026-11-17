@@ -57,7 +57,8 @@
   "OrderCard": {
     "imageAlt": "Polo shirt image",
     "view": "View",
-    "noDescription": "No product description"
+    "noDescription": "No product description",
+    "rejectionReasonLabel": "Rejection reason:"
   },
   "Auth": {
     "logoAlt": "Institute of Engineering logo"
@@ -129,7 +130,6 @@
     "sizeCol": "Size",
     "chestCol": "Chest (in)",
     "lengthCol": "Length (in)",
-    "sizeNote": "* Sample measurements — update with the manufacturer's figures",
     "faqTitle": "FAQ",
     "faq": {
       "payment": {
@@ -149,7 +149,8 @@
         "a": "Sign in and go to 'My Orders' to upload a new slip, or contact staff using the details below"
       }
     },
-    "contact": "Contact: 0xx-xxx-xxxx · LINE @xxxxxx"
+    "contact": "Contact: 044 223735 · pranitta@sut.ac.th",
+    "contactPerson": "Veerin Arthan - General Administration Officer"
   },
   "SizePage": {
     "subtitle": "Institute of Engineering polo shirt, SUT",
@@ -186,7 +187,7 @@
     "qrError": "Couldn't generate the QR. Please refresh the page or contact staff.",
     "qrNotReady": "The QR isn't ready yet. Please wait a moment and try again.",
     "amountLabel": "Amount",
-    "accountName": "Account name: Institute of Engineering, SUT (sample)",
+    "accountName": "Account name: Suranaree University of Technology",
     "reference": "Reference {id}",
     "saveQr": "Save QR image",
     "copied": "Copied ✓",
@@ -216,6 +217,7 @@
     "noSlip": "No slip has been submitted for this order yet",
     "history": "Previously submitted slips",
     "resubmit": "Resubmit slip",
+    "rejectionReasonTitle": "Reason for rejection",
     "statusNote": {
       "pending": "Staff are reviewing your slip. The status will change to “Verified” once it has been checked.",
       "verified": "Your payment has been verified. Bring your student ID or order number to pick up your shirt at the times shown.",
@@ -292,6 +294,7 @@
     "helpTitle": "Need help?",
     "email": "Email:",
     "phone": "Phone:",
+    "contactPerson": "Veerin Arthan - General Administration Officer",
     "resubmit": "Resubmit"
   },
   "AuthErrors": {

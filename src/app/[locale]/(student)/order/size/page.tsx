@@ -10,7 +10,7 @@ import Footer from "@/components/Footer";
 import Button from "@/components/Button";
 import Stepper from "@/components/Stepper";
 import PoloSlideshow from "@/components/PoloSlideshow";
-import { MAX_QUANTITY, MIN_QUANTITY, SIZES, UNIT_PRICE } from "@/lib/pricing";
+import { MAX_QUANTITY, MIN_QUANTITY, SIZE_CHART, SIZES, UNIT_PRICE } from "@/lib/pricing";
 import { reserveOrderNumber } from "@/server/actions/orders";
 
 // ข้อความของแต่ละจุดเด่นอยู่ใน messages ที่ SizePage.features.<key>
@@ -19,15 +19,6 @@ const features = [
   { key: "logo", src: "/LogoPolo.png" },
   { key: "sleeve", src: "/RightPolo.png" },
 ] as const;
-// ตารางไซซ์ (หน่วย: นิ้ว) — ค่าตัวอย่าง ให้แก้เป็นขนาดจริงจากร้านผลิตเสื้อ
-const sizeChart = [
-  { size: "S", chest: 36, length: 26 },
-  { size: "M", chest: 38, length: 27 },
-  { size: "L", chest: 40, length: 28 },
-  { size: "XL", chest: 42, length: 29 },
-  { size: "2XL", chest: 44, length: 30 },
-  { size: "3XL", chest: 46, length: 31 },
-];
 const images = [
   { src: "/FrontPolo.png", altKey: "front" },
   { src: "/BackPolo.png", altKey: "back" },
@@ -157,7 +148,7 @@ export default function SelectSizePage() {
                   {t("viewSizeChart")}
                 </button>
               </div>
-              <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2">
+              <div className="mt-3 grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {SIZES.map((size) => (
                   <button key={size} type="button" onClick={() => setSelectedSize(size)} aria-pressed={size === selectedSize} className={`h-12 rounded-xl border font-semibold cursor-pointer
                     ${size === selectedSize ? "bg-burgundy text-white border-burgundy":"bg-white border-[#E6DDDA] hover:border-burgundy"}`
@@ -257,7 +248,7 @@ export default function SelectSizePage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="size-chart-title"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -284,7 +275,7 @@ export default function SelectSizePage() {
                 </tr>
               </thead>
               <tbody>
-                {sizeChart.map((row) => (
+                {SIZE_CHART.map((row) => (
                   <tr
                     key={row.size}
                     onClick={() => {

@@ -31,13 +31,13 @@ export default function PaymentPage() {
   // ข้อความแจ้งผลหลังกดปุ่ม (ว่าง = ยังไม่ได้กด)
   const [notice, setNotice] = useState("");
 
-  // ผล QR จากเซิร์ฟเวอร์ ผูกกับ key ของไซซ์+จำนวน ถ้า key ไม่ตรง = กำลังโหลดของชุดใหม่
-  const qrKey = `${size}-${quantity}`;
+  // ผล QR จากเซิร์ฟเวอร์ ผูกกับ key ของเลขคำสั่งซื้อ+ไซซ์+จำนวน ถ้า key ไม่ตรง = กำลังโหลดของชุดใหม่
+  const qrKey = `${orderId}-${size}-${quantity}`;
   const [qr, setQr] = useState<{ key: string; result: PaymentQrResult } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    getPaymentQr({ size, quantity })
+    getPaymentQr({ size, quantity, orderId })
       .then((result) => {
         if (!cancelled) setQr({ key: qrKey, result });
       })
@@ -48,7 +48,7 @@ export default function PaymentPage() {
     return () => {
       cancelled = true;
     };
-  }, [size, quantity, qrKey]);
+  }, [orderId, size, quantity, qrKey]);
 
   const qrResult = qr?.key === qrKey ? qr.result : null; // null = กำลังโหลด
   // แสดงยอดเดียวกับที่อยู่ใน QR (มาจากเซิร์ฟเวอร์) ระหว่างโหลดใช้ยอดที่คำนวณเอง
