@@ -68,6 +68,7 @@ export interface AdminDetailProps {
    */
   onClose?: () => void;
   closeIcon?: React.ReactNode;
+  embedded?: boolean;
 
   /** คลาส CSS เพิ่มเติม */
   className?: string;
@@ -129,6 +130,7 @@ export default function AdminDetail({
   disabled = false,
   onClose,
   closeIcon,
+  embedded = false,
   className = "",
 }: AdminDetailProps) {
   const displayTitle = title ?? `ตรวจสลิป ${orderNumber}`;
@@ -139,7 +141,9 @@ export default function AdminDetail({
 
   return (
     <aside
-      className={`box-border flex flex-col items-start p-[24px] gap-[16px] w-full max-w-[550px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] shadow-sm shrink-0 ${className}`}
+      className={`box-border flex flex-col items-start p-4 sm:p-[24px] gap-[16px] w-full bg-[#FFFFFF] shrink-0 ${
+        embedded ? "" : "max-w-[550px] border border-[#E6DDDA] rounded-[16px] shadow-sm"
+      } ${className}`}
     >
       {/* 1. Header Row (Height 27px, Space-between, Items-center) */}
       <div className="flex flex-row justify-between items-center p-0 w-full h-[27px] self-stretch shrink-0">
@@ -184,7 +188,7 @@ export default function AdminDetail({
           ) : slipImageUrl ? (
             <div
               onClick={onZoomClick}
-              className="relative w-full h-[300px] bg-[#F3EEEC] border border-[#E6DDDA] rounded-[6px] overflow-hidden shrink-0 cursor-pointer group"
+              className="relative w-full h-[220px] sm:h-[300px] bg-[#F3EEEC] border border-[#E6DDDA] rounded-[6px] overflow-hidden shrink-0 cursor-pointer group"
             >
               <Image
                 src={slipImageUrl}
@@ -240,41 +244,41 @@ export default function AdminDetail({
             {/* Payment Details Box (Padding 14px, Gap 10px, BG #FAF7F5, Radius 12px) */}
             <div className="box-border flex flex-col items-start px-[14px] py-[14px] gap-[10px] w-full bg-[#FAF7F5] rounded-[12px] self-stretch shrink-0">
               {/* Row 1: ยอดที่ต้องชำระ */}
-              <div className="flex flex-row justify-between items-start gap-2 w-full h-[21px] self-stretch">
-                <span className="font-sans font-normal text-[13px] leading-[21px] text-[#625B5D] whitespace-nowrap">
+              <div className="flex flex-row justify-between items-start gap-2 w-full min-h-[21px] self-stretch">
+                <span className="font-sans font-normal text-[13px] leading-[21px] text-[#625B5D] shrink-0">
                   ยอดที่ต้องชำระ
                 </span>
-                <span className="font-sans font-semibold text-[13px] leading-[21px] text-[#1E1A1B] whitespace-nowrap">
+                <span className="font-sans font-semibold text-[13px] leading-[21px] text-[#1E1A1B] text-right min-w-0 break-words">
                   {expectedAmount}
                 </span>
               </div>
 
               {/* Row 2: ยอดในสลิป (ผู้ใช้กรอก) */}
-              <div className="flex flex-row justify-between items-start gap-2 w-full h-[21px] self-stretch">
-                <span className="font-sans font-normal text-[13px] leading-[21px] text-[#625B5D] whitespace-nowrap">
+              <div className="flex flex-row justify-between items-start gap-2 w-full min-h-[21px] self-stretch">
+                <span className="font-sans font-normal text-[13px] leading-[21px] text-[#625B5D] shrink-0">
                   ยอดในสลิป (ผู้ใช้กรอก)
                 </span>
-                <span className="font-sans font-semibold text-[13px] leading-[21px] text-[#1E1A1B] whitespace-nowrap">
+                <span className="font-sans font-semibold text-[13px] leading-[21px] text-[#1E1A1B] text-right min-w-0 break-words">
                   {enteredAmount}
                 </span>
               </div>
 
               {/* Row 3: วันเวลาโอน */}
-              <div className="flex flex-row justify-between items-start gap-2 w-full h-[21px] self-stretch">
-                <span className="font-sans font-normal text-[13px] leading-[21px] text-[#625B5D] whitespace-nowrap">
+              <div className="flex flex-row justify-between items-start gap-2 w-full min-h-[21px] self-stretch">
+                <span className="font-sans font-normal text-[13px] leading-[21px] text-[#625B5D] shrink-0">
                   วันเวลาโอน
                 </span>
-                <span className="font-sans font-semibold text-[13px] leading-[21px] text-[#1E1A1B] whitespace-nowrap">
+                <span className="font-sans font-semibold text-[13px] leading-[21px] text-[#1E1A1B] text-right min-w-0 break-words">
                   {transferDateTime}
                 </span>
               </div>
 
               {/* Row 4: ธนาคาร */}
-              <div className="flex flex-row justify-between items-start gap-2 w-full h-[21px] self-stretch">
-                <span className="font-sans font-normal text-[13px] leading-[21px] text-[#625B5D] whitespace-nowrap">
+              <div className="flex flex-row justify-between items-start gap-2 w-full min-h-[21px] self-stretch">
+                <span className="font-sans font-normal text-[13px] leading-[21px] text-[#625B5D] shrink-0">
                   ธนาคาร
                 </span>
-                <span className="font-sans font-semibold text-[13px] leading-[21px] text-[#1E1A1B] whitespace-nowrap">
+                <span className="font-sans font-semibold text-[13px] leading-[21px] text-[#1E1A1B] text-right min-w-0 break-words">
                   {bankName}
                 </span>
               </div>

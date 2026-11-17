@@ -1,12 +1,13 @@
 "use client";
 
 // หน้าจัดการสำหรับเจ้าหน้าที่ (Dashboard) — ข้อมูลส่งมาจาก page.tsx ที่ดึงจากฐานข้อมูล
-import { useState, useMemo, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS } from "@/components/AdminNav";
 import AdminCard from "@/components/AdminCard";
 import AdminOrderTable, { AdminOrderRecord } from "@/components/AdminOrderTable";
 import AdminDetail from "@/components/AdminDetail";
+import ExportExcelButton from "@/components/ExportExcelButton";
 import { parseSizeQuantityText, SIZES, type Size } from "@/lib/pricing";
 import { MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
 import { setOrderStatus } from "@/server/actions/orders";
@@ -107,6 +108,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
   const [pendingAction, setPendingAction] = useState<"verified" | "rejected" | null>(null);
   const [, startTransition] = useTransition();
   const [isZoomModalOpen, setIsZoomModalOpen] = useState<boolean>(false);
+  const [isMobileSheetOpen, setIsMobileSheetOpen] = useState<boolean>(false);
   // เมนูเลื่อนออกมาบนมือถือ/แท็บเล็ต
   const [menuOpen, setMenuOpen] = useState(false);
   // สถานะของ Modal ปฏิเสธสลิป (บังคับกรอกเหตุผลทุกครั้ง)
@@ -260,6 +262,101 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
 
   const isSelectedPdf = selectedOrder?.slipMimeType === "application/pdf";
 
+  // ล็อกการเลื่อนหน้าหลังเมื่อ Bottom Sheet เปิดอยู่บนจอมือถือ/แท็บเล็ต (< 1280px) และรองรับปุ่ม Esc
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mediaQuery = window.matchMedia("(max-width: 1279px)");
+
+    const syncScrollLock = () => {
+      if (mediaQuery.matches && isMobileSheetOpen && selectedOrder) {
+        document.body.style.overflow = "hidden";
+      } else {
+        document.body.style.overflow = "";
+        if (!mediaQuery.matches && isMobileSheetOpen) {
+          setIsMobileSheetOpen(false);
+        }
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (isZoomModalOpen) {
+        setIsZoomModalOpen(false);
+      } else if (rejectingOrder) {
+        if (pendingAction !== "rejected") {
+          setRejectingOrder(null);
+          setRejectReason("");
+          setRejectError("");
+        }
+      } else if (isMobileSheetOpen) {
+        setIsMobileSheetOpen(false);
+      }
+    };
+
+    syncScrollLock();
+    mediaQuery.addEventListener("change", syncScrollLock);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      mediaQuery.removeEventListener("change", syncScrollLock);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [isMobileSheetOpen, isZoomModalOpen, pendingAction, rejectingOrder, selectedOrder]);
+
+  const handleSelectOrder = (order: AdminOrderRecord) => {
+    setSelectedOrderId(order.id);
+    if (typeof window !== "undefined" && window.innerWidth < 1280) {
+      setIsMobileSheetOpen(true);
+    }
+  };
+
+  const renderAdminDetail = (onClosePanel: () => void, embedded = false) => {
+    if (!selectedOrder || !selectedMeta) return null;
+    return (
+      <AdminDetail
+        orderNumber={selectedOrder.orderNumber}
+        slipImageUrl={isSelectedPdf ? undefined : selectedOrder.slipUrl}
+        customSlipPreview={
+          isSelectedPdf ? (
+            <a
+              href={selectedOrder.slipUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-[220px] sm:h-[300px] w-full flex-col items-center justify-center gap-2 rounded-[6px] border border-[#E6DDDA] bg-[#F3EEEC] text-sm font-semibold text-[#800020] hover:underline"
+            >
+              <span className="text-3xl" aria-hidden="true">📄</span>
+              เปิดไฟล์สลิป (PDF)
+            </a>
+          ) : undefined
+        }
+        expectedAmount={formatBaht(selectedMeta.expectedNum)}
+        enteredAmount={formatBaht(selectedMeta.enteredNum)}
+        transferDateTime={selectedMeta.transferDateTime}
+        bankName={selectedMeta.bankName}
+        isAmountMatched={selectedMeta.isAmountMatched}
+        rejectionReason={selectedOrder.rejectionReason}
+        disabled={selectedOrder.status !== "pending"}
+        approveLabel={
+          selectedOrder.status === "verified"
+            ? "อนุมัติแล้ว"
+            : "อนุมัติการชำระเงิน"
+        }
+        rejectLabel={
+          selectedOrder.status === "rejected"
+            ? "ปฏิเสธแล้ว"
+            : "ปฏิเสธสลิป"
+        }
+        isApproving={pendingAction === "verified"}
+        isRejecting={pendingAction === "rejected"}
+        onApprove={() => handleApproveOrder(selectedOrder)}
+        onReject={() => openRejectModal(selectedOrder)}
+        onZoomClick={() => setIsZoomModalOpen(true)}
+        onClose={onClosePanel}
+        embedded={embedded}
+      />
+    );
+  };
+
   // เมนูเดียวกัน ใช้ทั้งแถบด้านข้าง (จอใหญ่) และเมนูเลื่อนออกมา (มือถือ)
   const adminNav = (
     <AdminNav
@@ -337,29 +434,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
               </p>
             </div>
 
-            {/* ดาวน์โหลดไฟล์ Excel จากฐานข้อมูล (ใช้ <a> ธรรมดา เพราะเป็นการดาวน์โหลดไฟล์ ไม่ใช่เปลี่ยนหน้า) */}
-            <a
-              href="/api/admin/orders/export"
-              download
-              className="inline-flex items-center justify-center gap-2 h-[42px] px-4 rounded-[10px] bg-[#800020] text-white font-sans font-semibold text-[14px] hover:bg-[#6A001A] transition-colors shrink-0 self-start sm:self-auto"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              ส่งออก Excel
-            </a>
+            <ExportExcelButton />
           </div>
 
           {/* การ์ดสรุปสถิติด้านบน (Admin Cards - อัปเดตอัตโนมัติ) */}
@@ -401,56 +476,17 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
               <AdminOrderTable
                 orders={orders}
                 selectedOrderId={selectedOrderId ?? undefined}
-                onSelectOrder={(order) => setSelectedOrderId(order.id)}
+                onSelectOrder={handleSelectOrder}
               />
             </div>
 
-            {/* แผงตรวจสอบสลิปฝั่งขวา (อัปเดตตามแถวที่คลิก) */}
+            {/* แผงตรวจสอบสลิปฝั่งขวา (แสดงเฉพาะจอคอมพิวเตอร์ >= 1280px; จอเล็กกว่าใช้ Bottom Sheet ด้านล่าง) */}
             {selectedOrder && selectedMeta ? (
-              <div className="w-full xl:w-[530px] 2xl:w-[550px] shrink-0">
-                <AdminDetail
-                  orderNumber={selectedOrder.orderNumber}
-                  slipImageUrl={isSelectedPdf ? undefined : selectedOrder.slipUrl}
-                  customSlipPreview={
-                    isSelectedPdf ? (
-                      <a
-                        href={selectedOrder.slipUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex h-[300px] w-full flex-col items-center justify-center gap-2 rounded-[6px] border border-[#E6DDDA] bg-[#F3EEEC] text-sm font-semibold text-[#800020] hover:underline"
-                      >
-                        <span className="text-3xl" aria-hidden="true">📄</span>
-                        เปิดไฟล์สลิป (PDF)
-                      </a>
-                    ) : undefined
-                  }
-                  expectedAmount={formatBaht(selectedMeta.expectedNum)}
-                  enteredAmount={formatBaht(selectedMeta.enteredNum)}
-                  transferDateTime={selectedMeta.transferDateTime}
-                  bankName={selectedMeta.bankName}
-                  isAmountMatched={selectedMeta.isAmountMatched}
-                  rejectionReason={selectedOrder.rejectionReason}
-                  disabled={selectedOrder.status !== "pending"}
-                  approveLabel={
-                    selectedOrder.status === "verified"
-                      ? "อนุมัติแล้ว"
-                      : "อนุมัติการชำระเงิน"
-                  }
-                  rejectLabel={
-                    selectedOrder.status === "rejected"
-                      ? "ปฏิเสธแล้ว"
-                      : "ปฏิเสธสลิป"
-                  }
-                  isApproving={pendingAction === "verified"}
-                  isRejecting={pendingAction === "rejected"}
-                  onApprove={() => handleApproveOrder(selectedOrder)}
-                  onReject={() => openRejectModal(selectedOrder)}
-                  onZoomClick={() => setIsZoomModalOpen(true)}
-                  onClose={() => setSelectedOrderId(null)}
-                />
+              <div className="hidden xl:block w-[530px] 2xl:w-[550px] shrink-0 xl:sticky xl:top-6">
+                {renderAdminDetail(() => setSelectedOrderId(null))}
               </div>
             ) : (
-              <div className="box-border flex flex-col items-center justify-center p-[24px] gap-[12px] w-full max-w-[550px] xl:w-[530px] 2xl:w-[550px] min-h-[300px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] text-center shadow-sm shrink-0">
+              <div className="hidden xl:flex box-border flex-col items-center justify-center p-[24px] gap-[12px] w-[530px] 2xl:w-[550px] min-h-[300px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] text-center shadow-sm shrink-0">
                 <div className="w-12 h-12 rounded-full bg-[#F7E9EC] text-[#800020] flex items-center justify-center">
                   <svg
                     width="22"
@@ -526,6 +562,27 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
           </section>
         </main>
       </div>
+
+      {/* Bottom Sheet แผงตรวจสอบสลิปสำหรับหน้าจอมือถือ/แท็บเล็ต (< 1280px) */}
+      {isMobileSheetOpen && selectedOrder && selectedMeta && (
+        <div
+          className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 xl:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`ตรวจสลิป ${selectedOrder.orderNumber}`}
+          onClick={() => setIsMobileSheetOpen(false)}
+        >
+          <div
+            className="flex max-h-[85dvh] w-full max-w-[580px] flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mt-2.5 mb-1 h-1 w-10 shrink-0 rounded-full bg-zinc-300" aria-hidden="true" />
+            <div className="overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+              {renderAdminDetail(() => setIsMobileSheetOpen(false), true)}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal กรอกเหตุผลการปฏิเสธสลิป (บังคับกรอกทุกครั้ง) */}
       {rejectingOrder && (

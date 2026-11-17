@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS } from "@/components/AdminNav";
 import AdminCard from "@/components/AdminCard";
 import PickupOrderTable, { type PickupOrderRecord } from "@/components/PickupOrderTable";
 import PickupDetail from "@/components/PickupDetail";
+import ExportExcelButton from "@/components/ExportExcelButton";
 import { isValidSize, parseSizeQuantityText, SIZES, type Size } from "@/lib/pricing";
 import { setOrderPickupStatus } from "@/server/actions/orders";
 import { logout } from "@/server/actions/auth";
@@ -114,6 +115,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
   const [isSlipModalOpen, setIsSlipModalOpen] = useState<boolean>(false);
+  const [isMobileSheetOpen, setIsMobileSheetOpen] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const [, startTransition] = useTransition();
 
@@ -206,6 +208,64 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
     () => orders.find((o) => o.id === selectedOrderId) ?? null,
     [orders, selectedOrderId]
   );
+
+  // ล็อกการเลื่อนหน้าหลังเมื่อ Bottom Sheet เปิดอยู่บนจอมือถือ/แท็บเล็ต (< 1280px) และรองรับปุ่ม Esc
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mediaQuery = window.matchMedia("(max-width: 1279px)");
+
+    const syncScrollLock = () => {
+      if (mediaQuery.matches && isMobileSheetOpen && selectedOrder) {
+        document.body.style.overflow = "hidden";
+      } else {
+        document.body.style.overflow = "";
+        if (!mediaQuery.matches && isMobileSheetOpen) {
+          setIsMobileSheetOpen(false);
+        }
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (isSlipModalOpen) {
+        setIsSlipModalOpen(false);
+      } else if (isMobileSheetOpen) {
+        setIsMobileSheetOpen(false);
+      }
+    };
+
+    syncScrollLock();
+    mediaQuery.addEventListener("change", syncScrollLock);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      mediaQuery.removeEventListener("change", syncScrollLock);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [isMobileSheetOpen, isSlipModalOpen, selectedOrder]);
+
+  const handleSelectOrder = (order: PickupOrderRecord) => {
+    setSelectedOrderId(order.id);
+    if (typeof window !== "undefined" && window.innerWidth < 1280) {
+      setIsMobileSheetOpen(true);
+    }
+  };
+
+  const renderPickupDetail = (onClosePanel: () => void, embedded = false) => {
+    if (!selectedOrder) return null;
+    return (
+      <PickupDetail
+        order={selectedOrder}
+        formattedAmount={formatBaht(selectedOrder.amount)}
+        isSubmitting={pendingOrderId === selectedOrder.id}
+        onMarkPickedUp={() => handleSetPickup(selectedOrder, true)}
+        onCancelPickup={() => handleSetPickup(selectedOrder, false)}
+        onViewSlip={() => setIsSlipModalOpen(true)}
+        onClose={onClosePanel}
+        embedded={embedded}
+      />
+    );
+  };
 
   const handleSetPickup = (order: PickupOrderRecord, pickedUp: boolean) => {
     setPendingOrderId(order.id);
@@ -343,24 +403,17 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
 
         <main className="flex-1 px-4 sm:px-8 lg:px-10 py-6 sm:py-8 max-w-7xl w-full">
           {/* 1. Top Header Bar (หัวข้อหน้า + ปุ่มส่งออก Excel) */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#E6DDDA]">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-[#E6DDDA]">
             <div className="flex flex-col gap-1">
               <h1 className="font-heading font-semibold text-[24px] sm:text-[28px] leading-[32px] sm:leading-[36px] text-[#1F1A1C]">
                 การรับเสื้อและส่งมอบ
               </h1>
-              <p className="font-sans text-[14px] sm:text-[15px] leading-[22px] text-[#6D6E70]">
+              <p className="font-sans text-[15px] leading-[24px] text-[#6D6E70]">
                 รอบสั่งจอง: เสื้อโปโลสำนักวิชาฯ · จุดลงทะเบียนรับเสื้อ โถงอาคารวิศวกรรมศาสตร์
               </p>
             </div>
 
-            {/* ปุ่มส่งออก Excel (พื้นขาว ขอบสีเลือดหมู ตามดีไซน์ FigCraft) */}
-            <a
-              href="/api/admin/orders/export"
-              download
-              className="inline-flex items-center justify-center h-[40px] px-4 rounded-[10px] bg-[#FFFFFF] border-[1.5px] border-[#800020] text-[#800020] font-sans font-semibold text-[13px] hover:bg-[#800020]/5 transition-colors shrink-0 self-start sm:self-auto no-underline"
-            >
-              ส่งออก Excel
-            </a>
+            <ExportExcelButton />
           </div>
 
           {/* 2. KPI Summary Row (ใช้ AdminCard เดิมทั้ง 4 การ์ด) */}
@@ -402,7 +455,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
                 selectedOrderId={selectedOrderId ?? undefined}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
-                onSelectOrder={(order) => setSelectedOrderId(order.id)}
+                onSelectOrder={handleSelectOrder}
               />
 
               {/* การ์ดยอดรับเสื้อแยกตามไซซ์ (เช็กสต็อกหน้างาน) */}
@@ -451,18 +504,10 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
               </section>
             </div>
 
-            {/* คอลัมน์ขวา: แผงส่งมอบเสื้อ (Right Inspector Panel) */}
-            <div className="w-full xl:w-[348px] shrink-0">
+            {/* คอลัมน์ขวา: แผงส่งมอบเสื้อ (แสดงเฉพาะจอคอมพิวเตอร์ >= 1280px; จอเล็กกว่าใช้ Bottom Sheet ด้านล่าง) */}
+            <div className="hidden xl:block w-[348px] shrink-0 xl:sticky xl:top-6">
               {selectedOrder ? (
-                <PickupDetail
-                  order={selectedOrder}
-                  formattedAmount={formatBaht(selectedOrder.amount)}
-                  isSubmitting={pendingOrderId === selectedOrder.id}
-                  onMarkPickedUp={() => handleSetPickup(selectedOrder, true)}
-                  onCancelPickup={() => handleSetPickup(selectedOrder, false)}
-                  onViewSlip={() => setIsSlipModalOpen(true)}
-                  onClose={() => setSelectedOrderId(null)}
-                />
+                renderPickupDetail(() => setSelectedOrderId(null))
               ) : (
                 <div className="box-border flex flex-col items-center justify-center p-[24px] gap-[12px] w-full min-h-[300px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] text-center shadow-sm">
                   <div className="w-12 h-12 rounded-full bg-[#F7E9EC] text-[#800020] flex items-center justify-center">
@@ -490,6 +535,27 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
           </div>
         </main>
       </div>
+
+      {/* Bottom Sheet แผงส่งมอบเสื้อสำหรับหน้าจอมือถือ/แท็บเล็ต (< 1280px) */}
+      {isMobileSheetOpen && selectedOrder && (
+        <div
+          className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 xl:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`ส่งมอบเสื้อ ${selectedOrder.orderNumber}`}
+          onClick={() => setIsMobileSheetOpen(false)}
+        >
+          <div
+            className="flex max-h-[85dvh] w-full max-w-[540px] flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mt-2.5 mb-1 h-1 w-10 shrink-0 rounded-full bg-zinc-300" aria-hidden="true" />
+            <div className="overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+              {renderPickupDetail(() => setIsMobileSheetOpen(false), true)}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal ดูหลักฐานการชำระเงิน (สลิป) */}
       {isSlipModalOpen && selectedOrder && (
