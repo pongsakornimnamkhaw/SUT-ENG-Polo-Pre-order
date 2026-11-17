@@ -9,6 +9,7 @@ import { formatOrderNumber, MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
 import { calculateTotal, isValidQuantity, isValidSize } from "@/lib/pricing";
 import { createPromptPayQrDataUrl, isValidPromptPayId } from "@/server/services/promptpay";
 import { changeOrderStatus } from "@/server/services/order-status";
+import { updateOrderPickup } from "@/server/services/order-pickup";
 
 /** ขอเลขคำสั่งซื้อใหม่ เช่น "ENG-000001" (เรียกตอนกด "ถัดไป: ชำระเงิน" ในหน้าเลือกไซซ์) */
 export async function reserveOrderNumber(): Promise<string> {
@@ -61,6 +62,44 @@ export async function setOrderStatus(
     return result.ok ? { ok: true } : { ok: false, error: "notFound" };
   } catch (error) {
     console.error("setOrderStatus failed", error);
+    return { ok: false };
+  }
+}
+
+export type SetOrderPickupResult =
+  | { ok: true; pickedUpAt: string | null }
+  | { ok: false; error?: "notFound" | "notVerified" };
+
+/**
+ * แอดมินบันทึกการรับเสื้อ (pickedUp = true) หรือยกเลิกการรับเสื้อ (pickedUp = false)
+ * เฉพาะคำสั่งซื้อที่อนุมัติการชำระเงินแล้ว (status = "verified") เท่านั้น
+ */
+export async function setOrderPickupStatus(
+  orderId: string,
+  pickedUp: boolean
+): Promise<SetOrderPickupResult> {
+  const admin = await requireAdmin();
+  if (typeof pickedUp !== "boolean") {
+    return { ok: false };
+  }
+
+  try {
+    const db = await getDb();
+    const result = await updateOrderPickup(db, {
+      adminId: admin.id,
+      adminName: admin.fullName,
+      orderId,
+      pickedUp,
+    });
+    if (!result.ok) {
+      return { ok: false, error: result.error };
+    }
+    return {
+      ok: true,
+      pickedUpAt: result.pickedUpAt ? result.pickedUpAt.toISOString() : null,
+    };
+  } catch (error) {
+    console.error("setOrderPickupStatus failed", error);
     return { ok: false };
   }
 }

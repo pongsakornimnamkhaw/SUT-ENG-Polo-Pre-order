@@ -31,7 +31,7 @@ export const shirtSize = pgEnum("shirt_size", ["S", "M", "L", "XL", "2XL", "3XL"
  * การกระทำของแอดมินที่บันทึกลง admin_logs
  * ต้องการบันทึกการกระทำใหม่ → เพิ่มค่าในนี้ แล้วรัน `npm run db:generate`
  */
-export const adminAction = pgEnum("admin_action", ["order_status_changed"]);
+export const adminAction = pgEnum("admin_action", ["order_status_changed", "order_picked_up"]);
 
 /** ตัวนับเลขคำสั่งซื้อ ใช้สร้างเลข ENG-000001, ENG-000002, ... ไม่ซ้ำกันแม้หลายคนสั่งพร้อมกัน */
 export const orderNumberSeq = pgSequence("order_number_seq", { startWith: 1 });
@@ -80,6 +80,10 @@ export const orders = pgTable(
     status: orderStatus("status").notNull().default("pending"),
     /** เหตุผลที่แอดมินปฏิเสธสลิปล่าสุด (มีค่าเฉพาะเมื่อ status = 'rejected') */
     rejectionReason: text("rejection_reason"),
+    /** วันเวลาที่นักศึกษามารับเสื้อแล้ว (null = ยังไม่รับเสื้อ) */
+    pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
+    /** แอดมินที่กดส่งมอบเสื้อ */
+    pickedUpBy: uuid("picked_up_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -138,6 +142,8 @@ export type AdminLogDetails = {
   from?: (typeof orderStatus.enumValues)[number];
   /** สถานะหลังเปลี่ยน */
   to?: (typeof orderStatus.enumValues)[number];
+  /** สถานะการรับเสื้อหลังเปลี่ยน (true = รับเสื้อแล้ว, false = ยกเลิกการรับเสื้อ) */
+  pickedUp?: boolean;
 };
 
 /**

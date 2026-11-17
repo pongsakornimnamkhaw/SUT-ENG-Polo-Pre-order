@@ -4,7 +4,7 @@ import type { Database } from "@/server/db";
 import { adminLogs, orders } from "@/server/db/schema";
 import { requireAdmin } from "@/server/auth/session";
 import { MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
-import { getPaymentQr, setOrderStatus } from "@/server/actions/orders";
+import { getPaymentQr, setOrderPickupStatus, setOrderStatus } from "@/server/actions/orders";
 import { createTestDb, findOrder, seedAdmin, seedSampleOrders } from "../../../test/helpers/test-db";
 
 // orders.ts มีฟังก์ชันที่ต้องล็อกอิน (ใช้ cookie ของ Next.js) จึงใช้ของปลอมแทนในเทสต์
@@ -163,5 +163,28 @@ describe("setOrderStatus", () => {
     expect((await findOrder(testDb.current!, "ENG-000003")).status).toBe("rejected");
 
     consoleError.mockRestore();
+  });
+
+  it("setOrderPickupStatus: บันทึกรับเสื้อและยกเลิกการรับเสื้อ พร้อมคืน pickedUpAt เป็น ISO string", async () => {
+    loginAs(adminId);
+    const order = await findOrder(testDb.current!, "ENG-000001"); // verified
+
+    const pickupRes = await setOrderPickupStatus(order.id, true);
+    expect(pickupRes.ok).toBe(true);
+    if (!pickupRes.ok) return;
+    expect(typeof pickupRes.pickedUpAt).toBe("string");
+
+    const cancelRes = await setOrderPickupStatus(order.id, false);
+    expect(cancelRes).toEqual({ ok: true, pickedUpAt: null });
+  });
+
+  it("setOrderPickupStatus: คำสั่งซื้อที่ยังไม่อนุมัติ → notVerified", async () => {
+    loginAs(adminId);
+    const rejectedOrder = await findOrder(testDb.current!, "ENG-000003"); // rejected
+
+    expect(await setOrderPickupStatus(rejectedOrder.id, true)).toEqual({
+      ok: false,
+      error: "notVerified",
+    });
   });
 });

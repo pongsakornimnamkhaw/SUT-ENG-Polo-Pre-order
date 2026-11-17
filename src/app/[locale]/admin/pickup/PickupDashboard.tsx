@@ -1,0 +1,573 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import Image from "next/image";
+import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS } from "@/components/AdminNav";
+import AdminCard from "@/components/AdminCard";
+import PickupOrderTable, { type PickupOrderRecord } from "@/components/PickupOrderTable";
+import PickupDetail from "@/components/PickupDetail";
+import { setOrderPickupStatus } from "@/server/actions/orders";
+import { logout } from "@/server/actions/auth";
+
+export type PoloSize = "S" | "M" | "L" | "XL" | "2XL" | "3XL";
+
+const POLO_SIZES: PoloSize[] = ["S", "M", "L", "XL", "2XL", "3XL"];
+
+interface SizePickupProgressItem {
+  size: PoloSize;
+  pickedUp: number;
+  total: number;
+}
+
+const thaiDateKeyFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Bangkok",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const thaiDateTimeFormatter = new Intl.DateTimeFormat("th-TH", {
+  timeZone: "Asia/Bangkok",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+const thaiTimeFormatter = new Intl.DateTimeFormat("th-TH", {
+  timeZone: "Asia/Bangkok",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function parseOrderSizeAndQty(order: PickupOrderRecord): { size: PoloSize | null; qty: number } {
+  if (
+    order.size &&
+    POLO_SIZES.includes(order.size as PoloSize) &&
+    typeof order.quantity === "number"
+  ) {
+    return { size: order.size as PoloSize, qty: order.quantity };
+  }
+  const match = order.sizeText
+    .trim()
+    .match(/^(S|M|L|XL|2XL|3XL)\s*[×xX*]\s*(\d+)$/i);
+  if (match) {
+    return {
+      size: match[1].toUpperCase() as PoloSize,
+      qty: parseInt(match[2], 10) || 1,
+    };
+  }
+  return { size: null, qty: 1 };
+}
+
+function calculateSizePickupProgress(orders: PickupOrderRecord[]): {
+  items: SizePickupProgressItem[];
+  totalPickedUpShirts: number;
+  totalEligibleShirts: number;
+} {
+  const totalBySize: Record<PoloSize, number> = {
+    S: 0,
+    M: 0,
+    L: 0,
+    XL: 0,
+    "2XL": 0,
+    "3XL": 0,
+  };
+  const pickedBySize: Record<PoloSize, number> = {
+    S: 0,
+    M: 0,
+    L: 0,
+    XL: 0,
+    "2XL": 0,
+    "3XL": 0,
+  };
+
+  orders
+    .filter((o) => o.status === "verified")
+    .forEach((order) => {
+      const { size, qty } = parseOrderSizeAndQty(order);
+      if (size) {
+        totalBySize[size] += qty;
+        if (order.pickedUpAtIso) {
+          pickedBySize[size] += qty;
+        }
+      }
+    });
+
+  const items: SizePickupProgressItem[] = POLO_SIZES.map((size) => ({
+    size,
+    pickedUp: pickedBySize[size],
+    total: totalBySize[size],
+  }));
+
+  const totalPickedUpShirts = items.reduce((sum, i) => sum + i.pickedUp, 0);
+  const totalEligibleShirts = items.reduce((sum, i) => sum + i.total, 0);
+
+  return { items, totalPickedUpShirts, totalEligibleShirts };
+}
+
+function formatBaht(val: string | number) {
+  const num = Number(val);
+  if (Number.isNaN(num)) return `${val} บาท`;
+  return `${num.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} บาท`;
+}
+
+type PickupDashboardProps = {
+  initialOrders: PickupOrderRecord[];
+  admin: { name: string; email: string };
+};
+
+export default function PickupDashboard({ initialOrders, admin }: PickupDashboardProps) {
+  const [orders, setOrders] = useState<PickupOrderRecord[]>(initialOrders);
+  const firstReadyOrder = useMemo(
+    () =>
+      initialOrders.find((o) => o.status === "verified" && !o.pickedUpAtIso) ??
+      initialOrders[0] ??
+      null,
+    [initialOrders]
+  );
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
+    firstReadyOrder?.id ?? null
+  );
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
+  const [isSlipModalOpen, setIsSlipModalOpen] = useState<boolean>(false);
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const [, startTransition] = useTransition();
+
+  // คำนวณสถิติรวมทั้งระบบสำหรับการ์ด KPI 4 ใบ และตัวเลข Badge บน Sidebar
+  const stats = useMemo(() => {
+    const eligibleOrders = orders.filter((o) => o.status === "verified");
+    const eligibleCount = eligibleOrders.length;
+    const eligibleShirts = eligibleOrders.reduce(
+      (sum, o) => sum + parseOrderSizeAndQty(o).qty,
+      0
+    );
+
+    const readyCount = eligibleOrders.filter((o) => !o.pickedUpAtIso).length;
+    const pickedUpOrders = eligibleOrders.filter((o) => Boolean(o.pickedUpAtIso));
+    const pickedUpCount = pickedUpOrders.length;
+    const pickedUpPercent =
+      eligibleCount > 0 ? ((pickedUpCount / eligibleCount) * 100).toFixed(1) : "0.0";
+
+    const now = new Date();
+    const todayKey = thaiDateKeyFormatter.format(now);
+    const oneHourAgoMs = now.getTime() - 60 * 60 * 1000;
+
+    let pickedUpTodayCount = 0;
+    let pickedUpLastHourCount = 0;
+
+    for (const order of pickedUpOrders) {
+      if (!order.pickedUpAtIso) continue;
+      const dt = new Date(order.pickedUpAtIso);
+      if (Number.isNaN(dt.getTime())) continue;
+      if (thaiDateKeyFormatter.format(dt) === todayKey) {
+        pickedUpTodayCount += 1;
+      }
+      if (dt.getTime() >= oneHourAgoMs) {
+        pickedUpLastHourCount += 1;
+      }
+    }
+
+    const pendingSlipCount = orders.filter((o) => o.status === "pending").length;
+
+    return {
+      eligibleCount,
+      eligibleShirts,
+      readyCount,
+      pickedUpCount,
+      pickedUpPercent,
+      pickedUpTodayCount,
+      pickedUpLastHourCount,
+      pendingSlipCount,
+    };
+  }, [orders]);
+
+  // กรองคำสั่งซื้อตามช่องค้นหา (เลขที่คำสั่งซื้อ, ชื่อ, รหัสนักศึกษา, อีเมล)
+  const searchedOrders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return orders;
+    return orders.filter(
+      (o) =>
+        o.orderNumber.toLowerCase().includes(q) ||
+        o.studentName.toLowerCase().includes(q) ||
+        o.studentId.toLowerCase().includes(q) ||
+        (o.studentEmail?.toLowerCase().includes(q) ?? false)
+    );
+  }, [orders, searchQuery]);
+
+  // ยอดรับเสื้อแยกตามไซซ์ (เช็กสต็อกหน้างาน)
+  const sizeProgress = useMemo(() => calculateSizePickupProgress(orders), [orders]);
+
+  // ซิงค์ตัวเลข Badge บน Sidebar (ภาพรวม = สลิปรอตรวจ, การรับเสื้อ = พร้อมรับเสื้อ)
+  const navItems = useMemo(
+    () =>
+      DEFAULT_ADMIN_NAV_ITEMS.map((item) => {
+        if (item.id === "overview") {
+          return { ...item, badge: stats.pendingSlipCount, isActive: false };
+        }
+        if (item.id === "pickup") {
+          return {
+            ...item,
+            badge: stats.readyCount,
+            badgeBgColor: "#F26522",
+            badgeTextColor: "#FFFFFF",
+            isActive: true,
+          };
+        }
+        return item;
+      }),
+    [stats.pendingSlipCount, stats.readyCount]
+  );
+
+  const selectedOrder = useMemo(
+    () => orders.find((o) => o.id === selectedOrderId) ?? null,
+    [orders, selectedOrderId]
+  );
+
+  const handleSetPickup = (order: PickupOrderRecord, pickedUp: boolean) => {
+    setPendingOrderId(order.id);
+    startTransition(async () => {
+      const result = await setOrderPickupStatus(order.id, pickedUp);
+      setPendingOrderId(null);
+      if (!result.ok) {
+        if (result.error === "notVerified") {
+          window.alert("คำสั่งซื้อนี้ยังไม่ได้อนุมัติสลิป จึงยังไม่สามารถบันทึกการรับเสื้อได้");
+        } else {
+          window.alert("บันทึกสถานะการรับเสื้อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        }
+        return;
+      }
+
+      const nextIso = result.pickedUpAt;
+      const nextDate = nextIso ? new Date(nextIso) : null;
+      const pickedUpTimeText = nextDate ? `${thaiTimeFormatter.format(nextDate)} น.` : undefined;
+      const pickedUpDateTimeText = nextDate ? thaiDateTimeFormatter.format(nextDate) : undefined;
+
+      setOrders((prev) =>
+        prev.map((item) =>
+          item.id === order.id
+            ? {
+                ...item,
+                pickedUpAtIso: nextIso,
+                pickedUpTimeText,
+                pickedUpDateTimeText,
+              }
+            : item
+        )
+      );
+    });
+  };
+
+  const isSelectedPdf = selectedOrder?.slipMimeType === "application/pdf";
+
+  const adminNav = (
+    <AdminNav
+      activeId="pickup"
+      navItems={navItems}
+      user={{
+        name: admin.name,
+        email: admin.email,
+        avatarInitial: admin.name.charAt(0),
+        avatarBg: "#800020",
+      }}
+      logoutHref=""
+      onLogout={() => startTransition(() => logout())}
+    />
+  );
+
+  return (
+    <div className="flex min-h-screen bg-page">
+      {/* Sidebar เมนูระบบหลังบ้าน — แสดงเฉพาะจอตั้งแต่ lg (1024px) */}
+      <div className="sticky top-0 hidden h-screen shrink-0 z-20 lg:block">{adminNav}</div>
+
+      {/* มือถือ/แท็บเล็ต: เมนูเลื่อนออกมาจากซ้าย */}
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="เมนูระบบหลังบ้าน"
+        >
+          <div className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />
+          <div
+            className="relative h-full w-fit overflow-y-auto bg-white shadow-xl"
+            onClick={(event) => {
+              if ((event.target as HTMLElement).closest("a")) setMenuOpen(false);
+            }}
+          >
+            {adminNav}
+            <button
+              type="button"
+              onClick={() => setMenuOpen(false)}
+              aria-label="ปิดเมนู"
+              className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full text-[#625B5D] hover:bg-[#F7E9EC] hover:text-[#800020] cursor-pointer"
+            >
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                className="size-4"
+                aria-hidden="true"
+              >
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* พื้นที่เนื้อหาหลัก (Main Content Area) */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* แถบบนสำหรับมือถือ/แท็บเล็ต */}
+        <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E6DDDA] bg-white px-4 lg:hidden">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="relative h-9 w-[140px] shrink-0">
+              <Image
+                src="/ENGi Lettermark-TH-Burgundy.png"
+                alt="สำนักวิชาวิศวกรรมศาสตร์ มทส."
+                fill
+                sizes="140px"
+                className="object-contain object-left"
+                priority
+              />
+            </div>
+            <span className="truncate rounded-[6px] bg-[#F7E9EC] px-2 py-0.5 text-[12px] font-semibold text-[#800020]">
+              Admin
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="เปิดเมนู"
+            aria-expanded={menuOpen}
+            className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E6DDDA] text-[#1E1A1B] hover:bg-[#FAF7F5] cursor-pointer"
+          >
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              className="size-5"
+              aria-hidden="true"
+            >
+              <path d="M3 5h14M3 10h14M3 15h14" />
+            </svg>
+          </button>
+        </div>
+
+        <main className="flex-1 px-4 sm:px-8 lg:px-10 py-6 sm:py-8 max-w-7xl w-full">
+          {/* 1. Top Header Bar (หัวข้อหน้า + ปุ่มส่งออก Excel) */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#E6DDDA]">
+            <div className="flex flex-col gap-1">
+              <h1 className="font-heading font-semibold text-[24px] sm:text-[28px] leading-[32px] sm:leading-[36px] text-[#1F1A1C]">
+                การรับเสื้อและส่งมอบ
+              </h1>
+              <p className="font-sans text-[14px] sm:text-[15px] leading-[22px] text-[#6D6E70]">
+                รอบสั่งจอง: เสื้อโปโลสำนักวิชาฯ · จุดลงทะเบียนรับเสื้อ โถงอาคารวิศวกรรมศาสตร์
+              </p>
+            </div>
+
+            {/* ปุ่มส่งออก Excel (พื้นขาว ขอบสีเลือดหมู ตามดีไซน์ FigCraft) */}
+            <a
+              href="/api/admin/orders/export"
+              download
+              className="inline-flex items-center justify-center h-[40px] px-4 rounded-[10px] bg-[#FFFFFF] border-[1.5px] border-[#800020] text-[#800020] font-sans font-semibold text-[13px] hover:bg-[#800020]/5 transition-colors shrink-0 self-start sm:self-auto no-underline"
+            >
+              ส่งออก Excel
+            </a>
+          </div>
+
+          {/* 2. KPI Summary Row (ใช้ AdminCard เดิมทั้ง 4 การ์ด) */}
+          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <AdminCard
+              title="มีสิทธิ์รับเสื้อทั้งหมด"
+              value={stats.eligibleCount}
+              unit="รายการ"
+              subtext={`ชำระเงินอนุมัติแล้ว (รวม ${stats.eligibleShirts} ตัว)`}
+            />
+            <AdminCard
+              title="รอรับเสื้อ"
+              value={stats.readyCount}
+              unit="รายการ"
+              subtext="พร้อมส่งมอบหน้างาน"
+              subtextColor="#A67436"
+            />
+            <AdminCard
+              title="รับเสื้อแล้ว"
+              value={stats.pickedUpCount}
+              unit="รายการ"
+              subtext={`${stats.pickedUpPercent}% ส่งมอบสำเร็จ`}
+              subtextColor="#16794C"
+            />
+            <AdminCard
+              title="ส่งมอบวันนี้"
+              value={stats.pickedUpTodayCount}
+              unit="รายการ"
+              subtext={`+${stats.pickedUpLastHourCount} รายการในชั่วโมงล่าสุด`}
+            />
+          </div>
+
+          {/* 3. Split Workspace Container: คอลัมน์ซ้าย (ตาราง + สต็อกไซซ์) | คอลัมน์ขวา (แผงส่งมอบเสื้อ) */}
+          <div className="mt-6 flex flex-col xl:flex-row items-start gap-[20px] w-full">
+            {/* คอลัมน์ซ้าย */}
+            <div className="flex flex-col gap-[18px] flex-1 w-full min-w-0">
+              <PickupOrderTable
+                orders={searchedOrders}
+                selectedOrderId={selectedOrderId ?? undefined}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                onSelectOrder={(order) => setSelectedOrderId(order.id)}
+              />
+
+              {/* การ์ดยอดรับเสื้อแยกตามไซซ์ (เช็กสต็อกหน้างาน) */}
+              <section className="box-border flex flex-col items-start p-[20px] gap-[12px] w-full bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] shadow-sm">
+                <div className="flex flex-row justify-between items-center w-full">
+                  <h2 className="font-heading font-semibold text-[16px] leading-[24px] text-[#1F1A1C] m-0">
+                    ยอดรับเสื้อแยกตามไซซ์ (เช็กสต็อกหน้างาน)
+                  </h2>
+                  <span className="font-sans font-medium text-[12px] leading-[18px] text-[#6D6E70]">
+                    ส่งมอบแล้ว {sizeProgress.totalPickedUpShirts} / {sizeProgress.totalEligibleShirts} ตัว
+                  </span>
+                </div>
+
+                {sizeProgress.items.map((item) => {
+                  const percent =
+                    item.total === 0
+                      ? 0
+                      : Math.min(100, Math.round((item.pickedUp / item.total) * 100));
+
+                  return (
+                    <div
+                      key={item.size}
+                      className="flex flex-row items-center gap-[12px] w-full h-[20px]"
+                    >
+                      <div className="w-[32px] shrink-0">
+                        <span className="font-sans font-semibold text-[13px] leading-[20px] text-[#1F1A1C]">
+                          {item.size}
+                        </span>
+                      </div>
+
+                      <div className="flex-1 h-[10px] bg-[#F3EEEC] rounded-full overflow-hidden">
+                        <div
+                          className="h-[10px] bg-[#800020] rounded-full transition-all duration-300 ease-out"
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+
+                      <div className="w-[64px] shrink-0 text-right">
+                        <span className="font-sans font-semibold text-[12px] leading-[18px] text-[#1F1A1C]">
+                          {item.pickedUp} / {item.total}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+            </div>
+
+            {/* คอลัมน์ขวา: แผงส่งมอบเสื้อ (Right Inspector Panel) */}
+            <div className="w-full xl:w-[348px] shrink-0">
+              {selectedOrder ? (
+                <PickupDetail
+                  order={selectedOrder}
+                  formattedAmount={formatBaht(selectedOrder.amount)}
+                  isSubmitting={pendingOrderId === selectedOrder.id}
+                  onMarkPickedUp={() => handleSetPickup(selectedOrder, true)}
+                  onCancelPickup={() => handleSetPickup(selectedOrder, false)}
+                  onViewSlip={() => setIsSlipModalOpen(true)}
+                  onClose={() => setSelectedOrderId(null)}
+                />
+              ) : (
+                <div className="box-border flex flex-col items-center justify-center p-[24px] gap-[12px] w-full min-h-[300px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] text-center shadow-sm">
+                  <div className="w-12 h-12 rounded-full bg-[#F7E9EC] text-[#800020] flex items-center justify-center">
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                      <path d="m3.3 7 8.7 5 8.7-5" />
+                      <path d="M12 22V12" />
+                    </svg>
+                  </div>
+                  <p className="font-sans text-[14px] leading-[22px] text-[#8E8688]">
+                    คลิกเลือกคำสั่งซื้อในตารางเพื่อตรวจสอบไซซ์เสื้อและกดส่งมอบเสื้อ
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </main>
+      </div>
+
+      {/* Modal ดูหลักฐานการชำระเงิน (สลิป) */}
+      {isSlipModalOpen && selectedOrder && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setIsSlipModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-[16px] p-6 max-w-md w-full flex flex-col gap-4 shadow-xl border border-[#E6DDDA]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-heading font-semibold text-[18px] text-[#1E1A1B]">
+                  หลักฐานการชำระเงิน {selectedOrder.orderNumber}
+                </h3>
+                <p className="font-sans text-[13px] text-[#625B5D]">
+                  {selectedOrder.studentName} ({selectedOrder.studentId})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSlipModalOpen(false)}
+                className="w-8 h-8 rounded-full hover:bg-[#F3EEEC] flex items-center justify-center text-[#625B5D] cursor-pointer border-0"
+              >
+                ✕
+              </button>
+            </div>
+
+            {selectedOrder.slipUrl && isSelectedPdf ? (
+              <iframe
+                src={selectedOrder.slipUrl}
+                title="ไฟล์สลิป PDF"
+                className="w-full h-[460px] rounded-[12px] border border-[#E6DDDA]"
+              />
+            ) : selectedOrder.slipUrl ? (
+              <div className="relative w-full h-[460px] bg-[#F3EEEC] rounded-[12px] overflow-hidden border border-[#E6DDDA]">
+                <Image
+                  src={selectedOrder.slipUrl}
+                  alt="หลักฐานการชำระเงิน"
+                  fill
+                  unoptimized
+                  className="object-contain"
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center w-full h-[260px] bg-[#F3EEEC] border border-[#E6DDDA] rounded-[12px] text-[#6D6E70] font-sans text-[14px]">
+                ไม่พบไฟล์สลิปของคำสั่งซื้อนี้
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+

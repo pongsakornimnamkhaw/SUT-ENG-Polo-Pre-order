@@ -44,6 +44,7 @@ export async function changeOrderStatus(
       .set({
         status: input.status,
         rejectionReason: input.status === "rejected" ? (input.rejectionReason ?? null) : null,
+        ...(input.status === "rejected" ? { pickedUpAt: null, pickedUpBy: null } : {}),
         updatedAt: new Date(),
       })
       .where(eq(orders.id, input.orderId));

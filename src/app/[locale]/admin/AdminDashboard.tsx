@@ -151,13 +151,32 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
   // คำนวณยอดสั่งแยกตามไซซ์ (ใช้สั่งผลิต) ให้สัมพันธ์กับข้อมูลคำสั่งซื้อปัจจุบัน
   const sizeBreakdown = useMemo(() => calculateSizeBreakdown(orders), [orders]);
 
-  // ซิงค์ตัวเลข Badge บน Sidebar (เมนูภาพรวม)
+  // ซิงค์ตัวเลข Badge บน Sidebar (เมนูภาพรวม + เมนูการรับเสื้อ)
+  const readyPickupCount = useMemo(
+    () =>
+      orders.filter(
+        (o) =>
+          o.status === "verified" &&
+          !("pickedUpAtIso" in o && Boolean((o as { pickedUpAtIso?: string | null }).pickedUpAtIso))
+      ).length,
+    [orders]
+  );
+
   const navItems = useMemo(
     () =>
-      DEFAULT_ADMIN_NAV_ITEMS.map((item) =>
-        item.id === "overview" ? { ...item, badge: stats.pendingCount } : item
-      ),
-    [stats.pendingCount]
+      DEFAULT_ADMIN_NAV_ITEMS.map((item) => {
+        if (item.id === "overview") return { ...item, badge: stats.pendingCount };
+        if (item.id === "pickup") {
+          return {
+            ...item,
+            badge: readyPickupCount,
+            badgeBgColor: "#F26522",
+            badgeTextColor: "#FFFFFF",
+          };
+        }
+        return item;
+      }),
+    [stats.pendingCount, readyPickupCount]
   );
 
   // รายการคำสั่งซื้อที่กำลังถูกเลือกแสดงใน AdminDetail

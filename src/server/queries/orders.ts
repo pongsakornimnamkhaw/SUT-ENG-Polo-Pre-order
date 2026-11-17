@@ -97,6 +97,9 @@ export type AdminOrderRow = {
   orderNumber: string;
   studentName: string;
   studentId: string;
+  studentEmail?: string;
+  size?: schema.Order["size"];
+  quantity?: number;
   sizeText: string;
   amount: number;
   enteredAmount?: string;
@@ -109,6 +112,10 @@ export type AdminOrderRow = {
   status: "pending" | "verified" | "rejected";
   statusLabel: string;
   rejectionReason?: string | null;
+  updatedAtText?: string;
+  pickedUpAtIso?: string | null;
+  pickedUpTimeText?: string;
+  pickedUpDateTimeText?: string;
 };
 
 const thaiDateTime = new Intl.DateTimeFormat("th-TH", {
@@ -116,6 +123,13 @@ const thaiDateTime = new Intl.DateTimeFormat("th-TH", {
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+const thaiTimeOnly = new Intl.DateTimeFormat("th-TH", {
+  timeZone: "Asia/Bangkok",
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
@@ -135,6 +149,8 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       totalAmount: schema.orders.totalAmount,
       status: schema.orders.status,
       rejectionReason: schema.orders.rejectionReason,
+      pickedUpAt: schema.orders.pickedUpAt,
+      updatedAt: schema.orders.updatedAt,
       studentName: schema.users.fullName,
       studentId: schema.users.studentId,
       email: schema.users.email,
@@ -168,6 +184,9 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       orderNumber: order.orderNumber,
       studentName: order.studentName,
       studentId: order.studentId ?? order.email,
+      studentEmail: order.email,
+      size: order.size,
+      quantity: order.quantity,
       sizeText: `${order.size}×${order.quantity}`,
       amount: order.totalAmount,
       enteredAmount: slip?.amount,
@@ -180,6 +199,10 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       status: order.status,
       statusLabel: th.Status[order.status],
       rejectionReason: order.rejectionReason,
+      updatedAtText: thaiDateTime.format(order.updatedAt),
+      pickedUpAtIso: order.pickedUpAt ? order.pickedUpAt.toISOString() : null,
+      pickedUpTimeText: order.pickedUpAt ? `${thaiTimeOnly.format(order.pickedUpAt)} น.` : undefined,
+      pickedUpDateTimeText: order.pickedUpAt ? thaiDateTime.format(order.pickedUpAt) : undefined,
     };
   });
 }
