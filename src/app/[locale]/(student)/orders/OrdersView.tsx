@@ -42,18 +42,20 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
     <div className="flex flex-col w-full min-h-screen bg-page">
       <Header />
       <main className="flex flex-col flex-1">
-        <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[120px] py-6 lg:py-[32px]">
-          <h1 className="font-heading font-semibold text-[28px] sm:text-[34px] leading-[1.25] text-[#1E1A1B]">
-            {t("title")}
-          </h1>
-          <p className="mt-2 text-[16px] leading-[26.4px] text-[#625B5D]">
-            {t("subtitle")}
-          </p>
+        <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[120px] pt-6 lg:pt-[32px]">
+          <div className="pb-6 border-b border-[#E6DDDA]">
+            <h1 className="font-heading font-semibold text-[28px] sm:text-[34px] leading-[1.25] text-[#1E1A1B]">
+              {t("title")}
+            </h1>
+            <p className="mt-2 text-[16px] leading-[26.4px] text-[#625B5D]">
+              {t("subtitle")}
+            </p>
+          </div>
         </div>
 
         <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[120px]">
           {/* Status Filter Tabs (Figma: padding-top: 24px, gap: 8px) */}
-          <div className="flex flex-row items-center gap-[8px] pt-[8px] sm:pt-[24px] pb-1 overflow-x-auto w-full">
+          <div className="flex flex-row items-center gap-[8px] pt-[16px] sm:pt-[24px] pb-1 overflow-x-auto w-full">
             {STATUS_TABS.map((tabId) => {
               const isActive = activeStatus === tabId;
               const count = statusCounts[tabId] ?? 0;
