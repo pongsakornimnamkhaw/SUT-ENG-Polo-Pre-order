@@ -42,7 +42,7 @@ export default function FormField({ label , type , placeholder, name, defaultVal
     const input = (
         <input
             type={ isPassword && visible ? "text" : type }
-            className={`h-11 rounded-lg border border-zinc-200 bg-white px-3 placeholder:text-zinc-400 ${isPassword ? "w-full pr-11" : ""}`}
+            className={`h-12 rounded-[10px] border border-line bg-white px-3.5 text-ink transition-colors hover:border-line-strong placeholder:text-ink-faint ${isPassword ? "w-full pr-11" : ""}`}
             placeholder={ placeholder }
             name={ name }
             defaultValue={ defaultValue }
@@ -51,8 +51,8 @@ export default function FormField({ label , type , placeholder, name, defaultVal
     );
 
     return (
-        <label className="flex flex-col gap-1">
-            <span className="font-medium text-secondary">{ label }</span>
+        <label className="flex flex-col gap-1.5">
+            <span className="text-[14px] font-semibold text-ink">{label}</span>
             {isPassword ? (
                 <span className="relative block">
                     {input}
@@ -61,7 +61,7 @@ export default function FormField({ label , type , placeholder, name, defaultVal
                         onClick={() => setVisible((v) => !v)}
                         aria-label={ visible ? t("hidePassword") : t("showPassword") }
                         aria-pressed={ visible }
-                        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-zinc-400 hover:text-zinc-600 focus-visible:text-zinc-700 cursor-pointer"
+                        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-faint hover:text-ink-soft focus-visible:text-ink cursor-pointer"
                     >
                         <EyeIcon crossed={ visible } />
                     </button>

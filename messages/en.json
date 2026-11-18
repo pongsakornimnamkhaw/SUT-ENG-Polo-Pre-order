@@ -18,14 +18,16 @@
     "closeMenu": "Close menu",
     "mainMenu": "Main menu",
     "login": "Sign in",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "changePassword": "Change password"
   },
   "Footer": {
     "title": "Institute of Engineering",
     "subtitle": "Suranaree University of Technology",
-    "address": "111 University Avenue, Suranari, Mueang, Nakhon Ratchasima 30000",
-    "contact": "Tel. 0xx-xxx-xxxx · LINE @xxxxxx",
-    "copyright": "© 2026 Institute of Engineering, SUT"
+    "address": "Institute of Engineering\nAcademic Building 1\nSuranaree University of Technology\n\n111 University Avenue, Suranari Subdistrict\nMueang Nakhon Ratchasima District\nNakhon Ratchasima Province, 30000\nTHAILAND",
+    "copyright": "© 2026 Institute of Engineering, SUT",
+    "addressTitle": "Address",
+    "menuTitle": "Menu"
   },
   "Polo": {
     "name": "Institute of Engineering Polo",
@@ -35,7 +37,8 @@
   "Status": {
     "pending": "Pending review",
     "verified": "Verified",
-    "rejected": "Invalid information"
+    "rejected": "Invalid information",
+    "cancelled": "Cancelled"
   },
   "Stepper": {
     "size": "Choose size",
@@ -93,7 +96,6 @@
     "login": "Sign in"
   },
   "Home": {
-    "badge": "Pre-orders open today – until xx/xx",
     "heroTitle1": "Polo Shirt",
     "heroTitle2": "Institute of Engineering",
     "heroDesc1": "The official shirt of the Institute of Engineering, Suranaree University of Technology",
@@ -133,8 +135,8 @@
     "faqTitle": "FAQ",
     "faq": {
       "payment": {
-        "q": "How long do I have to pay?",
-        "a": "State the payment terms here, e.g. within 24 hours of ordering"
+        "q": "When do I need to pay?",
+        "a": "Pay by QR right after choosing your size, then upload the slip to confirm. Finish before pre-orders close — new orders can't be placed after that."
       },
       "pickup": {
         "q": "Where and when can I pick up my shirt?",
@@ -150,7 +152,11 @@
       }
     },
     "contact": "Contact: 044 223735 · pranitta@sut.ac.th",
-    "contactPerson": "Veerin Arthan - General Administration Officer"
+    "contactPerson": "Veerin Arthan - General Administration Officer",
+    "badgeOpen": "Pre-orders open",
+    "badgeOpenUntil": "Pre-orders open until {date}",
+    "badgeUpcoming": "Pre-orders open {date}",
+    "badgeClosed": "Pre-orders closed"
   },
   "SizePage": {
     "subtitle": "Institute of Engineering polo shirt, SUT",
@@ -176,7 +182,12 @@
     "sizeCol": "Size",
     "chestCol": "Chest",
     "lengthCol": "Length",
-    "reserveError": "Couldn't create the order. Please try again."
+    "reserveError": "Couldn't create the order. Please try again.",
+    "orderClosed": "Pre-orders closed",
+    "orderClosedBody": "This pre-order round has ended. Watch for the next round from the Institute.",
+    "orderNotOpen": "Pre-orders not open yet",
+    "orderNotOpenBody": "Pre-orders open on {date}",
+    "closesAt": "Closes {date}"
   },
   "PaymentPage": {
     "title": "Scan the QR to pay",
@@ -237,8 +248,16 @@
     "statusNote": {
       "pending": "Staff are reviewing your slip. The status will change to “Verified” once it has been checked.",
       "verified": "Your payment has been verified. Bring your student ID or order number to pick up your shirt at the times shown.",
-      "rejected": "The transfer details were incorrect. Please check them and submit a new slip."
-    }
+      "rejected": "The transfer details were incorrect. Please check them and submit a new slip.",
+      "cancelled": "You cancelled this order. If you have already paid, please contact staff for a refund."
+    },
+    "cancelOrder": "Cancel order",
+    "cancelConfirmTitle": "Cancel this order?",
+    "cancelConfirmBody": "This can't be undone. If you have already paid, contact staff for a refund.",
+    "cancelConfirmYes": "Yes, cancel",
+    "cancelKeep": "Keep order",
+    "cancelling": "Cancelling…",
+    "cancelError": "Couldn't cancel. The order may already be verified — please reload the page."
   },
   "TimePicker": {
     "placeholder": "Select time",
@@ -286,7 +305,8 @@
       "invalidFile": "Invalid slip file (JPG, PNG or PDF, up to 5 MB)",
       "orderNotFound": "Order not found. Please start a new order.",
       "alreadySubmitted": "A slip was already submitted for this order. Check its status on My Orders.",
-      "serverError": "Couldn't save. Please try again."
+      "serverError": "Couldn't save. Please try again.",
+      "orderClosed": "Pre-orders are closed, so new orders can no longer be placed."
     }
   },
   "OrdersPage": {
@@ -296,7 +316,8 @@
       "all": "All",
       "pending": "Pending review",
       "verified": "Verified",
-      "rejected": "Invalid information"
+      "rejected": "Invalid information",
+      "cancelled": "Cancelled"
     },
     "empty": "No orders in this category",
     "orderedAt": "Ordered {date}",
@@ -323,10 +344,24 @@
     "passwordLength": "Password must be at least 8 characters",
     "passwordMismatch": "Passwords do not match",
     "consent": "Please accept the data-use terms",
-    "duplicate": "An account with this email or student ID already exists"
+    "duplicate": "An account with this email or student ID already exists",
+    "tooManyAttempts": "Too many incorrect attempts. Please wait 15 minutes and try again.",
+    "samePassword": "The new password must be different from the current one.",
+    "wrongCurrentPassword": "Current password is incorrect."
   },
   "FormField": {
     "showPassword": "Show password",
     "hidePassword": "Hide password"
+  },
+  "ChangePassword": {
+    "title": "Change password",
+    "subtitle": "Choose a new password of at least 8 characters.",
+    "forcedSubtitle": "This account uses the starter password you were given. Please set your own password before continuing.",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "submit": "Save new password",
+    "success": "Your password has been changed. Other devices have been signed out.",
+    "back": "Back to home"
   }
 }

@@ -1,4 +1,4 @@
-import { IBM_Plex_Sans_Thai, Kanit, Playfair_Display } from "next/font/google";
+import { Bai_Jamjuree, IBM_Plex_Sans_Thai } from "next/font/google";
   import { getLocale } from "next-intl/server";
   import "./globals.css";
 
@@ -8,17 +8,11 @@ import { IBM_Plex_Sans_Thai, Kanit, Playfair_Display } from "next/font/google";
     weight: ["400", "500", "600"],
   });
 
-  const kanit = Kanit({
-    variable: "--font-kanit",
+  // ฟอนต์หัวข้อ: Bai Jamjuree — ตัวเหลี่ยม เส้นตรง ให้ความรู้สึกงานวิศวกรรม (มีทั้งไทยและอังกฤษ)
+  const baiJamjuree = Bai_Jamjuree({
+    variable: "--font-bai-jamjuree",
     subsets: ["thai", "latin"],
-    weight: ["500", "600"],
-  });
-
-  const playfair = Playfair_Display({
-    variable: "--font-playfair",
-    subsets: ["latin"],
-    weight: ["500", "600"],
-    style: ["normal", "italic"],
+    weight: ["500", "600", "700"],
   });
 
   // หมายเหตุ: Layout นี้ "ไม่ถูกวาดใหม่" ตอนเปลี่ยนหน้าภายในเว็บ (รวมถึงตอนกดสลับภาษา)
@@ -29,7 +23,7 @@ import { IBM_Plex_Sans_Thai, Kanit, Playfair_Display } from "next/font/google";
     return (
       <html
         lang={locale}
-        className={`${ibmPlexThai.variable} ${kanit.variable} ${playfair.variable} h-full antialiased`}
+        className={`${ibmPlexThai.variable} ${baiJamjuree.variable} h-full antialiased`}
       >
         <body className="min-h-full flex flex-col font-sans">{children}</body>
       </html>

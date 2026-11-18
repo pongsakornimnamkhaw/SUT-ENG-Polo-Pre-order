@@ -12,7 +12,7 @@ import OrderDetailModal from "./OrderDetailModal";
 
 // แท็บสถานะคำสั่งซื้อจาก Figma
 // ข้อความของแต่ละแท็บอยู่ใน messages ที่ OrdersPage.tabs.<id>
-const STATUS_TABS = ["all", "pending", "verified", "rejected"] as const;
+const STATUS_TABS = ["all", "pending", "verified", "rejected", "cancelled"] as const;
 
 // คำสั่งซื้อของฉัน
 export default function OrdersView({ orders }: { orders: MyOrder[] }) {
@@ -31,6 +31,7 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
     pending: orders.filter((o) => o.statusCode === "pending").length,
     verified: orders.filter((o) => o.statusCode === "verified").length,
     rejected: orders.filter((o) => o.statusCode === "rejected").length,
+    cancelled: orders.filter((o) => o.statusCode === "cancelled").length,
   };
 
   // กรองข้อมูลตามสถานะที่เลือก
@@ -43,18 +44,18 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
     <div className="flex flex-col w-full min-h-screen bg-page">
       <Header />
       <main className="flex flex-col flex-1">
-        <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[120px] pt-6 lg:pt-[32px]">
-          <div className="pb-6 border-b border-[#E6DDDA]">
-            <h1 className="font-heading font-semibold text-[28px] sm:text-[34px] leading-[1.25] text-[#1E1A1B]">
+        <div className="w-full max-w-[1280px] mx-auto px-6 sm:px-10 pt-6 lg:pt-[32px]">
+          <div className="pb-6 border-b border-line">
+            <h1 className="font-heading font-bold text-[28px] sm:text-[36px] leading-[1.2] text-ink">
               {t("title")}
             </h1>
-            <p className="mt-2 text-[16px] leading-[26.4px] text-[#625B5D]">
+            <p className="mt-2 text-[16px] leading-[26.4px] text-ink-soft">
               {t("subtitle")}
             </p>
           </div>
         </div>
 
-        <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[120px]">
+        <div className="w-full max-w-[1280px] mx-auto px-6 sm:px-10">
           {/* Status Filter Tabs (Figma: padding-top: 24px, gap: 8px) */}
           <div className="flex flex-row items-center gap-[8px] pt-[16px] sm:pt-[24px] pb-1 overflow-x-auto w-full">
             {STATUS_TABS.map((tabId) => {
@@ -65,9 +66,10 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                   key={tabId}
                   type="button"
                   onClick={() => setActiveStatus(tabId)}
-                  className={`box-border flex flex-row items-center px-[16px] py-[8px] rounded-full text-[14px] leading-[23px] font-sans font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${isActive
-                    ? "bg-burgundy text-white border border-transparent shadow-sm"
-                    : "bg-white text-[#625B5D] border border-[#E6DDDA] hover:border-burgundy/40"
+                  aria-pressed={isActive}
+                  className={`box-border flex flex-row items-center px-[16px] py-[8px] rounded-full text-[14px] leading-[23px] font-heading font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${isActive
+                    ? "bg-burgundy text-white border border-transparent shadow-[0_6px_14px_-8px_rgba(128,0,32,0.7)]"
+                    : "bg-white text-ink-soft border border-line hover:border-burgundy/40 hover:text-burgundy"
                     }`}
                 >
                   {t(`tabs.${tabId}`)} ({count})
@@ -77,7 +79,7 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
           </div>
         </div>
 
-        <div className="flex flex-col xl:flex-row w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[120px] pt-4 pb-10 lg:py-[24px] gap-6 lg:gap-[32px] items-stretch">
+        <div className="flex flex-col xl:flex-row w-full max-w-[1280px] mx-auto px-6 sm:px-10 pt-4 pb-10 lg:py-[24px] gap-6 lg:gap-[32px] items-stretch">
           {/* กล่องครอบ Order List
               - มือถือ/แท็บเล็ต: สูงตามเนื้อหา (สูงสุด 660px)
               - จอ xl: ตัวครอบ (relative) ไม่มีความสูงของตัวเอง ความสูงแถวจึงมาจากคอลัมน์ขวา
@@ -85,8 +87,8 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
           <div className="relative w-full xl:flex-1 min-w-0">
             {/* กล่องนอก = ขอบ/มุมโค้ง/ระยะขอบ, กล่องใน = ส่วนที่เลื่อน
               แถบเลื่อนจึงอยู่ด้านในกล่อง ห่างจากขอบขวาและไม่ทับมุมโค้งบน-ล่าง */}
-            <div className="xl:absolute xl:inset-0 flex flex-col w-full min-h-[240px] max-h-[660px] xl:min-h-0 xl:max-h-none py-[12px] sm:py-[16px] pr-[6px] bg-white border border-[#E6DDDA] rounded-[20px] shadow-sm overflow-hidden">
-              <div className="flex flex-col gap-[16px] flex-1 min-h-0 overflow-y-auto overscroll-contain pl-[12px] sm:pl-[16px] pr-[6px] sm:pr-[10px] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#E6DDDA] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#800020]/40">
+            <div className="xl:absolute xl:inset-0 flex flex-col w-full min-h-[240px] max-h-[660px] xl:min-h-0 xl:max-h-none py-[12px] sm:py-[16px] pr-[6px] bg-white border border-line rounded-[20px] shadow-card overflow-hidden">
+              <div className="flex flex-col gap-[16px] flex-1 min-h-0 overflow-y-auto overscroll-contain pl-[12px] sm:pl-[16px] pr-[6px] sm:pr-[10px] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-line [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-burgundy/40">
                 {filteredOrders.length > 0 ? (
                   filteredOrders.map((order) => (
                     <OrderCard
@@ -125,8 +127,13 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                     />
                   ))
                 ) : (
-                  <div className="flex flex-col items-center justify-center flex-1 py-16 px-6 text-center">
-                    <p className="font-sans text-[16px] leading-[26px] text-[#8E8688]">
+                  <div className="flex flex-col items-center justify-center gap-4 flex-1 py-16 px-6 text-center">
+                    <span className="flex size-16 items-center justify-center rounded-full bg-burgundy-tint text-burgundy" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="size-8">
+                        <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+                      </svg>
+                    </span>
+                    <p className="font-sans text-[16px] leading-[26px] text-ink-soft">
                       {t("empty")}
                     </p>
                   </div>
@@ -136,8 +143,8 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:flex xl:flex-col gap-[16px] w-full xl:w-[380px] 2xl:w-[450px] shrink-0">
-            <aside className="box-border flex flex-col items-start p-[20px] sm:p-[28px] gap-[14px] w-full min-h-[215px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] shadow-sm shrink-0">
-              <h2 className="font-heading font-semibold text-[20px] leading-[30px] text-[#1E1A1B] m-0">
+            <aside className="box-border flex flex-col items-start p-[20px] sm:p-[28px] gap-[14px] w-full min-h-[215px] bg-white border border-line rounded-[20px] shadow-card shrink-0">
+              <h2 className="font-heading font-bold text-[20px] leading-[30px] text-ink m-0">
                 {t("pickupTitle")}
               </h2>
 
@@ -157,7 +164,7 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                   <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
                   <circle cx="12" cy="10" r="3" />
                 </svg>
-                <p className="font-sans font-normal text-[15px] leading-[150%] text-[#1E1A1B] flex-1 m-0">
+                <p className="font-sans font-normal text-[15px] leading-[150%] text-ink flex-1 m-0">
                   {t("pickupPlace")}
                 </p>
               </div>
@@ -178,7 +185,7 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                   <circle cx="12" cy="12" r="9" />
                   <polyline points="12 6 12 12 15 14" />
                 </svg>
-                <p className="font-sans font-normal text-[15px] leading-[150%] text-[#1E1A1B] flex-1 m-0">
+                <p className="font-sans font-normal text-[15px] leading-[150%] text-ink flex-1 m-0">
                   {t("pickupHours")}
                 </p>
               </div>
@@ -201,37 +208,35 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                   <line x1="12" y1="8" x2="12" y2="8.01" strokeWidth="2.2" />
                   <line x1="12" y1="12" x2="12" y2="16" />
                 </svg>
-                <p className="font-sans font-normal text-[15px] leading-[150%] text-[#1E1A1B] flex-1 m-0">
+                <p className="font-sans font-normal text-[15px] leading-[150%] text-ink flex-1 m-0">
                   {t("pickupBring")}
                 </p>
               </div>
             </aside>
 
-            <aside className="box-border flex flex-col xl:flex-1 items-start p-[20px] sm:p-[28px] gap-[20px] w-full min-h-[215px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] shadow-sm">
-              <h2 className="font-heading font-semibold text-[20px] leading-[30px] text-[#1E1A1B] m-0">
+            <aside className="box-border flex flex-col xl:flex-1 items-start p-[20px] sm:p-[28px] gap-[14px] w-full min-h-[215px] bg-white border border-line rounded-[20px] shadow-card">
+              <h2 className="font-heading font-bold text-[20px] leading-[30px] text-ink m-0">
                 {t("helpTitle")}
               </h2>
-              <p className="font-sans font-normal text-[15px] leading-[150%] text-[#1E1A1B] m-0">
-                <span className="font-sans font-normal text-[17px] sm:text-[20px] leading-[150%] text-[#1E1A1B]">
-                  {t("email")}{" "}
-                </span>
+              {/* ขนาดตัวอักษรเท่ากับการ์ด "ข้อมูลการรับเสื้อ" (15px, leading 150%) */}
+              <p className="font-sans font-normal text-[15px] leading-[150%] text-ink m-0">
+                {t("email")}{" "}
                 <a
                   href="mailto:pranitta@sut.ac.th"
-                  className="font-sans font-normal text-[17px] sm:text-[20px] leading-[100%] text-burgundy hover:underline break-all"
+                  className="text-burgundy hover:underline break-all"
                 >
                   pranitta@sut.ac.th
                 </a>
               </p>
-              <span className="font-sans font-normal text-[17px] sm:text-[20px] leading-[100%] text-[#1E1A1B]">
+              <p className="font-sans font-normal text-[15px] leading-[150%] text-ink m-0">
                 {t("phone")}{" "}
-                <a href="tel:+66044223735" className="text-burgundy hover:underline">
+                <a href="tel:+6644223735" className="text-burgundy hover:underline">
                   044 223735
                 </a>
-              </span>
-
-              <p className="font-sans font-normal text-[15px] sm:text-[20px] leading-[120%] text-secondary m-0">
+              </p>
+              <p className="font-sans font-normal text-[15px] leading-[150%] text-secondary m-0">
                 {t("contactPerson")}
-              </p> 
+              </p>
 
             </aside>
           </div>

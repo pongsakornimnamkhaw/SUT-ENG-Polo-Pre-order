@@ -122,9 +122,9 @@ export default function Header({
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full bg-white border-b border-[#E6DDDA] ${className}`}
+      className={`sticky top-0 z-50 w-full bg-white border-b border-line shadow-[0_1px_0_rgba(27,22,23,0.02),0_8px_24px_-20px_rgba(27,22,23,0.25)] ${className}`}
     >
-      <div className="w-full h-[68px] lg:h-[80px] flex items-center justify-between px-4 sm:px-6 md:px-10 lg:px-[60px] xl:px-[120px]">
+      <div className="mx-auto w-full max-w-[1280px] h-[68px] lg:h-[80px] flex items-center justify-between px-4 sm:px-6 md:px-10">
         {/* 1. Logo (Mobile: 140x32px, Desktop: 176x40px) */}
         <div className="w-[140px] sm:w-[160px] lg:w-[176px] h-[32px] lg:h-[40px] flex items-center shrink-0">
           <Link href={logoHref} className="inline-flex items-center w-full h-full">
@@ -140,7 +140,7 @@ export default function Header({
                 priority
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-[#FAF7F5] rounded text-[#800020] font-heading font-semibold text-[14px] lg:text-[15px] border border-[#E6DDDA]">
+              <div className="w-full h-full flex items-center justify-center bg-page rounded text-burgundy font-heading font-semibold text-[14px] lg:text-[15px] border border-line">
                 {logoAlt}
               </div>
             )}
@@ -155,10 +155,11 @@ export default function Header({
               <Link
                 key={item.id ?? item.href ?? index}
                 href={item.href}
-                className={`text-[15px] xl:text-[16px] leading-[26.4px] whitespace-nowrap transition-colors ${
+                aria-current={isActive ? "page" : undefined}
+                className={`relative font-heading text-[15px] xl:text-[16px] leading-[26px] whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-bottom-[27px] after:h-[3px] after:rounded-t-full after:transition-colors ${
                   isActive
-                    ? "text-[#800020] font-semibold underline decoration-2 underline-offset-[8px]"
-                    : "text-[#625B5D] font-medium hover:text-[#800020]"
+                    ? "text-burgundy font-semibold after:bg-burgundy"
+                    : "text-ink-soft font-medium hover:text-burgundy after:bg-transparent hover:after:bg-line-strong"
                 }`}
               >
                 {item.label}
@@ -176,7 +177,7 @@ export default function Header({
           {!user ? (
             <Link
               href="/login"
-              className="flex items-center px-[14px] py-[8px] rounded-full bg-[#800020] text-white text-[14px] font-semibold whitespace-nowrap hover:bg-[#6e001c] transition-colors"
+              className="flex items-center px-[16px] py-[8px] rounded-[10px] bg-burgundy text-white font-heading text-[14px] font-semibold whitespace-nowrap hover:bg-burgundy-hover transition-colors"
             >
               {t("login")}
             </Link>
@@ -191,10 +192,10 @@ export default function Header({
             }}
             aria-expanded={isUserMenuOpen}
             aria-haspopup="menu"
-            className="flex items-center p-[4px] sm:pl-[6px] sm:pr-[14px] sm:py-[6px] gap-[10px] rounded-full border border-[#E6DDDA] bg-transparent hover:bg-black/[0.02] transition-colors cursor-pointer"
+            className="flex items-center p-[4px] sm:pl-[6px] sm:pr-[14px] sm:py-[6px] gap-[10px] rounded-full border border-line bg-transparent hover:bg-black/[0.02] transition-colors cursor-pointer"
           >
             {/* Avatar (Size: 32x32px) */}
-            <div className="w-[32px] h-[32px] rounded-full bg-[#F7E9EC] text-[#800020] text-[14px] leading-[23.1px] font-semibold flex items-center justify-center shrink-0 overflow-hidden">
+            <div className="w-[32px] h-[32px] rounded-full bg-burgundy-tint text-burgundy text-[14px] leading-[23.1px] font-semibold flex items-center justify-center shrink-0 overflow-hidden">
               {user.avatarUrl ? (
                 <Image
                   src={user.avatarUrl}
@@ -211,7 +212,7 @@ export default function Header({
             </div>
 
             {/* User Name (ซ่อนบนมือถือเล็กมากๆ เพื่อกันล้นจอ แสดงในเมนูแทน) */}
-            <span className="hidden sm:inline text-[15px] leading-[24.75px] font-medium text-[#1E1A1B] whitespace-nowrap">
+            <span className="hidden sm:inline text-[15px] leading-[24.75px] font-medium text-ink whitespace-nowrap">
               {user.name}
             </span>
 
@@ -248,12 +249,20 @@ export default function Header({
               <div className="fixed inset-0 z-40" onClick={() => setIsUserMenuOpen(false)} aria-hidden="true" />
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-2 z-50 w-[220px] rounded-[12px] border border-[#E6DDDA] bg-white p-2 shadow-lg"
+                className="absolute right-0 top-full mt-2 z-50 w-[220px] rounded-[12px] border border-line bg-white p-2 shadow-lg"
               >
-                <div className="px-3 py-2 border-b border-[#E6DDDA] mb-1">
-                  <p className="text-[14px] font-semibold text-[#1E1A1B] truncate">{user.name}</p>
-                  {user.email && <p className="text-[12px] text-[#8E8688] truncate">{user.email}</p>}
+                <div className="px-3 py-2 border-b border-line mb-1">
+                  <p className="text-[14px] font-semibold text-ink truncate">{user.name}</p>
+                  {user.email && <p className="text-[12px] text-ink-faint truncate">{user.email}</p>}
                 </div>
+                <Link
+                  href="/account/password"
+                  role="menuitem"
+                  onClick={() => setIsUserMenuOpen(false)}
+                  className="block w-full text-left px-3 py-2 rounded-[8px] text-[14px] font-medium text-ink hover:bg-page"
+                >
+                  {t("changePassword")}
+                </Link>
                 <form action={logout}>
                   <button
                     type="submit"
@@ -278,7 +287,7 @@ export default function Header({
             }}
             aria-expanded={isMobileMenuOpen}
             aria-label={isMobileMenuOpen ? t("closeMenu") : t("openMenu")}
-            className="lg:hidden flex items-center justify-center w-[40px] h-[40px] rounded-[10px] border border-[#E6DDDA] bg-white text-[#1E1A1B] hover:bg-[#FAF7F5] transition-colors cursor-pointer shrink-0"
+            className="lg:hidden flex items-center justify-center w-[40px] h-[40px] rounded-[10px] border border-line bg-white text-ink hover:bg-page transition-colors cursor-pointer shrink-0"
           >
             {isMobileMenuOpen ? (
               <svg
@@ -318,7 +327,7 @@ export default function Header({
 
       {/* 4. Mobile & Tablet Dropdown Menu (< lg) */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden absolute top-full left-0 right-0 bg-white border-b border-[#E6DDDA] shadow-lg px-4 sm:px-6 md:px-10 py-4 flex flex-col gap-3">
+        <div className="lg:hidden absolute top-full left-0 right-0 bg-white border-b border-line shadow-lg px-4 sm:px-6 md:px-10 py-4 flex flex-col gap-3">
           <nav className="flex flex-col gap-1" aria-label={t("mainMenu")}>
             {navItems.map((item, index) => {
               const isActive = isItemActive(item);
@@ -329,8 +338,8 @@ export default function Header({
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={`px-4 py-3 rounded-[10px] text-[15px] leading-[24px] transition-colors ${
                     isActive
-                      ? "bg-[#F7E9EC] text-[#800020] font-semibold"
-                      : "text-[#625B5D] font-medium hover:bg-[#FAF7F5] hover:text-[#800020]"
+                      ? "bg-burgundy-tint text-burgundy font-semibold"
+                      : "text-ink-soft font-medium hover:bg-page hover:text-burgundy"
                   }`}
                 >
                   {item.label}
@@ -340,8 +349,8 @@ export default function Header({
           </nav>
 
           {/* แถบเปลี่ยนภาษาและชื่อผู้ใช้สำหรับหน้าจอมือถือขนาดเล็ก (< sm) */}
-          <div className="sm:hidden flex items-center justify-between pt-3 border-t border-[#E6DDDA]">
-            <span className="text-[14px] font-medium text-[#1E1A1B]">
+          <div className="sm:hidden flex items-center justify-between pt-3 border-t border-line">
+            <span className="text-[14px] font-medium text-ink">
               {user?.name}
             </span>
             <LanguageToggle />

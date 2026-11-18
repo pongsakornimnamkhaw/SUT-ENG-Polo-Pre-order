@@ -9,7 +9,7 @@ export default async function AdminPickupPage() {
   return (
     <PickupDashboard
       initialOrders={orders}
-      admin={{ name: admin.fullName, email: admin.email }}
+      admin={{ name: admin.fullName, email: admin.email, isSuperAdmin: admin.isSuperAdmin }}
     />
   );
 }

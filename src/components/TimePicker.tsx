@@ -64,13 +64,13 @@ export default function TimePicker({ label, name, defaultValue = "", error, onCh
   // ปุ่มตัวเลขในคอลัมน์ (หน้าตาเหมือนวันที่ในปฏิทิน)
   function optionClass(isSelected: boolean) {
     return `w-full rounded-lg py-1 text-sm tabular-nums transition-colors cursor-pointer ${
-      isSelected ? "bg-burgundy font-semibold text-white" : "hover:bg-[#F7E9EC]"
+      isSelected ? "bg-burgundy font-semibold text-white" : "hover:bg-burgundy-tint"
     }`;
   }
 
   return (
-    <div ref={wrapperRef} className="relative flex flex-col gap-1">
-      <span className="font-medium text-secondary">{label}</span>
+    <div ref={wrapperRef} className="relative flex flex-col gap-1.5">
+      <span className="text-[14px] font-semibold text-ink">{label}</span>
       <input type="hidden" name={name} value={value} />
 
       {/* ช่องที่แสดงเวลาที่เลือก กดเพื่อเปิดกล่องเลือกเวลา */}
@@ -79,12 +79,12 @@ export default function TimePicker({ label, name, defaultValue = "", error, onCh
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`flex h-11 items-center gap-2 rounded-lg border bg-white px-3 text-left transition-colors cursor-pointer ${
+        className={`flex h-12 items-center gap-2 rounded-[10px] border bg-white px-3.5 text-left transition-colors cursor-pointer ${
           error
-            ? "border-red-500"
+            ? "border-[#B42318]"
             : open
               ? "border-burgundy ring-2 ring-burgundy/15"
-              : "border-zinc-200 hover:border-burgundy/40"
+              : "border-line hover:border-burgundy/40"
         }`}
       >
         {/* ไอคอนนาฬิกา */}
@@ -92,10 +92,10 @@ export default function TimePicker({ label, name, defaultValue = "", error, onCh
           <circle cx="10" cy="10" r="7.5" />
           <path d="M10 6v4l2.5 2" />
         </svg>
-        <span className={`flex-1 truncate tabular-nums ${hour || minute ? "font-medium" : "text-zinc-400"}`}>
+        <span className={`flex-1 truncate tabular-nums ${hour || minute ? "font-medium" : "text-ink-faint"}`}>
           {hour || minute ? `${hour || "--"} : ${minute || "--"}` : t("placeholder")}
         </span>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`size-4 shrink-0 text-zinc-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`size-4 shrink-0 text-ink-faint transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">
           <path d="M4 6l4 4 4-4" />
         </svg>
       </button>
@@ -105,7 +105,7 @@ export default function TimePicker({ label, name, defaultValue = "", error, onCh
         <div
           role="dialog"
           aria-label={label}
-          className={`absolute left-0 ${placementClass} z-20 w-[200px] rounded-2xl border border-[#E6DDDA] bg-white p-3 shadow-lg`}
+          className={`absolute left-0 ${placementClass} z-20 w-[200px] rounded-2xl border border-line bg-white p-3 shadow-lg`}
         >
           <div className="grid grid-cols-[1fr_auto_1fr] gap-2">
             {/* คอลัมน์ชั่วโมง */}
@@ -148,11 +148,11 @@ export default function TimePicker({ label, name, defaultValue = "", error, onCh
           </div>
 
           {/* ปุ่มปิด */}
-          <div className="mt-2 flex justify-end border-t border-[#E6DDDA] pt-2">
+          <div className="mt-2 flex justify-end border-t border-line pt-2">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg px-3 py-1 text-sm font-semibold text-burgundy hover:bg-[#F7E9EC] cursor-pointer"
+              className="rounded-lg px-3 py-1 text-sm font-semibold text-burgundy hover:bg-burgundy-tint cursor-pointer"
             >
               {t("done")}
             </button>

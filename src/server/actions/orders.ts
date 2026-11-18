@@ -17,20 +17,48 @@ import {
 } from "@/server/services/promptpay";
 import { changeOrderStatus } from "@/server/services/order-status";
 import { updateOrderPickup } from "@/server/services/order-pickup";
+import { cancelOwnOrder, type CancelOrderResult } from "@/server/services/order-cancel";
+import { getOrderWindow } from "@/server/services/order-window";
+import { getOrderWindowState } from "@/lib/order-window";
+import { revalidatePath } from "next/cache";
 
-/** ขอเลขคำสั่งซื้อใหม่ เช่น "ENG-000001" (เรียกตอนกด "ถัดไป: ชำระเงิน" ในหน้าเลือกไซซ์) */
-export async function reserveOrderNumber(): Promise<string> {
+export type ReserveOrderNumberResult =
+  | { ok: true; orderNumber: string }
+  | { ok: false; error: "orderClosed" | "orderNotOpen" };
+
+/**
+ * ขอเลขคำสั่งซื้อใหม่ เช่น "ENG-000001" (เรียกตอนกด "ถัดไป: ชำระเงิน" ในหน้าเลือกไซซ์)
+ * นอกช่วงเปิดรับจอง → ไม่ออกเลขให้
+ */
+export async function reserveOrderNumber(): Promise<ReserveOrderNumberResult> {
   await requireUser();
   const db = await getDb();
+  const state = getOrderWindowState(await getOrderWindow(db));
+  if (state === "closed") return { ok: false, error: "orderClosed" };
+  if (state === "upcoming") return { ok: false, error: "orderNotOpen" };
   // nextval = ขอเลขถัดไปจากตัวนับ ฐานข้อมูลรับประกันว่าไม่ซ้ำ แม้หลายคนกดพร้อมกัน
   const result = await db.execute(sql`select nextval('order_number_seq') as n`);
   const n = (result.rows[0] as { n: string | number }).n;
-  return formatOrderNumber(n);
+  return { ok: true, orderNumber: formatOrderNumber(n) };
+}
+
+/** นักศึกษายกเลิกคำสั่งซื้อของตัวเอง (เฉพาะที่ยังไม่ได้รับอนุมัติ) */
+export async function cancelMyOrder(orderId: string): Promise<CancelOrderResult | { ok: false; error: "serverError" }> {
+  const user = await requireUser();
+  try {
+    const db = await getDb();
+    const result = await cancelOwnOrder(db, { userId: user.id, orderId });
+    if (result.ok) revalidatePath("/[locale]/orders", "page");
+    return result;
+  } catch (error) {
+    console.error("cancelMyOrder failed", error);
+    return { ok: false, error: "serverError" };
+  }
 }
 
 export type SetOrderStatusResult =
   | { ok: true }
-  | { ok: false; error?: "invalidStatus" | "reasonRequired" | "reasonTooLong" | "notFound" | "slipChanged" };
+  | { ok: false; error?: "invalidStatus" | "reasonRequired" | "reasonTooLong" | "notFound" | "slipChanged" | "cancelled" };
 
 /**
  * แอดมินเปลี่ยนสถานะคำสั่งซื้อ: อนุมัติ = "verified", ปฏิเสธ = "rejected" (ต้องระบุเหตุผลทุกครั้ง)

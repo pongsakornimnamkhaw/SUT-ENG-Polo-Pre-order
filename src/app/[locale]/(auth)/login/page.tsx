@@ -16,13 +16,13 @@ export default function LoginPage() {
   const [state, formAction, isPending] = useActionState<AuthFormState, FormData>(login, {});
 
   return (
-    <div className="w-full max-w-[500px] rounded-2xl bg-white p-8 shadow">
-      <h1 className="font-heading text-2xl font-semibold">
+    <div className="w-full max-w-[460px] rounded-[20px] border border-line bg-white p-7 sm:p-10 shadow-card">
+      <h1 className="font-heading text-[28px] sm:text-[32px] font-bold leading-[1.2] text-ink">
         {t("title")}
       </h1>
-      <p className="mt-2 text-muted">{t("subtitle")}</p>
+      <p className="mt-2 text-[15px] leading-[1.6] text-ink-soft">{t("subtitle")}</p>
 
-      <form action={formAction} className="mt-6 flex flex-col gap-4">
+      <form action={formAction} className="mt-8 flex flex-col gap-5">
         <FormField
           label={t("idLabel")}
           type="text"
@@ -34,12 +34,12 @@ export default function LoginPage() {
         <FormField label={t("password")} type="password" name="password" placeholder="••••••••" required />
         <div className="flex items-center text-sm py-1">
           <Checkbox label={t("remember")} name="remember" />
-          <span className="ml-auto text-accent font-semibold">
+          <span className="ml-auto text-ink-faint font-medium">
             {t("forgot")}
           </span>
         </div>
         {state.error && (
-          <p className="rounded-lg bg-[#FCE8E6] px-3 py-2 text-sm text-[#B42318]" role="alert">
+          <p className="flex items-start gap-2 rounded-[10px] border border-[#F5C2C0] bg-[#FCE8E6] px-3.5 py-2.5 text-sm font-medium text-[#B42318]" role="alert">
             {tError(state.error)}
           </p>
         )}
@@ -50,10 +50,10 @@ export default function LoginPage() {
           isLoading={isPending}
           disabled={isPending}
         />
-        <div className="w-full h-[1px] bg-[#E6DDDA] mt-1 rounded-full"></div>
+        <div className="w-full h-px bg-line mt-1"></div>
         <p className="text-center mt-1 text-secondary text-sm">
           {t("noAccount")}
-          <Link href="/register" className="ml-1 text-accent font-semibold hover:underline">
+          <Link href="/register" className="ml-1 text-burgundy font-semibold underline-offset-4 hover:underline">
             {t("register")}
           </Link>
         </p>

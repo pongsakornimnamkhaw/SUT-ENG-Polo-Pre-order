@@ -55,13 +55,13 @@ export default function PickupDetail({
 
   return (
     <aside
-      className={`box-border flex flex-col items-start p-4 sm:p-[20px] gap-[14px] w-full bg-[#FFFFFF] shrink-0 ${
-        embedded ? "" : "border border-[#E6DDDA] rounded-[16px] shadow-sm"
+      className={`box-border flex flex-col items-start p-4 sm:p-[20px] gap-[14px] w-full bg-white shrink-0 ${
+        embedded ? "" : "border border-line rounded-[16px] shadow-card"
       } ${className}`}
     >
       {/* 1. Inspector Header */}
       <div className="flex flex-row justify-between items-center w-full">
-        <h2 className="font-heading font-semibold text-[16px] leading-[24px] text-[#1F1A1C] m-0 truncate">
+        <h2 className="font-heading font-semibold text-[16px] leading-[24px] text-ink m-0 truncate">
           ส่งมอบเสื้อ {order.orderNumber}
         </h2>
         <button
@@ -69,7 +69,7 @@ export default function PickupDetail({
           onClick={onClose}
           title="ปิดหน้าต่าง"
           aria-label="ปิดหน้าต่าง"
-          className="flex items-center justify-center w-[24px] h-[24px] text-[#6D6E70] hover:text-[#1F1A1C] transition-colors cursor-pointer bg-transparent border-0 p-0 shrink-0"
+          className="flex items-center justify-center w-[24px] h-[24px] text-muted hover:text-ink transition-colors cursor-pointer bg-transparent border-0 p-0 shrink-0"
         >
           ✕
         </button>
@@ -83,16 +83,16 @@ export default function PickupDetail({
       />
 
       {/* 3. Visual Shirt Size Pick Box */}
-      <div className="box-border flex flex-col items-center justify-center px-[20px] py-[14px] gap-[6px] w-full bg-[#FBF4F6] border-[1.5px] border-[#800020] rounded-[12px] text-center">
-        <div className="inline-flex items-center px-[12px] py-[4px] rounded-full bg-[#FFFFFF] border border-[#E6DDDA]">
-          <span className="font-sans font-medium text-[11px] leading-[16px] text-[#6D6E70]">
+      <div className="box-border flex flex-col items-center justify-center px-[20px] py-[14px] gap-[6px] w-full bg-[#FBF4F6] border-[1.5px] border-burgundy rounded-[12px] text-center">
+        <div className="inline-flex items-center px-[12px] py-[4px] rounded-full bg-white border border-line">
+          <span className="font-sans font-medium text-[11px] leading-[16px] text-muted">
             รายการเสื้อที่ต้องหยิบส่งมอบ
           </span>
         </div>
-        <div className="font-heading font-semibold text-[24px] leading-[30px] text-[#800020]">
+        <div className="font-heading font-semibold text-[24px] leading-[30px] text-burgundy">
           ไซซ์ {size} × {quantity} ตัว
         </div>
-        <div className="font-sans font-normal text-[12px] leading-[18px] text-[#6D6E70]">
+        <div className="font-sans font-normal text-[12px] leading-[18px] text-muted">
           เสื้อโปโลสำนักวิชาวิศวกรรมศาสตร์ (สีเลือดหมู)
         </div>
       </div>
@@ -100,19 +100,19 @@ export default function PickupDetail({
       {/* 4. Verification Summary Rows */}
       <div className="flex flex-col gap-[8px] w-full pt-[2px]">
         <div className="flex flex-row justify-between items-start gap-2 w-full">
-          <span className="font-sans font-normal text-[12px] leading-[18px] text-[#6D6E70] shrink-0">
+          <span className="font-sans font-normal text-[12px] leading-[18px] text-muted shrink-0">
             เลขที่คำสั่งซื้อ
           </span>
-          <span className="font-sans font-medium text-[12px] leading-[18px] text-[#1F1A1C] text-right min-w-0 break-words">
+          <span className="font-sans font-medium text-[12px] leading-[18px] text-ink text-right min-w-0 break-words">
             {order.orderNumber}
           </span>
         </div>
 
         <div className="flex flex-row justify-between items-start gap-2 w-full">
-          <span className="font-sans font-normal text-[12px] leading-[18px] text-[#6D6E70] shrink-0">
+          <span className="font-sans font-normal text-[12px] leading-[18px] text-muted shrink-0">
             สถานะชำระเงิน
           </span>
-          <span className="font-sans font-semibold text-[12px] leading-[18px] text-[#1F1A1C] text-right min-w-0 break-words">
+          <span className="font-sans font-semibold text-[12px] leading-[18px] text-ink text-right min-w-0 break-words">
             {order.status === "verified"
               ? `ชำระแล้ว (${formattedAmount})`
               : order.status === "pending"
@@ -122,10 +122,10 @@ export default function PickupDetail({
         </div>
 
         <div className="flex flex-row justify-between items-start gap-2 w-full">
-          <span className="font-sans font-normal text-[12px] leading-[18px] text-[#6D6E70] shrink-0">
+          <span className="font-sans font-normal text-[12px] leading-[18px] text-muted shrink-0">
             {isPickedUp ? "รับเสื้อเมื่อ" : "อนุมัติสลิปเมื่อ"}
           </span>
-          <span className="font-sans font-medium text-[12px] leading-[18px] text-[#1F1A1C] text-right min-w-0 break-words">
+          <span className="font-sans font-medium text-[12px] leading-[18px] text-ink text-right min-w-0 break-words">
             {isPickedUp
               ? (order.pickedUpDateTimeText ?? order.pickedUpTimeText ?? "-")
               : (order.updatedAtText ?? order.transferDateTime ?? "-")}
@@ -133,7 +133,7 @@ export default function PickupDetail({
         </div>
 
         <div className="flex flex-row justify-between items-start gap-2 w-full">
-          <span className="font-sans font-normal text-[12px] leading-[18px] text-[#6D6E70] shrink-0">
+          <span className="font-sans font-normal text-[12px] leading-[18px] text-muted shrink-0">
             สถานะปัจจุบัน
           </span>
           {isPickedUp ? (
@@ -141,11 +141,11 @@ export default function PickupDetail({
               ● รับเสื้อแล้ว
             </span>
           ) : isReady ? (
-            <span className="font-sans font-semibold text-[12px] leading-[18px] text-[#A67436] text-right">
+            <span className="font-sans font-semibold text-[12px] leading-[18px] text-gold text-right">
               ● พร้อมรับเสื้อ
             </span>
           ) : (
-            <span className="font-sans font-semibold text-[12px] leading-[18px] text-[#625B5D] text-right">
+            <span className="font-sans font-semibold text-[12px] leading-[18px] text-ink-soft text-right">
               ● รอตรวจสลิป
             </span>
           )}
@@ -180,7 +180,7 @@ export default function PickupDetail({
             type="button"
             disabled={isSubmitting}
             onClick={onMarkPickedUp}
-            className="box-border flex flex-row justify-center items-center px-[16px] py-2.5 min-h-[46px] w-full rounded-[10px] bg-[#800020] hover:bg-[#6e001c] active:bg-[#5a0017] text-[#FFFFFF] font-sans font-semibold text-[14px] leading-[22px] text-center border-0 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="box-border flex flex-row justify-center items-center px-[16px] py-2.5 min-h-[46px] w-full rounded-[10px] bg-burgundy hover:bg-burgundy-hover active:bg-burgundy-deep text-white font-sans font-semibold text-[14px] leading-[22px] text-center border-0 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? "กำลังบันทึก..." : "✓ เปลี่ยนสถานะเป็น · รับเสื้อแล้ว"}
           </button>
@@ -189,7 +189,7 @@ export default function PickupDetail({
             type="button"
             disabled={isSubmitting}
             onClick={onCancelPickup}
-            className="box-border flex flex-row justify-center items-center px-[16px] py-2.5 min-h-[46px] w-full rounded-[10px] bg-[#FFFFFF] border-[1.5px] border-[#B42318] hover:bg-[#FCE8E6]/40 active:bg-[#FCE8E6] text-[#B42318] font-sans font-semibold text-[14px] leading-[22px] text-center cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="box-border flex flex-row justify-center items-center px-[16px] py-2.5 min-h-[46px] w-full rounded-[10px] bg-white border-[1.5px] border-[#B42318] hover:bg-[#FCE8E6]/40 active:bg-[#FCE8E6] text-[#B42318] font-sans font-semibold text-[14px] leading-[22px] text-center cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? "กำลังบันทึก..." : "↺ ยกเลิกการรับเสื้อ (คืนสถานะพร้อมรับเสื้อ)"}
           </button>
@@ -197,7 +197,7 @@ export default function PickupDetail({
           <button
             type="button"
             disabled
-            className="box-border flex flex-row justify-center items-center px-[16px] py-2.5 min-h-[46px] w-full rounded-[10px] bg-[#F3EEEC] text-[#8E8688] font-sans font-semibold text-[14px] leading-[22px] text-center border-0 cursor-not-allowed"
+            className="box-border flex flex-row justify-center items-center px-[16px] py-2.5 min-h-[46px] w-full rounded-[10px] bg-surface-sunken text-ink-faint font-sans font-semibold text-[14px] leading-[22px] text-center border-0 cursor-not-allowed"
           >
             รอการอนุมัติสลิปก่อนส่งมอบ
           </button>
@@ -206,7 +206,7 @@ export default function PickupDetail({
         <button
           type="button"
           onClick={onViewSlip}
-          className="box-border flex flex-row justify-center items-center px-[16px] py-2 min-h-[42px] w-full rounded-[10px] bg-[#FFFFFF] border-[1.5px] border-[#800020] hover:bg-[#800020]/5 text-[#800020] font-sans font-semibold text-[13px] leading-[20px] text-center cursor-pointer transition-colors"
+          className="box-border flex flex-row justify-center items-center px-[16px] py-2 min-h-[42px] w-full rounded-[10px] bg-white border-[1.5px] border-burgundy hover:bg-burgundy/5 text-burgundy font-sans font-semibold text-[13px] leading-[20px] text-center cursor-pointer transition-colors"
         >
           ดูหลักฐานการชำระเงิน
         </button>

@@ -29,6 +29,7 @@ const STATUS_LABELS: Record<Order["status"], string> = {
   pending: "รอตรวจสอบ",
   verified: "ตรวจสอบเสร็จสิ้น",
   rejected: "ข้อมูลไม่ถูกต้อง",
+  cancelled: "ยกเลิกแล้ว",
 };
 
 const BANK_LABELS: Record<string, string> = th.SlipPage.banks;

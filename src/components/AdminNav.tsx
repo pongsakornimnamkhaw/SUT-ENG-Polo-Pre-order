@@ -124,6 +124,40 @@ function LogoutIcon({ className = "w-[18px] h-[18px]" }: { className?: string })
   );
 }
 
+/** 4. Shield Icon (Super Admin) */
+function ShieldIcon({ className = "w-[20px] h-[20px]" }: { className?: string }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6L12 3Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+/** เมนู Super Admin — แสดงเฉพาะแอดมินที่มีสิทธิ์ super admin (ใช้กับ withSuperAdminItem) */
+export const SUPER_ADMIN_NAV_ITEM: AdminNavItem = {
+  id: "super",
+  label: "Super Admin",
+  href: "/admin/super",
+  icon: <ShieldIcon />,
+};
+
+/** เพิ่มเมนู Super Admin ต่อท้าย ถ้าผู้ใช้เป็น super admin */
+export function withSuperAdminItem(items: AdminNavItem[], isSuperAdmin: boolean): AdminNavItem[] {
+  return isSuperAdmin ? [...items, SUPER_ADMIN_NAV_ITEM] : items;
+}
+
 // รายการเมนูเริ่มต้น (เหลือเฉพาะ ภาพรวม พร้อม Badge จำนวนสลิป และการรับเสื้อ)
 export const DEFAULT_ADMIN_NAV_ITEMS: AdminNavItem[] = [
   {
@@ -184,10 +218,10 @@ export default function AdminNav({
 
   return (
     <aside
-      className={`box-border flex flex-col items-start px-[20px] py-[28px] gap-[8px] w-[225px] h-full min-h-screen bg-[#FFFFFF] border-r border-[#E6DDDA] select-none shrink-0 ${className}`}
+      className={`box-border flex flex-col items-start px-[20px] py-[28px] gap-[8px] w-[225px] h-full min-h-screen bg-white border-r border-line select-none shrink-0 ${className}`}
     >
       {/* 1. Header Frame (Logo + Admin Badge) */}
-      <div className="flex flex-col items-start pt-0 pr-0 pb-[20px] pl-[8px] gap-[20px] w-full border-b border-[#E6DDDA] mb-[8px] shrink-0">
+      <div className="flex flex-col items-start pt-0 pr-0 pb-[20px] pl-[8px] gap-[20px] w-full border-b border-line mb-[8px] shrink-0">
         {/* Logo */}
         {customLogo ? (
           customLogo
@@ -208,8 +242,8 @@ export default function AdminNav({
         )}
 
         {/* Admin Badge Frame (Padding 3px 8px, BG #F7E9EC, Radius 6px) */}
-        <div className="flex flex-row items-center px-[8px] py-[3px] w-fit h-[26px] bg-[#F7E9EC] rounded-[6px] shrink-0">
-          <span className="font-sans font-semibold text-[12px] leading-[20px] text-[#800020] whitespace-nowrap">
+        <div className="flex flex-row items-center px-[8px] py-[3px] w-fit h-[26px] bg-burgundy-tint rounded-[6px] shrink-0">
+          <span className="font-sans font-semibold text-[12px] leading-[20px] text-burgundy whitespace-nowrap">
             {adminBadgeText}
           </span>
         </div>
@@ -235,8 +269,8 @@ export default function AdminNav({
                 onItemClick?.(item, e);
               }}
               className={`box-border flex flex-row items-center px-[12px] py-[10px] gap-[12px] w-[184px] h-[45px] rounded-[10px] transition-colors no-underline ${isItemActive
-                ? "bg-[#F7E9EC] text-[#800020]"
-                : "bg-transparent text-[#625B5D] hover:bg-[#F7E9EC]/50 hover:text-[#800020]"
+                ? "bg-burgundy-tint text-burgundy"
+                : "bg-transparent text-ink-soft hover:bg-burgundy-tint/50 hover:text-burgundy"
                 }`}
             >
               {/* Menu Icon (20x20px) */}
@@ -246,7 +280,7 @@ export default function AdminNav({
 
               {/* Menu Label */}
               <span
-                className={`font-sans text-[15px] leading-[25px] flex-1 truncate ${isItemActive ? "font-semibold text-[#800020]" : "font-medium text-[#625B5D]"
+                className={`font-sans text-[15px] leading-[25px] flex-1 truncate ${isItemActive ? "font-semibold text-burgundy" : "font-medium text-ink-soft"
                   }`}
               >
                 {item.label}
@@ -298,7 +332,7 @@ export default function AdminNav({
               className="w-full h-full object-cover"
             />
           ) : (
-            <span className="font-sans font-semibold text-[14px] leading-[23px] text-[#FFFFFF]">
+            <span className="font-sans font-semibold text-[14px] leading-[23px] text-white">
               {user.avatarInitial || user.name.charAt(0) || "จ"}
             </span>
           )}
@@ -306,23 +340,37 @@ export default function AdminNav({
 
         {/* User Info (Name + Email) */}
         <div className="flex flex-col items-start w-[118px] min-w-0">
-          <span className="font-sans font-semibold text-[14px] leading-[23px] text-[#1E1A1B] truncate w-full">
+          <span className="font-sans font-semibold text-[14px] leading-[23px] text-ink truncate w-full">
             {user.name}
           </span>
           {user.email && (
-            <span className="font-sans font-normal text-[12px] leading-[20px] text-[#8E8688] truncate w-full">
+            <span className="font-sans font-normal text-[12px] leading-[20px] text-ink-faint truncate w-full">
               {user.email}
             </span>
           )}
         </div>
       </div>
 
+      {/* เปลี่ยนรหัสผ่าน (เส้นทางเดียวกับหน้าของนักศึกษา) */}
+      <Link
+        href="/account/password"
+        className="flex flex-row items-center pt-[8px] pl-[12px] gap-[10px] h-[31px] shrink-0 text-ink-soft hover:text-burgundy transition-colors no-underline"
+      >
+        <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center text-current">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </span>
+        <span className="font-sans font-medium text-[14px] leading-[23px] text-current">เปลี่ยนรหัสผ่าน</span>
+      </Link>
+
       {/* 5. Logout Button (Padding 8px 0 0 12px, Gap 10px, Height 31px) */}
       {logoutHref ? (
         <Link
           href={logoutHref}
           onClick={onLogout}
-          className="flex flex-row items-center pt-[8px] pr-0 pb-0 pl-[12px] gap-[10px] w-[120px] h-[31px] shrink-0 text-[#625B5D] hover:text-[#800020] transition-colors no-underline cursor-pointer"
+          className="flex flex-row items-center pt-[8px] pr-0 pb-0 pl-[12px] gap-[10px] w-[120px] h-[31px] shrink-0 text-ink-soft hover:text-burgundy transition-colors no-underline cursor-pointer"
         >
           <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center text-current">
             <LogoutIcon />
@@ -335,7 +383,7 @@ export default function AdminNav({
         <button
           type="button"
           onClick={onLogout}
-          className="flex flex-row items-center pt-[8px] pr-0 pb-0 pl-[12px] gap-[10px] w-[120px] h-[31px] shrink-0 text-[#625B5D] hover:text-[#800020] transition-colors cursor-pointer bg-transparent border-0 p-0"
+          className="flex flex-row items-center pt-[8px] pr-0 pb-0 pl-[12px] gap-[10px] w-[120px] h-[31px] shrink-0 text-ink-soft hover:text-burgundy transition-colors cursor-pointer bg-transparent border-0 p-0"
         >
           <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center text-current">
             <LogoutIcon />

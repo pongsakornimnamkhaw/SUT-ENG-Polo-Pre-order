@@ -11,7 +11,7 @@ export default function Checkbox({ label , required=false, name }: CheckboxProps
             <span className="relative flex">
                 <input
                     type="checkbox"
-                    className="peer appearance-none size-4 rounded border border-zinc-300 checked:bg-burgundy checked:border-burgundy"
+                    className="peer appearance-none size-4 rounded border border-line-strong checked:bg-burgundy checked:border-burgundy"
                     required={required}
                     name={name}
                 />

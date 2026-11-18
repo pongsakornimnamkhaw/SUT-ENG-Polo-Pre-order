@@ -108,13 +108,13 @@ export default function UploadSlipPage() {
     <div className="flex flex-col min-h-screen bg-page">
       <Header />
       <main className="flex-1">
-        <div className="mx-auto max-w-[1440px] px-6 lg:px-[120px] py-8">
+        <div className="mx-auto max-w-[1280px] px-6 sm:px-10 py-8">
           <Stepper current={3} />
 
-          <h1 className="mt-8 font-heading text-[28px] sm:text-[34px] font-semibold">
+          <h1 className="mt-8 font-heading text-[28px] sm:text-[36px] font-bold leading-[1.2] text-ink">
             {t("title")}
           </h1>
-          <p className="mt-2 text-secondary">
+          <p className="mt-2 text-ink-soft">
             {t("subtitle")}
           </p>
 
@@ -123,8 +123,8 @@ export default function UploadSlipPage() {
             className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_440px]"
           >
             {/* ฝั่งซ้าย: แนบสลิป + ข้อมูลการโอน */}
-            <div className="rounded-2xl border border-[#E6DDDA] bg-white p-6">
-              <h2 className="font-heading text-lg font-semibold">{t("attach")}</h2>
+            <div className="rounded-[20px] border border-line bg-white shadow-card p-6 sm:p-8">
+              <h2 className="font-heading text-[19px] font-bold text-ink">{t("attach")}</h2>
 
               {/* ช่องเลือกไฟล์ (ซ่อนไว้ กดผ่านกล่องลากวางแทน) */}
               <input
@@ -141,13 +141,13 @@ export default function UploadSlipPage() {
               {slipFile ? (
                 // ไฟล์ที่เลือกแล้ว
                 // มือถือ: ปุ่ม "เปลี่ยนไฟล์" ลงไปบรรทัดใหม่ใต้ชื่อไฟล์ ชื่อไฟล์จะได้มีที่แสดง / จอใหญ่: อยู่ด้านขวาเหมือนเดิม
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-[#E6DDDA] p-4">
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-[#F3EEEC] text-xs font-semibold text-secondary">
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] border border-[#BFE3CC] bg-[#F3FAF5] p-4">
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-white font-heading text-xs font-bold text-[#1B7A43] ring-1 ring-[#BFE3CC]">
                     {slipFile.type === "application/pdf" ? "PDF" : "IMG"}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{slipFile.name}</p>
-                    <p className="text-sm text-green-700">
+                    <p className="truncate font-semibold text-ink">{slipFile.name}</p>
+                    <p className="text-sm text-[#1B7A43]">
                       {t("fileChosen", { size: (slipFile.size / 1024 / 1024).toFixed(1) })}
                     </p>
                   </div>
@@ -156,7 +156,7 @@ export default function UploadSlipPage() {
                     onClick={openFilePicker}
                     className="flex w-full shrink-0 items-center gap-1 pl-16 text-sm font-semibold text-burgundy cursor-pointer hover:underline sm:w-auto sm:pl-0"
                   >
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.5" className="size-4 text-green-700" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.5" className="size-4 text-[#1B7A43]" aria-hidden="true">
                       <path d="M4 8.5l2.5 2.5L12 5.5" />
                     </svg>
                     {t("changeFile")}
@@ -184,29 +184,29 @@ export default function UploadSlipPage() {
                     setIsDragging(false);
                     handleFile(event.dataTransfer.files[0]);
                   }}
-                  className={`mt-4 flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center cursor-pointer transition-colors ${isDragging ? "border-burgundy bg-[#F3DDE2]" : "border-burgundy/60 bg-[#F7E9EC] hover:bg-[#F3DDE2]"}`}
+                  className={`group mt-4 flex flex-col items-center justify-center rounded-[16px] border-2 border-dashed px-6 py-12 text-center cursor-pointer transition-colors ${isDragging ? "border-burgundy bg-burgundy-tint" : "border-line-strong bg-page hover:border-burgundy hover:bg-burgundy-tint"}`}
                 >
-                  <span className="flex size-11 items-center justify-center rounded-full bg-white text-burgundy shadow-sm">
+                  <span className="flex size-12 items-center justify-center rounded-full bg-burgundy text-white shadow-[0_8px_18px_-10px_rgba(128,0,32,0.7)] transition-transform duration-300 group-hover:-translate-y-0.5">
                     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
                       <path d="M10 14V4M6 8l4-4 4 4M4 16h12" />
                     </svg>
                   </span>
-                  <p className="mt-4 font-medium">
+                  <p className="mt-4 font-medium text-ink">
                     {t("dropHint")} <span className="font-semibold text-burgundy">{t("chooseFile")}</span>
                   </p>
-                  <p className="mt-1 text-sm text-secondary">
+                  <p className="mt-1 text-sm text-ink-faint">
                     {t("accepted")}
                   </p>
                 </div>
               )}
 
               {fileError && (
-                <p className="mt-2 text-sm text-red-700" role="alert">
+                <p className="mt-2 text-sm font-medium text-[#B42318]" role="alert">
                   {fileError}
                 </p>
               )}
 
-              <h2 className="mt-8 font-heading text-lg font-semibold">{t("transferInfo")}</h2>
+              <h2 className="mt-8 pt-8 border-t border-line font-heading text-[19px] font-bold text-ink">{t("transferInfo")}</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 <div>
                   <DatePicker
@@ -217,7 +217,7 @@ export default function UploadSlipPage() {
                     onChange={() => setDateError("")}
                   />
                   {dateError && (
-                    <p className="mt-1 text-sm text-red-700" role="alert">
+                    <p className="mt-1 text-sm font-medium text-[#B42318]" role="alert">
                       {dateError}
                     </p>
                   )}
@@ -231,7 +231,7 @@ export default function UploadSlipPage() {
                     onChange={() => setTimeError("")}
                   />
                   {timeError && (
-                    <p className="mt-1 text-sm text-red-700" role="alert">
+                    <p className="mt-1 text-sm font-medium text-[#B42318]" role="alert">
                       {timeError}
                     </p>
                   )}
@@ -260,7 +260,7 @@ export default function UploadSlipPage() {
                   }
                 />
                 {bankError && (
-                  <p className="mt-1 text-sm text-red-700" role="alert">
+                  <p className="mt-1 text-sm font-medium text-[#B42318]" role="alert">
                     {bankError}
                   </p>
                 )}
@@ -271,18 +271,18 @@ export default function UploadSlipPage() {
             <div className="flex flex-col gap-4">
               <OrderSummary orderId={orderId} size={size} quantity={quantity} price={price} />
 
-              <div className="flex gap-2 rounded-xl bg-[#EAF1FB] p-4 text-sm text-[#1F4E99]">
-                <span aria-hidden="true">ⓘ</span>
+              <div className="flex gap-2.5 rounded-[12px] border border-[#CBDCF3] bg-[#EAF1FB] p-4 text-sm leading-[1.6] text-[#1F4E99]">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="mt-0.5 size-[18px] shrink-0" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 9v4.5M10 6.5v.01" /></svg>
                 <p>{t("note")}</p>
               </div>
 
               {submitError && (
-                <p className="rounded-xl bg-[#FCE8E6] p-4 text-sm text-[#B42318]" role="alert">
+                <p className="rounded-[12px] border border-[#F5C2C0] bg-[#FCE8E6] p-4 text-sm font-medium text-[#B42318]" role="alert">
                   {t(`errors.${submitError}`)}
                 </p>
               )}
               {submitted ? (
-                <p className="rounded-xl bg-green-50 p-4 text-center font-semibold text-green-800" role="status">
+                <p className="rounded-[12px] border border-[#BFE3CC] bg-[#E4F3EA] p-4 text-center font-heading font-semibold text-[#1B7A43]" role="status">
                   {t("success")}
                 </p>
               ) : (
@@ -297,7 +297,7 @@ export default function UploadSlipPage() {
 
               <Link
                 href={`/orders/${orderId}/payment?size=${size}&qty=${quantity}`}
-                className="py-2 text-center text-sm font-semibold text-burgundy hover:underline"
+                className="py-2 text-center text-sm font-semibold text-burgundy underline-offset-4 hover:underline"
               >
                 {t("backToQr")}
               </Link>

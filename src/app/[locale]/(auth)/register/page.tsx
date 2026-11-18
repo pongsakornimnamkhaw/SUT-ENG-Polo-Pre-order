@@ -17,13 +17,13 @@ export default function RegisterPage() {
   const values = state.values ?? {};
 
   return (
-    <div className="bg-white w-full max-w-[560px] rounded-2xl p-6 shadow">
-      <h1 className="font-heading text-2xl font-semibold">
+    <div className="bg-white w-full max-w-[600px] rounded-[20px] border border-line p-7 sm:p-10 shadow-card">
+      <h1 className="font-heading text-[28px] sm:text-[32px] font-bold leading-[1.2] text-ink">
         {t("title")}
       </h1>
-      <p className="mt-2 text-muted">{t("subtitle")}</p>
+      <p className="mt-2 text-[15px] leading-[1.6] text-ink-soft">{t("subtitle")}</p>
 
-      <form action={formAction} className="mt-4 flex flex-col gap-3">
+      <form action={formAction} className="mt-8 flex flex-col gap-5">
         <FormField label={t("fullName")} type="text" name="fullName" placeholder={t("fullNamePlaceholder")} defaultValue={values.fullName} required />
         <div className="grid sm:grid-cols-2 gap-4">
           <FormField label={t("studentId")} type="text" name="studentId" placeholder="B69XXXXX" defaultValue={values.studentId} required />
@@ -38,7 +38,7 @@ export default function RegisterPage() {
           <Checkbox label={t("consent")} name="consent" required/>
         </div>
         {state.error && (
-          <p className="rounded-lg bg-[#FCE8E6] px-3 py-2 text-sm text-[#B42318]" role="alert">
+          <p className="flex items-start gap-2 rounded-[10px] border border-[#F5C2C0] bg-[#FCE8E6] px-3.5 py-2.5 text-sm font-medium text-[#B42318]" role="alert">
             {tError(state.error)}
           </p>
         )}
@@ -50,9 +50,9 @@ export default function RegisterPage() {
           disabled={isPending}
         />
       </form>
-      <p className="text-center mt-4 text-secondary text-sm">
+      <p className="text-center mt-6 pt-6 border-t border-line text-secondary text-sm">
         {t("haveAccount")}
-        <Link href="/login" className="ml-1 text-accent font-semibold hover:underline">
+        <Link href="/login" className="ml-1 text-burgundy font-semibold underline-offset-4 hover:underline">
           {t("login")}
         </Link>
       </p>

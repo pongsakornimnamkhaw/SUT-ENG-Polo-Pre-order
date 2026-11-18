@@ -7,5 +7,5 @@ import AdminDashboard from "./AdminDashboard";
 export default async function AdminPage() {
   const admin = await requireAdmin();
   const orders = await getAllOrdersForAdmin();
-  return <AdminDashboard initialOrders={orders} admin={{ name: admin.fullName, email: admin.email }} />;
+  return <AdminDashboard initialOrders={orders} admin={{ name: admin.fullName, email: admin.email, isSuperAdmin: admin.isSuperAdmin }} />;
 }

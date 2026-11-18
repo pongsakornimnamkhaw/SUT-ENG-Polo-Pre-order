@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
-import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS } from "@/components/AdminNav";
+import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS, withSuperAdminItem } from "@/components/AdminNav";
 import AdminCard from "@/components/AdminCard";
 import PickupOrderTable, { type PickupOrderRecord } from "@/components/PickupOrderTable";
 import PickupDetail from "@/components/PickupDetail";
@@ -97,7 +97,7 @@ function formatBaht(val: string | number) {
 
 type PickupDashboardProps = {
   initialOrders: PickupOrderRecord[];
-  admin: { name: string; email: string };
+  admin: { name: string; email: string; isSuperAdmin?: boolean };
 };
 
 export default function PickupDashboard({ initialOrders, admin }: PickupDashboardProps) {
@@ -186,7 +186,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
   // ซิงค์ตัวเลข Badge บน Sidebar (ภาพรวม = สลิปรอตรวจ, การรับเสื้อ = พร้อมรับเสื้อ)
   const navItems = useMemo(
     () =>
-      DEFAULT_ADMIN_NAV_ITEMS.map((item) => {
+      withSuperAdminItem(DEFAULT_ADMIN_NAV_ITEMS, Boolean(admin.isSuperAdmin)).map((item) => {
         if (item.id === "overview") {
           return { ...item, badge: stats.pendingSlipCount, isActive: false };
         }
@@ -201,7 +201,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
         }
         return item;
       }),
-    [stats.pendingSlipCount, stats.readyCount]
+    [stats.pendingSlipCount, stats.readyCount, admin.isSuperAdmin]
   );
 
   const selectedOrder = useMemo(
@@ -343,7 +343,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
               type="button"
               onClick={() => setMenuOpen(false)}
               aria-label="ปิดเมนู"
-              className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full text-[#625B5D] hover:bg-[#F7E9EC] hover:text-[#800020] cursor-pointer"
+              className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-burgundy-tint hover:text-burgundy cursor-pointer"
             >
               <svg
                 viewBox="0 0 16 16"
@@ -364,7 +364,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
       {/* พื้นที่เนื้อหาหลัก (Main Content Area) */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* แถบบนสำหรับมือถือ/แท็บเล็ต */}
-        <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E6DDDA] bg-white px-4 lg:hidden">
+        <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <div className="relative h-9 w-[140px] shrink-0">
               <Image
@@ -376,7 +376,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
                 priority
               />
             </div>
-            <span className="truncate rounded-[6px] bg-[#F7E9EC] px-2 py-0.5 text-[12px] font-semibold text-[#800020]">
+            <span className="truncate rounded-[6px] bg-burgundy-tint px-2 py-0.5 text-[12px] font-semibold text-burgundy">
               Admin
             </span>
           </div>
@@ -385,7 +385,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
             onClick={() => setMenuOpen(true)}
             aria-label="เปิดเมนู"
             aria-expanded={menuOpen}
-            className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E6DDDA] text-[#1E1A1B] hover:bg-[#FAF7F5] cursor-pointer"
+            className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-line text-ink hover:bg-page cursor-pointer"
           >
             <svg
               viewBox="0 0 20 20"
@@ -403,12 +403,12 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
 
         <main className="flex-1 px-4 sm:px-8 lg:px-10 py-6 sm:py-8 max-w-7xl w-full">
           {/* 1. Top Header Bar (หัวข้อหน้า + ปุ่มส่งออก Excel) */}
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-[#E6DDDA]">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-line">
             <div className="flex flex-col gap-1">
-              <h1 className="font-heading font-semibold text-[24px] sm:text-[28px] leading-[32px] sm:leading-[36px] text-[#1F1A1C]">
+              <h1 className="font-heading font-semibold text-[24px] sm:text-[28px] leading-[32px] sm:leading-[36px] text-ink">
                 การรับเสื้อและส่งมอบ
               </h1>
-              <p className="font-sans text-[15px] leading-[24px] text-[#6D6E70]">
+              <p className="font-sans text-[15px] leading-[24px] text-muted">
                 รอบสั่งจอง: เสื้อโปโลสำนักวิชาฯ · จุดลงทะเบียนรับเสื้อ โถงอาคารวิศวกรรมศาสตร์
               </p>
             </div>
@@ -459,12 +459,12 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
               />
 
               {/* การ์ดยอดรับเสื้อแยกตามไซซ์ (เช็กสต็อกหน้างาน) */}
-              <section className="box-border flex flex-col items-start p-[20px] gap-[12px] w-full bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] shadow-sm">
+              <section className="box-border flex flex-col items-start p-[20px] gap-[12px] w-full bg-white border border-line rounded-[16px] shadow-card">
                 <div className="flex flex-row justify-between items-center w-full">
-                  <h2 className="font-heading font-semibold text-[16px] leading-[24px] text-[#1F1A1C] m-0">
+                  <h2 className="font-heading font-semibold text-[16px] leading-[24px] text-ink m-0">
                     ยอดรับเสื้อแยกตามไซซ์ (เช็กสต็อกหน้างาน)
                   </h2>
-                  <span className="font-sans font-medium text-[12px] leading-[18px] text-[#6D6E70]">
+                  <span className="font-sans font-medium text-[12px] leading-[18px] text-muted">
                     ส่งมอบแล้ว {sizeProgress.totalPickedUpShirts} / {sizeProgress.totalEligibleShirts} ตัว
                   </span>
                 </div>
@@ -481,20 +481,20 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
                       className="flex flex-row items-center gap-[12px] w-full h-[20px]"
                     >
                       <div className="w-[32px] shrink-0">
-                        <span className="font-sans font-semibold text-[13px] leading-[20px] text-[#1F1A1C]">
+                        <span className="font-sans font-semibold text-[13px] leading-[20px] text-ink">
                           {item.size}
                         </span>
                       </div>
 
-                      <div className="flex-1 h-[10px] bg-[#F3EEEC] rounded-full overflow-hidden">
+                      <div className="flex-1 h-[10px] bg-surface-sunken rounded-full overflow-hidden">
                         <div
-                          className="h-[10px] bg-[#800020] rounded-full transition-all duration-300 ease-out"
+                          className="h-[10px] bg-burgundy rounded-full transition-all duration-300 ease-out"
                           style={{ width: `${percent}%` }}
                         />
                       </div>
 
                       <div className="w-[64px] shrink-0 text-right">
-                        <span className="font-sans font-semibold text-[12px] leading-[18px] text-[#1F1A1C]">
+                        <span className="font-sans font-semibold text-[12px] leading-[18px] text-ink">
                           {item.pickedUp} / {item.total}
                         </span>
                       </div>
@@ -509,8 +509,8 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
               {selectedOrder ? (
                 renderPickupDetail(() => setSelectedOrderId(null))
               ) : (
-                <div className="box-border flex flex-col items-center justify-center p-[24px] gap-[12px] w-full min-h-[300px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] text-center shadow-sm">
-                  <div className="w-12 h-12 rounded-full bg-[#F7E9EC] text-[#800020] flex items-center justify-center">
+                <div className="box-border flex flex-col items-center justify-center p-[24px] gap-[12px] w-full min-h-[300px] bg-white border border-line rounded-[16px] text-center shadow-card">
+                  <div className="w-12 h-12 rounded-full bg-burgundy-tint text-burgundy flex items-center justify-center">
                     <svg
                       width="22"
                       height="22"
@@ -526,7 +526,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
                       <path d="M12 22V12" />
                     </svg>
                   </div>
-                  <p className="font-sans text-[14px] leading-[22px] text-[#8E8688]">
+                  <p className="font-sans text-[14px] leading-[22px] text-ink-faint">
                     คลิกเลือกคำสั่งซื้อในตารางเพื่อตรวจสอบไซซ์เสื้อและกดส่งมอบเสื้อ
                   </p>
                 </div>
@@ -549,7 +549,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
             className="flex max-h-[85dvh] w-full max-w-[540px] flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto mt-2.5 mb-1 h-1 w-10 shrink-0 rounded-full bg-zinc-300" aria-hidden="true" />
+            <div className="mx-auto mt-2.5 mb-1 h-1 w-10 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />
             <div className="overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
               {renderPickupDetail(() => setIsMobileSheetOpen(false), true)}
             </div>
@@ -564,22 +564,22 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
           onClick={() => setIsSlipModalOpen(false)}
         >
           <div
-            className="bg-white rounded-[16px] p-6 max-w-md w-full flex flex-col gap-4 shadow-xl border border-[#E6DDDA]"
+            className="bg-white rounded-[16px] p-6 max-w-md w-full flex flex-col gap-4 shadow-xl border border-line"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-heading font-semibold text-[18px] text-[#1E1A1B]">
+                <h3 className="font-heading font-semibold text-[18px] text-ink">
                   หลักฐานการชำระเงิน {selectedOrder.orderNumber}
                 </h3>
-                <p className="font-sans text-[13px] text-[#625B5D]">
+                <p className="font-sans text-[13px] text-ink-soft">
                   {selectedOrder.studentName} ({selectedOrder.studentId})
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsSlipModalOpen(false)}
-                className="w-8 h-8 rounded-full hover:bg-[#F3EEEC] flex items-center justify-center text-[#625B5D] cursor-pointer border-0"
+                className="w-8 h-8 rounded-full hover:bg-surface-sunken flex items-center justify-center text-ink-soft cursor-pointer border-0"
               >
                 ✕
               </button>
@@ -589,10 +589,10 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
               <iframe
                 src={selectedOrder.slipUrl}
                 title="ไฟล์สลิป PDF"
-                className="w-full h-[460px] rounded-[12px] border border-[#E6DDDA]"
+                className="w-full h-[460px] rounded-[12px] border border-line"
               />
             ) : selectedOrder.slipUrl ? (
-              <div className="relative w-full h-[460px] bg-[#F3EEEC] rounded-[12px] overflow-hidden border border-[#E6DDDA]">
+              <div className="relative w-full h-[460px] bg-surface-sunken rounded-[12px] overflow-hidden border border-line">
                 <Image
                   src={selectedOrder.slipUrl}
                   alt="หลักฐานการชำระเงิน"
@@ -602,7 +602,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
                 />
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center w-full h-[260px] bg-[#F3EEEC] border border-[#E6DDDA] rounded-[12px] text-[#6D6E70] font-sans text-[14px]">
+              <div className="flex flex-col items-center justify-center w-full h-[260px] bg-surface-sunken border border-line rounded-[12px] text-muted font-sans text-[14px]">
                 ไม่พบไฟล์สลิปของคำสั่งซื้อนี้
               </div>
             )}

@@ -21,7 +21,7 @@ export type ChangeOrderStatusInput = {
 
 export type ChangeOrderStatusResult =
   | { ok: true }
-  | { ok: false; error: "notFound" | "slipChanged" };
+  | { ok: false; error: "notFound" | "slipChanged" | "cancelled" };
 
 /**
  * เปลี่ยนสถานะและบันทึกประวัติใน transaction เดียวกัน (สำเร็จทั้งคู่ หรือไม่บันทึกเลย)
@@ -44,6 +44,8 @@ export async function changeOrderStatus(
       .for("update");
 
     if (!order) return { ok: false, error: "notFound" };
+    // นักศึกษายกเลิกไปแล้ว → แอดมินอนุมัติ/ปฏิเสธไม่ได้ (ถ้าจำเป็นจริง ให้ super admin แก้ไขคำสั่งซื้อ)
+    if (order.status === "cancelled") return { ok: false, error: "cancelled" };
     if (order.status === input.status) return { ok: true };
 
     if (input.expectedSlipId !== undefined) {

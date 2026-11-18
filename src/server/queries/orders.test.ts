@@ -44,6 +44,8 @@ describe("getMyOrders", () => {
       email: "somchai@example.com",
       studentId: "B6512345",
       role: "student",
+      isSuperAdmin: false,
+      mustChangePassword: false,
     });
 
     const myOrders = await getMyOrders();
@@ -62,6 +64,8 @@ describe("getMyOrders", () => {
       email: "staff@example.com",
       studentId: null,
       role: "admin",
+      isSuperAdmin: false,
+      mustChangePassword: false,
     });
 
     const rows = await getAllOrdersForAdmin();

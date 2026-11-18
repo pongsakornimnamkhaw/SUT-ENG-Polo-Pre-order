@@ -5,7 +5,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lt, ne } from "drizzle-orm";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getDb, schema } from "@/server/db";
@@ -20,6 +20,10 @@ export type CurrentUser = {
   email: string;
   studentId: string | null;
   role: "student" | "admin";
+  /** true = super admin (จัดการแอดมิน ดูประวัติ แก้ไขคำสั่งซื้อ) — มีความหมายเฉพาะเมื่อ role = "admin" */
+  isSuperAdmin: boolean;
+  /** true = ต้องเปลี่ยนรหัสผ่านก่อนเข้าหน้าแอดมิน (บัญชีที่ super admin สร้างพร้อมรหัสเริ่มต้น) */
+  mustChangePassword: boolean;
 };
 
 function hashToken(token: string) {
@@ -41,6 +45,8 @@ export async function createSession(userId: string, remember: boolean) {
   const expiresAt = new Date(Date.now() + lifetime);
 
   const db = await getDb();
+  // เก็บกวาด session ที่หมดอายุแล้วของทุกคน (ตารางจะไม่โตเรื่อย ๆ) — ทำตอนล็อกอินซึ่งเกิดไม่บ่อย
+  await db.delete(schema.sessions).where(lt(schema.sessions.expiresAt, new Date()));
   await db.insert(schema.sessions).values({ id: hashToken(token), userId, expiresAt });
 
   const cookieStore = await cookies();
@@ -64,6 +70,20 @@ export async function destroySession() {
   cookieStore.delete(COOKIE_NAME);
 }
 
+/** ออกจากระบบทุกเครื่องของผู้ใช้คนนี้ ยกเว้นเครื่องที่ใช้อยู่ (ใช้หลังเปลี่ยนรหัสผ่าน) */
+export async function destroyOtherSessions(userId: string) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const db = await getDb();
+  await db
+    .delete(schema.sessions)
+    .where(
+      token
+        ? and(eq(schema.sessions.userId, userId), ne(schema.sessions.id, hashToken(token)))
+        : eq(schema.sessions.userId, userId)
+    );
+}
+
 /**
  * ผู้ใช้ที่ล็อกอินอยู่ หรือ null ถ้ายังไม่ล็อกอิน
  * cache() = ใน 1 การเปิดหน้า เรียกกี่ครั้งก็ถามฐานข้อมูลแค่ครั้งเดียว
@@ -81,6 +101,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       email: schema.users.email,
       studentId: schema.users.studentId,
       role: schema.users.role,
+      isSuperAdmin: schema.users.isSuperAdmin,
+      mustChangePassword: schema.users.mustChangePassword,
     })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
@@ -104,6 +126,19 @@ export async function requireAdmin(): Promise<CurrentUser> {
   const user = await requireUser();
   if (user.role !== "admin") {
     redirect({ href: "/", locale: await getLocale() });
+  }
+  // แอดมินใหม่ที่ยังใช้รหัสเริ่มต้น → ต้องตั้งรหัสผ่านของตัวเองก่อน
+  if (user.mustChangePassword) {
+    redirect({ href: "/account/password", locale: await getLocale() });
+  }
+  return user;
+}
+
+/** ใช้ในหน้า/ฟังก์ชันของ super admin: ต้องเป็นแอดมินที่มีสิทธิ์ super admin ไม่งั้นพากลับหน้าแอดมิน */
+export async function requireSuperAdmin(): Promise<CurrentUser> {
+  const user = await requireAdmin();
+  if (!user.isSuperAdmin) {
+    redirect({ href: "/admin", locale: await getLocale() });
   }
   return user;
 }

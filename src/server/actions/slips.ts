@@ -4,8 +4,11 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 import { requireUser } from "@/server/auth/session";
+import { getOrderWindow } from "@/server/services/order-window";
+import { getOrderWindowState } from "@/lib/order-window";
 import {
   BANK_CODES,
+  detectSlipMimeType,
   MAX_QUANTITY,
   MIN_QUANTITY,
   SIZES,
@@ -18,7 +21,7 @@ import {
 /** ผลลัพธ์: สำเร็จ หรือ รหัสข้อผิดพลาด (ข้อความแต่ละภาษาอยู่ใน messages ที่ SlipPage.errors.<รหัส>) */
 export type SubmitSlipResult =
   | { ok: true }
-  | { ok: false; error: "invalidInput" | "invalidFile" | "orderNotFound" | "alreadySubmitted" | "serverError" };
+  | { ok: false; error: "invalidInput" | "invalidFile" | "orderNotFound" | "alreadySubmitted" | "orderClosed" | "serverError" };
 
 export type UpdateSlipResult =
   | { ok: true }
@@ -58,11 +61,16 @@ async function readValidSlipFile(file: FormDataEntryValue | null): Promise<SlipF
   if (!(file instanceof File) || file.size === 0 || file.size > SLIP_MAX_BYTES || !SLIP_TYPES.includes(file.type)) {
     return null;
   }
+  const fileData = Buffer.from(await file.arrayBuffer());
+  // ตรวจเนื้อไฟล์จริง: ต้องเป็น JPG/PNG/PDF จริง ไม่ใช่แค่ตั้งชื่อนามสกุลให้ดูเหมือน
+  const detected = detectSlipMimeType(fileData);
+  if (!detected) return null;
   return {
     fileName: file.name.slice(0, 200),
-    mimeType: file.type,
+    // เก็บชนิดที่ตรวจได้จากเนื้อไฟล์ (ใช้ตอนส่งไฟล์กลับให้เบราว์เซอร์เปิด)
+    mimeType: detected,
     fileSize: file.size,
-    fileData: Buffer.from(await file.arrayBuffer()),
+    fileData,
   };
 }
 
@@ -123,6 +131,9 @@ export async function submitOrderWithSlip(formData: FormData): Promise<SubmitSli
       return { ok: true };
     }
 
+    // คำสั่งซื้อใหม่ต้องอยู่ในช่วงเปิดรับจอง (ส่งสลิปใหม่ของคำสั่งซื้อเดิมด้านบนยังทำได้หลังปิดรับ)
+    if (getOrderWindowState(await getOrderWindow(db)) !== "open") return { ok: false, error: "orderClosed" };
+
     // คำสั่งซื้อใหม่ — ราคาคำนวณจากเซิร์ฟเวอร์ ไม่ใช้ค่าจากหน้าเว็บ
     await db.transaction(async (tx) => {
       const [order] = await tx
@@ -180,7 +191,8 @@ export async function updateOrderSlip(formData: FormData): Promise<UpdateSlipRes
         .limit(1)
         .for("update");
 
-      if (!existing || existing.userId !== user.id) {
+      // คำสั่งซื้อที่ยกเลิกแล้ว แก้ไขสลิปไม่ได้
+      if (!existing || existing.userId !== user.id || existing.status === "cancelled") {
         return { ok: false, error: "orderNotFound" };
       }
       if (existing.status === "verified") {

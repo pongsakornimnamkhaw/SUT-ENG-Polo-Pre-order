@@ -103,6 +103,8 @@ describe("setOrderStatus", () => {
       email: "staff@example.com",
       studentId: null,
       role: "admin",
+      isSuperAdmin: false,
+      mustChangePassword: false,
     });
   }
 

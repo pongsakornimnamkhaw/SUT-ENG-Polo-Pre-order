@@ -14,7 +14,7 @@ export default function ExportExcelButton({
     <a
       href={href}
       download
-      className={`inline-flex items-center justify-center gap-2 h-[42px] px-4 rounded-[10px] bg-[#800020] text-white font-sans font-semibold text-[14px] hover:bg-[#6A001A] transition-colors shrink-0 self-start sm:self-auto no-underline ${className}`}
+      className={`inline-flex items-center justify-center gap-2 h-[42px] px-4 rounded-[10px] bg-burgundy text-white font-sans font-semibold text-[14px] hover:bg-burgundy-hover transition-colors shrink-0 self-start sm:self-auto no-underline ${className}`}
     >
       <svg
         width="18"

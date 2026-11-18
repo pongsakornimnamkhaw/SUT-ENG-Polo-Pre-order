@@ -82,8 +82,8 @@ export default function AdminCard({
   const cardContent = (
     <div
       onClick={onClick}
-      className={`box-border flex flex-col shadow-lg items-start px-[16px] sm:px-[24px] py-[16px] sm:py-[20px] gap-[4px] sm:gap-[6px] w-full max-w-[275.75px] min-h-[120px] sm:min-h-[143px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] select-none transition-all duration-150 ${
-        onClick || href ? "cursor-pointer hover:shadow-md hover:border-[#800020]/30" : ""
+      className={`box-border flex flex-col shadow-lg items-start px-[16px] sm:px-[24px] py-[16px] sm:py-[20px] gap-[4px] sm:gap-[6px] w-full max-w-[275.75px] min-h-[120px] sm:min-h-[143px] bg-white border border-line rounded-[16px] select-none transition-all duration-150 ${
+        onClick || href ? "cursor-pointer hover:shadow-md hover:border-burgundy/30" : ""
       } ${className}`}
     >
       {/* 1. Header Row (Title + Optional Icon/Badge) */}
@@ -96,7 +96,7 @@ export default function AdminCard({
         {badge ? (
           <div className="shrink-0">{badge}</div>
         ) : icon ? (
-          <div className="shrink-0 text-[#8E8688]">{icon}</div>
+          <div className="shrink-0 text-ink-faint">{icon}</div>
         ) : null}
       </div>
 
@@ -112,7 +112,7 @@ export default function AdminCard({
 
         {/* Unit (IBM Plex Sans Thai 400, 14px, line-height 23px, color #625B5D) */}
         {unit && (
-          <span className="font-sans font-normal text-[14px] leading-[23px] text-[#625B5D]">
+          <span className="font-sans font-normal text-[14px] leading-[23px] text-ink-soft">
             {unit}
           </span>
         )}

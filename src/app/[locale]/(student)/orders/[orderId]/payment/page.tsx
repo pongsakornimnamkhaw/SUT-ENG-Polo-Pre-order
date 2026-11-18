@@ -83,25 +83,25 @@ export default function PaymentPage() {
     <div className="flex flex-col min-h-screen bg-page">
       <Header />
       <main className="flex-1">
-        <div className="mx-auto max-w-[1440px] px-6 lg:px-[120px] py-8">
+        <div className="mx-auto max-w-[1280px] px-6 sm:px-10 py-8">
           <Stepper current={2} />
 
-          <h1 className="mt-8 font-heading text-[28px] sm:text-[34px] font-semibold">
+          <h1 className="mt-8 font-heading text-[28px] sm:text-[36px] font-bold leading-[1.2] text-ink">
             {t("title")}
           </h1>
-          <p className="mt-2 text-secondary">
+          <p className="mt-2 text-ink-soft">
             {t("subtitle")}
           </p>
 
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_440px]">
             {/* ฝั่งซ้าย: QR */}
-            <div className="flex flex-col items-center rounded-2xl border border-[#E6DDDA] bg-white p-6 sm:p-8 text-center">
-              <span className="rounded-md bg-[#1F4E99] px-3 py-1.5 text-sm font-semibold text-white">
+            <div className="flex flex-col items-center rounded-[20px] border border-line bg-white shadow-card p-6 sm:p-10 text-center">
+              <span className="rounded-[8px] bg-[#1F4E99] px-3 py-1.5 font-heading text-sm font-semibold tracking-wide text-white">
                 {t("promptpay")}
               </span>
 
               {/* รูป QR ที่ใส่ยอดตามจำนวนเสื้อ */}
-              <div className="mt-4 flex size-[172px] items-center justify-center overflow-hidden rounded-xl border border-[#E6DDDA] bg-white text-sm text-burgundy">
+              <div className="mt-5 flex size-[200px] items-center justify-center overflow-hidden rounded-[16px] border-2 border-burgundy bg-white p-2 text-sm text-burgundy shadow-[0_0_0_6px_var(--color-burgundy-tint)]">
                 {qrResult === null && <span role="status">{t("qrLoading")}</span>}
                 {qrResult?.ok === false && <span role="alert" className="px-3">{t("qrError")}</span>}
                 {qrResult?.ok && (
@@ -115,15 +115,15 @@ export default function PaymentPage() {
                 )}
               </div>
 
-              <p className="mt-6 text-sm text-secondary">{t("amountLabel")}</p>
-              <p className="font-heading text-4xl font-semibold text-burgundy">
+              <p className="mt-8 text-sm text-ink-faint">{t("amountLabel")}</p>
+              <p className="mt-1 font-heading text-[40px] font-bold leading-none text-burgundy">
                 {tc("baht", { amount: total.toFixed(2) })}
               </p>
 
-              <p className="mt-4 font-medium">
+              <p className="mt-5 font-heading font-semibold text-ink">
                 {t("accountName")}
               </p>
-              <p className="mt-1 text-sm text-secondary">{t("reference", { id: orderId })}</p>
+              <p className="mt-1 text-sm text-ink-soft">{t("reference", { id: orderId })}</p>
 
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Button
@@ -144,8 +144,8 @@ export default function PaymentPage() {
                 </p>
               )}
 
-              <div className="mt-6 flex w-full gap-2 rounded-xl bg-[#FFF4E0] p-4 text-left text-sm text-[#A0581A]">
-                <span aria-hidden="true">⚠</span>
+              <div className="mt-8 flex w-full gap-2.5 rounded-[12px] border border-[#F3D9A8] bg-[#FFF4E0] p-4 text-left text-sm leading-[1.6] text-[#8A4A12]">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 size-[18px] shrink-0" aria-hidden="true"><path d="M10 3 2 17h16L10 3Z" /><path d="M10 8v4M10 14.5v.01" /></svg>
                 <p>{t("warning")}</p>
               </div>
             </div>
@@ -159,13 +159,13 @@ export default function PaymentPage() {
               <div className="grid grid-cols-[auto_1fr] gap-3">
                 <Link
                   href="/order/size"
-                  className="inline-flex items-center justify-center rounded-[12px] border-[1.5px] border-burgundy bg-white px-6 py-[14px] font-semibold text-burgundy hover:bg-burgundy/5"
+                  className="inline-flex items-center justify-center rounded-[10px] border-[1.5px] border-burgundy bg-white px-6 py-[12px] font-heading font-semibold text-burgundy transition-colors hover:bg-burgundy-tint"
                 >
                   {t("back")}
                 </Link>
                 <Link
                   href={`/orders/${orderId}/slip?size=${size}&qty=${quantity}`}
-                  className="inline-flex items-center justify-center rounded-[12px] bg-burgundy px-6 py-[14px] font-semibold text-white hover:bg-[#6e001c]"
+                  className="inline-flex items-center justify-center rounded-[10px] bg-burgundy px-6 py-[12px] font-heading font-semibold text-white shadow-[0_8px_18px_-10px_rgba(128,0,32,0.7)] transition-colors hover:bg-burgundy-hover"
                 >
                   {t("next")}
                 </Link>

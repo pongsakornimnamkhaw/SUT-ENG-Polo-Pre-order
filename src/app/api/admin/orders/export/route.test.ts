@@ -1,13 +1,27 @@
 import ExcelJS from "exceljs";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/server/db";
 import { createTestDb, seedSampleOrders } from "../../../../../../test/helpers/test-db";
 
 // ให้ route ใช้ฐานข้อมูลเทสต์แทนฐานข้อมูลจริง
 const testDb = vi.hoisted(() => ({ current: undefined as Database | undefined }));
 vi.mock("@/server/db", () => ({ getDb: async () => testDb.current }));
+// ผู้ใช้ที่ล็อกอินอยู่ (ค่าเริ่มต้น = แอดมิน) — แต่ละเทสต์เปลี่ยนได้
+vi.mock("@/server/auth/session", () => ({ getCurrentUser: vi.fn() }));
 
+import { getCurrentUser } from "@/server/auth/session";
 import { GET } from "./route";
+
+type SessionUser = Awaited<ReturnType<typeof getCurrentUser>>;
+const ADMIN: SessionUser = {
+  id: "admin-id",
+  fullName: "เจ้าหน้าที่",
+  email: "staff@example.com",
+  studentId: null,
+  role: "admin",
+  isSuperAdmin: false,
+  mustChangePassword: false,
+};
 
 const URL_BASE = "http://localhost/api/admin/orders/export";
 
@@ -15,6 +29,10 @@ beforeAll(async () => {
   testDb.current = await createTestDb();
   await seedSampleOrders(testDb.current);
 }, 30_000);
+
+beforeEach(() => {
+  vi.mocked(getCurrentUser).mockResolvedValue(ADMIN);
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -56,9 +74,24 @@ describe("GET /api/admin/orders/export", () => {
     expect(res.status).toBe(400);
   });
 
-  it("บนเว็บจริง (production) ยังปิดไว้ → 403", async () => {
+  it("บนเว็บจริง (production) แอดมินดาวน์โหลดได้", async () => {
     vi.stubEnv("NODE_ENV", "production");
     const res = await GET(new Request(URL_BASE));
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(200);
+  });
+
+  it("ยังไม่ล็อกอิน → 403", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    expect((await GET(new Request(URL_BASE))).status).toBe(403);
+  });
+
+  it("นักศึกษา → 403", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({ ...ADMIN!, role: "student" });
+    expect((await GET(new Request(URL_BASE))).status).toBe(403);
+  });
+
+  it("แอดมินที่ยังไม่ได้เปลี่ยนรหัสเริ่มต้น → 403", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({ ...ADMIN!, mustChangePassword: true });
+    expect((await GET(new Request(URL_BASE))).status).toBe(403);
   });
 });

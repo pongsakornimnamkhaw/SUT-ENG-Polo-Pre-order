@@ -71,8 +71,8 @@ function PickupStatusPill({ order }: { order: PickupOrderRecord }) {
   }
 
   return (
-    <div className="box-border inline-flex flex-row items-center px-[10px] py-[3px] gap-[6px] h-[25px] rounded-full bg-[#F3EEEC] text-[#625B5D] shrink-0 select-none">
-      <span className="w-[7px] h-[7px] rounded-full bg-[#8E8688] shrink-0" aria-hidden="true" />
+    <div className="box-border inline-flex flex-row items-center px-[10px] py-[3px] gap-[6px] h-[25px] rounded-full bg-surface-sunken text-ink-soft shrink-0 select-none">
+      <span className="w-[7px] h-[7px] rounded-full bg-ink-faint shrink-0" aria-hidden="true" />
       <span className="font-sans font-semibold text-[12px] leading-[19px] whitespace-nowrap">
         รอตรวจสลิป
       </span>
@@ -98,7 +98,7 @@ export default function PickupOrderTable({
   const [scrollState, setScrollState] = useState({ canUp: false, canDown: false });
 
   const counts = useMemo(() => {
-    const validOrders = orders.filter((o) => o.status !== "rejected");
+    const validOrders = orders.filter((o) => o.status !== "rejected" && o.status !== "cancelled");
     return {
       ready: orders.filter((o) => o.status === "verified" && !o.pickedUpAtIso).length,
       picked_up: orders.filter((o) => o.status === "verified" && Boolean(o.pickedUpAtIso)).length,
@@ -124,7 +124,7 @@ export default function PickupOrderTable({
         return orders.filter((o) => o.status === "pending");
       case "all":
       default:
-        return orders.filter((o) => o.status !== "rejected");
+        return orders.filter((o) => o.status !== "rejected" && o.status !== "cancelled");
     }
   }, [orders, activeTab]);
 
@@ -186,7 +186,7 @@ export default function PickupOrderTable({
 
   return (
     <div
-      className={`box-border flex flex-col items-start p-0 w-full bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] overflow-hidden shadow-sm ${className}`}
+      className={`box-border flex flex-col items-start p-0 w-full bg-white border border-line rounded-[16px] overflow-hidden shadow-card ${className}`}
     >
       {/* 1. Filter Tabs Toolbar + Search Box */}
       <div className="box-border flex flex-col sm:flex-row sm:items-center sm:justify-between px-[16px] py-[12px] gap-[10px] w-full min-h-[57px] self-stretch shrink-0">
@@ -200,8 +200,8 @@ export default function PickupOrderTable({
                 onClick={() => handleTabClick(tab.id)}
                 className={`box-border flex flex-row items-center px-[10px] py-[5px] h-[29px] rounded-full transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 border-0 ${
                   isActive
-                    ? "bg-[#800020] text-[#FFFFFF]"
-                    : "bg-[#F3EEEC] text-[#625B5D] hover:bg-[#E6DDDA]/60"
+                    ? "bg-burgundy text-white"
+                    : "bg-surface-sunken text-ink-soft hover:bg-line/60"
                 }`}
               >
                 <span className="font-sans font-semibold text-[12px] leading-[19px]">
@@ -235,30 +235,30 @@ export default function PickupOrderTable({
             onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder="ค้นหาเลขออเดอร์ / รหัส / อีเมล"
             aria-label="ค้นหาเลขออเดอร์ รหัสนักศึกษา หรืออีเมล"
-            className="w-full h-[34px] pl-8.5 pr-3 rounded-[8px] bg-[#FAF7F5] border border-[#EAE4DF] font-sans text-[12px] text-[#1F1A1C] placeholder:text-[#6D6E70] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#800020]"
+            className="w-full h-[34px] pl-8.5 pr-3 rounded-[8px] bg-page border border-line font-sans text-[12px] text-ink placeholder:text-muted focus:outline-none focus:bg-white focus:border-burgundy"
           />
         </div>
       </div>
 
       {/* 2. Table Header Row */}
       <div
-        className={`box-border flex flex-row items-center py-[9px] pl-[16px] gap-[10px] w-full h-[36px] bg-[#F3EEEC] self-stretch shrink-0 select-none ${
+        className={`box-border flex flex-row items-center py-[9px] pl-[16px] gap-[10px] w-full h-[36px] bg-surface-sunken self-stretch shrink-0 select-none ${
           hasScroll ? "pr-[22px]" : "pr-[16px]"
         }`}
       >
-        <div className="w-[88px] sm:w-[92px] shrink-0 font-sans font-semibold text-[12px] leading-[18px] text-[#625B5D]">
+        <div className="w-[88px] sm:w-[92px] shrink-0 font-sans font-semibold text-[12px] leading-[18px] text-ink-soft">
           เลขที่
         </div>
-        <div className="flex-1 min-w-0 font-sans font-semibold text-[12px] leading-[18px] text-[#625B5D]">
+        <div className="flex-1 min-w-0 font-sans font-semibold text-[12px] leading-[18px] text-ink-soft">
           นักศึกษา (รหัส / อีเมล)
         </div>
-        <div className="hidden sm:block w-[68px] shrink-0 font-sans font-semibold text-[12px] leading-[18px] text-[#625B5D]">
+        <div className="hidden sm:block w-[68px] shrink-0 font-sans font-semibold text-[12px] leading-[18px] text-ink-soft">
           ไซซ์
         </div>
-        <div className="hidden md:block w-[52px] shrink-0 font-sans font-semibold text-[12px] leading-[18px] text-[#625B5D]">
+        <div className="hidden md:block w-[52px] shrink-0 font-sans font-semibold text-[12px] leading-[18px] text-ink-soft">
           จำนวน
         </div>
-        <div className="w-[110px] sm:w-[120px] shrink-0 font-sans font-semibold text-[12px] leading-[18px] text-[#625B5D]">
+        <div className="w-[110px] sm:w-[120px] shrink-0 font-sans font-semibold text-[12px] leading-[18px] text-ink-soft">
           สถานะ
         </div>
       </div>
@@ -270,7 +270,7 @@ export default function PickupOrderTable({
         onScroll={syncScrollState}
         onKeyDown={handleListKeyDown}
         aria-label="รายการคำสั่งซื้อสำหรับรับเสื้อ"
-        className="flex flex-col w-full h-[348px] overflow-y-auto overscroll-contain border-t border-[#E6DDDA] focus:outline-none [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#E6DDDA] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#800020]/40"
+        className="flex flex-col w-full h-[348px] overflow-y-auto overscroll-contain border-t border-line focus:outline-none [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-line [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-burgundy/40"
       >
         {filteredOrders.length > 0 ? (
           filteredOrders.map((order, index) => {
@@ -293,14 +293,14 @@ export default function PickupOrderTable({
                   listRef.current?.focus({ preventScroll: true });
                 }}
                 className={`box-border flex flex-row items-center px-[16px] py-[10px] gap-[10px] w-full min-h-[58px] shrink-0 transition-colors cursor-pointer ${
-                  index > 0 ? "border-t border-[#E6DDDA]" : ""
-                } ${isSelected ? "bg-[#F7E9EC]" : "bg-[#FFFFFF] hover:bg-[#FAF7F5]"}`}
+                  index > 0 ? "border-t border-line" : ""
+                } ${isSelected ? "bg-burgundy-tint" : "bg-white hover:bg-page"}`}
               >
                 {/* 1. เลขที่คำสั่งซื้อ */}
                 <div className="w-[88px] sm:w-[92px] shrink-0">
                   <span
                     className={`font-sans font-semibold text-[14px] leading-[20px] ${
-                      isSelected ? "text-[#800020]" : "text-[#1E1A1B]"
+                      isSelected ? "text-burgundy" : "text-ink"
                     }`}
                   >
                     {order.orderNumber}
@@ -309,24 +309,24 @@ export default function PickupOrderTable({
 
                 {/* 2. นักศึกษา (ชื่อ + รหัส/อีเมล) */}
                 <div className="flex flex-col items-start flex-1 min-w-0">
-                  <span className="font-sans font-semibold text-[16px] leading-[19px] text-[#1E1A1B] truncate w-full">
+                  <span className="font-sans font-semibold text-[16px] leading-[19px] text-ink truncate w-full">
                     {order.studentName}
                   </span>
-                  <span className="font-sans font-normal text-[13px] leading-[16px] text-[#6D6E70] truncate w-full">
+                  <span className="font-sans font-normal text-[13px] leading-[16px] text-muted truncate w-full">
                     {subline}
                   </span>
                 </div>
 
                 {/* 3. ไซซ์ */}
                 <div className="hidden sm:block w-[68px] shrink-0">
-                  <span className="font-sans font-medium text-[13px] leading-[20px] text-[#1E1A1B]">
+                  <span className="font-sans font-medium text-[13px] leading-[20px] text-ink">
                     {order.sizeText}
                   </span>
                 </div>
 
                 {/* 4. จำนวน */}
                 <div className="hidden md:block w-[52px] shrink-0">
-                  <span className="font-sans font-normal text-[13px] leading-[20px] text-[#1E1A1B]">
+                  <span className="font-sans font-normal text-[13px] leading-[20px] text-ink">
                     {qty} ตัว
                   </span>
                 </div>
@@ -339,22 +339,22 @@ export default function PickupOrderTable({
             );
           })
         ) : (
-          <div className="flex flex-col items-center justify-center py-16 px-6 text-[#8E8688] flex-1">
+          <div className="flex flex-col items-center justify-center py-16 px-6 text-ink-faint flex-1">
             <span className="font-sans text-[14px]">ไม่พบรายการคำสั่งซื้อในหมวดนี้</span>
           </div>
         )}
       </div>
 
       {/* 4. Scroll Footer (แสดงจำนวนรายการ + ปุ่มลูกศรขึ้น/ลงสำหรับเลื่อนดูรายการ) */}
-      <div className="box-border flex flex-row justify-between items-center px-[16px] py-[10px] w-full min-h-[48px] border-t border-[#E6DDDA] bg-[#FFFFFF] shrink-0">
-        <span className="font-sans font-normal text-[12px] leading-[18px] text-[#6D6E70]">
+      <div className="box-border flex flex-row justify-between items-center px-[16px] py-[10px] w-full min-h-[48px] border-t border-line bg-white shrink-0">
+        <span className="font-sans font-normal text-[12px] leading-[18px] text-muted">
           แสดงทั้งหมด {filteredOrders.length} รายการ
           {activeTab !== "all" && ` (จาก ${counts.all} รายการ)`}
         </span>
 
         <div className="flex flex-row items-center gap-[8px]">
           {hasScroll && (
-            <span className="hidden sm:inline font-sans text-[12px] leading-[18px] text-[#8E8688]">
+            <span className="hidden sm:inline font-sans text-[12px] leading-[18px] text-ink-faint">
               เลื่อนเพื่อดูเพิ่มเติม
             </span>
           )}
@@ -365,7 +365,7 @@ export default function PickupOrderTable({
               disabled={!scrollState.canUp}
               title="เลื่อนรายการขึ้น"
               aria-label="เลื่อนรายการขึ้น"
-              className="inline-flex items-center justify-center w-[28px] h-[28px] rounded-[6px] bg-[#FFFFFF] text-[#1F1A1C] border border-[#E6DDDA] hover:bg-[#FAF7F5] hover:border-[#800020]/50 hover:text-[#800020] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#FFFFFF] disabled:hover:border-[#E6DDDA] disabled:hover:text-[#1F1A1C]"
+              className="inline-flex items-center justify-center w-[28px] h-[28px] rounded-[6px] bg-white text-ink border border-line hover:bg-page hover:border-burgundy/50 hover:text-burgundy transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-line disabled:hover:text-ink"
             >
               <svg
                 width="14"
@@ -387,7 +387,7 @@ export default function PickupOrderTable({
               disabled={!scrollState.canDown}
               title="เลื่อนรายการลง"
               aria-label="เลื่อนรายการลง"
-              className="inline-flex items-center justify-center w-[28px] h-[28px] rounded-[6px] bg-[#FFFFFF] text-[#1F1A1C] border border-[#E6DDDA] hover:bg-[#FAF7F5] hover:border-[#800020]/50 hover:text-[#800020] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#FFFFFF] disabled:hover:border-[#E6DDDA] disabled:hover:text-[#1F1A1C]"
+              className="inline-flex items-center justify-center w-[28px] h-[28px] rounded-[6px] bg-white text-ink border border-line hover:bg-page hover:border-burgundy/50 hover:text-burgundy transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-line disabled:hover:text-ink"
             >
               <svg
                 width="14"

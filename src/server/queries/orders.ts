@@ -5,6 +5,7 @@ import { getDb, schema } from "@/server/db";
 import { requireAdmin, requireUser } from "@/server/auth/session";
 import type { AdminOrderHistoryItem } from "@/components/AdminOrderTable";
 import th from "../../../messages/th.json";
+import { findDuplicateSlips } from "@/lib/duplicate-slips";
 
 // ---------- คำสั่งซื้อของฉัน ----------
 
@@ -26,7 +27,7 @@ export type MySlip = {
 export type MyOrder = {
   id: string;
   orderNumber: string;
-  statusCode: "pending" | "verified" | "rejected";
+  statusCode: schema.Order["status"];
   rejectionReason: string | null;
   size: string;
   quantity: number;
@@ -113,7 +114,7 @@ export type AdminOrderRow = {
   latestSlipId?: string;
   slipUrl?: string;
   slipMimeType?: string;
-  status: "pending" | "verified" | "rejected";
+  status: schema.Order["status"];
   statusLabel: string;
   rejectionReason?: string | null;
   history?: AdminOrderHistoryItem[];
@@ -121,6 +122,8 @@ export type AdminOrderRow = {
   pickedUpAtIso?: string | null;
   pickedUpTimeText?: string;
   pickedUpDateTimeText?: string;
+  /** คำสั่งซื้ออื่นที่สลิปล่าสุดหน้าตาเหมือนกัน (วันเวลา ยอด ธนาคาร ตรงกัน) — ใช้เตือนแอดมิน */
+  duplicateSlipOrderNumbers?: string[];
 };
 
 const thaiDateTime = new Intl.DateTimeFormat("th-TH", {
@@ -213,6 +216,14 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
   }
 
   const banks = th.SlipPage.banks as Record<string, string>;
+
+  // เทียบสลิปล่าสุดของทุกคำสั่งซื้อ (ไม่นับที่ยกเลิกแล้ว) หาใบที่หน้าตาซ้ำกัน
+  const orderNumberById = new Map(orders.map((o) => [o.id, o.orderNumber]));
+  const latestSlips = orders.flatMap((o) => {
+    const latest = o.status === "cancelled" ? undefined : slipsByOrder.get(o.id)?.[0];
+    return latest ? [{ orderNumber: orderNumberById.get(o.id)!, transferredAt: latest.transferredAt, amount: latest.amount, bankCode: latest.bankCode }] : [];
+  });
+  const duplicates = findDuplicateSlips(latestSlips);
   return orders.map((order) => {
     const orderSlips = slipsByOrder.get(order.id) ?? [];
     const orderLogs = logsByOrder.get(order.id) ?? [];
@@ -237,17 +248,24 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       };
     });
 
-    const adminHistory: AdminOrderHistoryItem[] = orderLogs.map((l) => ({
-      id: `admin-${l.id}`,
-      kind: "admin",
-      createdAtText: thaiDateTime.format(l.createdAt),
-      timestampMs: l.createdAt.getTime(),
-      adminName: l.adminName ?? "เจ้าหน้าที่",
-      action: l.action,
-      fromStatus: l.details.from,
-      toStatus: l.details.to,
-      pickedUp: l.details.pickedUp,
-    }));
+    // ประวัติที่เกี่ยวกับคำสั่งซื้อเท่านั้น (การสร้าง/ถอนสิทธิ์แอดมินไม่มี orderId อยู่แล้ว แต่กรองไว้ให้ชนิดข้อมูลถูกต้อง)
+    const adminHistory: AdminOrderHistoryItem[] = orderLogs.flatMap((l) =>
+      l.action === "order_status_changed" || l.action === "order_picked_up" || l.action === "order_edited"
+        ? [
+            {
+              id: `admin-${l.id}`,
+              kind: "admin" as const,
+              createdAtText: thaiDateTime.format(l.createdAt),
+              timestampMs: l.createdAt.getTime(),
+              adminName: l.adminName ?? "เจ้าหน้าที่",
+              action: l.action,
+              fromStatus: l.details.from,
+              toStatus: l.details.to,
+              pickedUp: l.details.pickedUp,
+            },
+          ]
+        : []
+    );
 
     const history = [...slipHistory, ...adminHistory].sort((a, b) => b.timestampMs - a.timestampMs);
 
@@ -277,6 +295,7 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       pickedUpAtIso: order.pickedUpAt ? order.pickedUpAt.toISOString() : null,
       pickedUpTimeText: order.pickedUpAt ? `${thaiTimeOnly.format(order.pickedUpAt)} น.` : undefined,
       pickedUpDateTimeText: order.pickedUpAt ? thaiDateTime.format(order.pickedUpAt) : undefined,
+      duplicateSlipOrderNumbers: duplicates.get(order.orderNumber),
     };
   });
 }

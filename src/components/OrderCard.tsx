@@ -145,7 +145,7 @@ export interface OderCardProps {
  */
 function DefaultShirtPhotoIcon() {
   return (
-    <div className="relative w-full h-full flex flex-col items-center justify-center bg-[#F7E9EC] text-[#800020]">
+    <div className="relative w-full h-full flex flex-col items-center justify-center bg-burgundy-tint text-burgundy">
       <svg
         width="34"
         height="34"
@@ -234,7 +234,7 @@ export default function OderCard({
     const buttonContent = (
       <>
         {actionIcon && <span className="shrink-0">{actionIcon}</span>}
-        <span className="font-sans font-semibold text-[16px] leading-[26px] text-[#800020] whitespace-nowrap">
+        <span className="font-heading font-semibold text-[15px] leading-[24px] text-burgundy whitespace-nowrap">
           {actionLabel}
         </span>
         {actionRightIcon && <span className="shrink-0">{actionRightIcon}</span>}
@@ -242,7 +242,7 @@ export default function OderCard({
     );
 
     const buttonClasses =
-      "box-border flex flex-row justify-center items-center px-[28px] py-[10px] sm:py-[14px] gap-[8px] w-[99px] h-[44px] sm:h-[57px] bg-[#FFFFFF] border-[1.5px] border-[#800020] rounded-[12px] hover:bg-[#800020]/5 active:bg-[#800020]/10 transition-colors select-none shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
+      "box-border flex flex-row justify-center items-center px-[16px] gap-[6px] min-w-[99px] h-[42px] bg-white border-[1.5px] border-burgundy rounded-[10px] hover:bg-burgundy-tint active:bg-burgundy/10 transition-colors select-none shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
 
     if (actionHref) {
       return (
@@ -277,15 +277,15 @@ export default function OderCard({
   const cardContent = (
     <div
       onClick={onClick}
-      className={`box-border flex flex-col items-start pt-[20px] pr-[24px] pb-[20px] pl-[20px] gap-[16px] w-full min-h-[145px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] transition-shadow duration-200 ${
-        onClick || href ? "cursor-pointer hover:shadow-md hover:border-[#800020]/30" : ""
+      className={`box-border flex flex-col items-start pt-[20px] pr-[24px] pb-[20px] pl-[20px] gap-[16px] w-full min-h-[145px] bg-white border border-line rounded-[16px] transition-[box-shadow,border-color] duration-200 ${
+        onClick || href ? "cursor-pointer hover:shadow-card-hover hover:border-burgundy/40" : ""
       } ${className}`}
     >
       {/* Content Frame (Figma: Auto layout row, gap 20px, height 103px, align-self: stretch) */}
       {/* มือถือ: รูป + ข้อมูลอยู่แถวเดียวกัน ราคา/ปุ่มขึ้นแถวใหม่ด้านล่าง (flex-wrap) / จอ sm ขึ้นไป: ทั้งหมดอยู่แถวเดียว */}
       <div className="flex flex-row flex-wrap sm:flex-nowrap items-center p-0 gap-x-4 gap-y-3 sm:gap-[20px] w-full sm:min-h-[103px] self-stretch">
         {/* Shirt Photo Frame (Figma: width 72px, height 90px, bg #FFFFFF / photo #F7E9EC, radius 16px) — มือถือเล็กลงนิดหน่อย */}
-        <div className="relative w-[60px] h-[75px] sm:w-[72px] sm:h-[90px] bg-[#FFFFFF] rounded-[12px] sm:rounded-[16px] overflow-hidden shrink-0 flex items-center justify-center border border-[#F0E6E8]">
+        <div className="relative w-[60px] h-[75px] sm:w-[72px] sm:h-[90px] bg-white rounded-[12px] sm:rounded-[16px] overflow-hidden shrink-0 flex items-center justify-center border border-[#F0E6E8]">
           {customImage ? (
             customImage
           ) : imageSrc ? (
@@ -306,7 +306,7 @@ export default function OderCard({
           {/* Header Row: Order Number + Status Badge (Figma: gap 12px, height 31px) */}
           <div className="flex flex-row items-center p-0 gap-x-[8px] gap-y-1 sm:gap-[12px] flex-wrap">
             {/* Order Number (Figma: Kanit 600, 18px, line-height 27px, color #1E1A1B) */}
-            <span className="font-heading font-semibold text-[18px] leading-[27px] text-[#1E1A1B] tracking-tight">
+            <span className="font-heading font-bold text-[18px] leading-[27px] text-ink">
               {orderNumber}
             </span>
 
@@ -319,26 +319,26 @@ export default function OderCard({
           </div>
 
           {/* Item Description (Figma: IBM Plex Sans Thai 400, 15px, line-height 25px, color #1E1A1B) */}
-          <p className="font-sans font-normal text-[14px] sm:text-[15px] leading-[23px] sm:leading-[25px] text-[#1E1A1B] truncate max-w-full">
+          <p className="font-sans font-normal text-[14px] sm:text-[15px] leading-[23px] sm:leading-[25px] text-ink truncate max-w-full">
             {resolvedItemDescription}
           </p>
 
           {/* Order Timestamp (Figma: IBM Plex Sans Thai 400, 14px, line-height 23px, color #8E8688) */}
-          <span className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23px] text-[#8E8688]">
+          <span className="font-sans font-normal text-[13px] sm:text-[14px] leading-[21px] sm:leading-[23px] text-ink-faint">
             {orderDate}
           </span>
         </div>
 
         {/* Right Frame: Price + Action Button (Figma: Auto layout col, align-items flex-end, gap 10px, width 99px, height 103px) */}
-        <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center p-0 gap-[10px] w-full sm:w-[99px] shrink-0 self-stretch sm:self-center pt-3 sm:pt-0 border-t sm:border-t-0 border-[#E6DDDA]/60">
+        <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center p-0 gap-[10px] w-full sm:w-[99px] shrink-0 self-stretch sm:self-center pt-3 sm:pt-0 border-t sm:border-t-0 border-line/60">
           {/* Price Frame (Figma: Auto layout row, items-baseline, gap 6px) */}
           <div className="flex flex-row items-baseline p-0 gap-[6px]">
             {/* Price Number (Figma: Kanit 600, 24px, line-height 36px, color #1E1A1B) */}
-            <span className="font-heading font-semibold text-[24px] leading-[36px] text-[#1E1A1B]">
+            <span className="font-heading font-bold text-[24px] leading-[36px] text-burgundy">
               {price}
             </span>
             {/* Currency Unit (Figma: IBM Plex Sans Thai 400, 14px, line-height 23px, color #625B5D) */}
-            <span className="font-sans font-normal text-[14px] leading-[23px] text-[#625B5D]">
+            <span className="font-sans font-normal text-[14px] leading-[23px] text-ink-soft">
               {currency}
             </span>
           </div>
@@ -351,8 +351,8 @@ export default function OderCard({
       {/* เหตุผลที่แอดมินปฏิเสธสลิป */}
       {rejectionReason && (
         <div className="box-border flex items-start gap-2 w-full rounded-[10px] bg-[#FCE8E6] border border-[#F5C2C0] px-3 py-2 text-[13px] leading-[20px] text-[#B42318]">
-          <span aria-hidden="true" className="shrink-0 mt-[1px]">
-            ⓘ
+          <span className="shrink-0 mt-[2px]">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-4" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 9v4.5M10 6.5v.01" /></svg>
           </span>
           <p className="m-0 min-w-0 break-words whitespace-pre-wrap">
             <span className="font-semibold">{t("rejectionReasonLabel")} </span>

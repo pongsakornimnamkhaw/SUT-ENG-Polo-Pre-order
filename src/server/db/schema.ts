@@ -2,6 +2,7 @@
 // แก้ไฟล์นี้แล้วต้องรัน `npm run db:generate` เพื่อสร้างไฟล์ SQL (migration) ใหม่ในโฟลเดอร์ drizzle/
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   customType,
   index,
@@ -21,8 +22,11 @@ import {
 /** บทบาทผู้ใช้: นักศึกษา หรือ เจ้าหน้าที่ (แอดมิน) */
 export const userRole = pgEnum("user_role", ["student", "admin"]);
 
-/** สถานะคำสั่งซื้อ: รอตรวจสอบ / ตรวจสอบเสร็จสิ้น / ข้อมูลไม่ถูกต้อง */
-export const orderStatus = pgEnum("order_status", ["pending", "verified", "rejected"]);
+/**
+ * สถานะคำสั่งซื้อ: รอตรวจสอบ / ตรวจสอบเสร็จสิ้น / ข้อมูลไม่ถูกต้อง / ยกเลิกแล้ว
+ * cancelled = นักศึกษายกเลิกเอง (ทำได้ก่อนแอดมินอนุมัติ) — ไม่นับเป็นยอดสั่งผลิต แต่เก็บไว้ให้แอดมินดูสลิปเพื่อคืนเงิน
+ */
+export const orderStatus = pgEnum("order_status", ["pending", "verified", "rejected", "cancelled"]);
 
 /** ไซซ์เสื้อ */
 export const shirtSize = pgEnum("shirt_size", ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"]);
@@ -31,7 +35,18 @@ export const shirtSize = pgEnum("shirt_size", ["XS", "S", "M", "L", "XL", "2XL",
  * การกระทำของแอดมินที่บันทึกลง admin_logs
  * ต้องการบันทึกการกระทำใหม่ → เพิ่มค่าในนี้ แล้วรัน `npm run db:generate`
  */
-export const adminAction = pgEnum("admin_action", ["order_status_changed", "order_picked_up"]);
+export const adminAction = pgEnum("admin_action", [
+  "order_status_changed",
+  "order_picked_up",
+  /** super admin สร้างบัญชีแอดมินใหม่ */
+  "admin_created",
+  /** super admin ถอนสิทธิ์แอดมิน */
+  "admin_removed",
+  /** super admin แก้ไขคำสั่งซื้อโดยตรง (ไซซ์ จำนวน สถานะ การรับเสื้อ) */
+  "order_edited",
+  /** super admin ตั้งวันเปิด/ปิดรับจอง */
+  "order_window_changed",
+]);
 
 /** ตัวนับเลขคำสั่งซื้อ ใช้สร้างเลข ENG-000001, ENG-000002, ... ไม่ซ้ำกันแม้หลายคนสั่งพร้อมกัน */
 export const orderNumberSeq = pgSequence("order_number_seq", { startWith: 1 });
@@ -58,6 +73,13 @@ export const users = pgTable("users", {
   /** รหัสผ่านที่เข้ารหัสแล้ว (ห้ามเก็บรหัสผ่านจริง) — ใช้ตอนทำระบบ Login */
   passwordHash: text("password_hash"),
   role: userRole("role").notNull().default("student"),
+  /**
+   * super admin = แอดมินที่จัดการแอดมินคนอื่นได้ ดูประวัติการทำงาน และแก้ไขคำสั่งซื้อได้
+   * มีความหมายเฉพาะเมื่อ role = 'admin' (ตั้งค่าด้วย npm run admin:make -- อีเมล --super)
+   */
+  isSuperAdmin: boolean("is_super_admin").notNull().default(false),
+  /** true = ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน (บัญชีแอดมินที่ super admin สร้างพร้อมรหัสเริ่มต้น) */
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -84,6 +106,8 @@ export const orders = pgTable(
     pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
     /** แอดมินที่กดส่งมอบเสื้อ */
     pickedUpBy: uuid("picked_up_by").references(() => users.id, { onDelete: "set null" }),
+    /** วันเวลาที่นักศึกษายกเลิกคำสั่งซื้อ (มีค่าเฉพาะเมื่อ status = 'cancelled') */
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -138,12 +162,22 @@ export const sessions = pgTable(
 export type AdminLogDetails = {
   /** เลขคำสั่งซื้อ เช่น ENG-000001 (เก็บไว้ด้วย เผื่อคำสั่งซื้อถูกลบภายหลัง) */
   orderNumber?: string;
+  /** วันเปิด/ปิดรับจองใหม่ (order_window_changed) เป็น ISO string หรือ null = ไม่กำหนด */
+  opensAt?: string | null;
+  closesAt?: string | null;
   /** สถานะก่อนเปลี่ยน */
   from?: (typeof orderStatus.enumValues)[number];
   /** สถานะหลังเปลี่ยน */
   to?: (typeof orderStatus.enumValues)[number];
   /** สถานะการรับเสื้อหลังเปลี่ยน (true = รับเสื้อแล้ว, false = ยกเลิกการรับเสื้อ) */
   pickedUp?: boolean;
+  /** บัญชีแอดมินที่ถูกสร้าง/ถอนสิทธิ์ (admin_created, admin_removed) — เป็นข้อมูลของเจ้าหน้าที่ ไม่ใช่นักศึกษา */
+  targetName?: string;
+  targetEmail?: string;
+  /** ค่าที่เปลี่ยนในการแก้ไขคำสั่งซื้อ (order_edited) เช่น { quantity: { from: 1, to: 2 } } */
+  changes?: Record<string, { from: string | number | boolean | null; to: string | number | boolean | null }>;
+  /** หมายเหตุ/เหตุผลที่ super admin กรอกตอนแก้ไขคำสั่งซื้อ */
+  note?: string;
 };
 
 /**
@@ -173,6 +207,32 @@ export const adminLogs = pgTable(
     index("admin_logs_created_at_idx").on(table.createdAt),
   ]
 );
+
+/**
+ * การล็อกอินที่ไม่สำเร็จ ใช้จำกัดการเดารหัสผ่าน (ผิดเกินกำหนดในช่วงเวลาหนึ่ง → ล็อกชั่วคราว)
+ * identifier = อีเมลหรือรหัสนักศึกษาที่กรอก (ตัวพิมพ์เล็ก) — ล็อกอินสำเร็จแล้วจะลบแถวของบัญชีนั้นทิ้ง
+ */
+export const loginAttempts = pgTable(
+  "login_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    identifier: text("identifier").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("login_attempts_identifier_idx").on(table.identifier, table.createdAt)]
+);
+
+/**
+ * การตั้งค่าของระบบ (มีแถวเดียว id = 'main')
+ * orderOpensAt / orderClosesAt = ช่วงเปิดรับจอง (null = ไม่จำกัดฝั่งนั้น) — super admin ตั้งได้จากหน้าเว็บ
+ */
+export const appSettings = pgTable("app_settings", {
+  id: text("id").primaryKey(),
+  orderOpensAt: timestamp("order_opens_at", { withTimezone: true }),
+  orderClosesAt: timestamp("order_closes_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+});
 
 // ชนิดข้อมูล TypeScript ของแต่ละแถว ใช้ในโค้ดส่วนอื่นได้เลย
 export type User = typeof users.$inferSelect;

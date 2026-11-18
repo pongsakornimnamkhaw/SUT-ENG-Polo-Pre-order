@@ -7,7 +7,8 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getDb, schema } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { createSession, destroySession } from "@/server/auth/session";
+import { createSession, destroyOtherSessions, destroySession, requireUser } from "@/server/auth/session";
+import { clearFailedLogins, isLoginLocked, recordFailedLogin } from "@/server/services/login-throttle";
 import { cleanCode } from "@/lib/clean-input";
 
 /**
@@ -16,6 +17,8 @@ import { cleanCode } from "@/lib/clean-input";
  * values = ค่าที่กรอกไว้ (ยกเว้นรหัสผ่าน) เพื่อเติมกลับลงฟอร์ม ผู้ใช้จะได้ไม่ต้องพิมพ์ใหม่
  */
 export type AuthFormState = {
+  /** true = ทำสำเร็จ (ใช้กับฟอร์มที่ไม่พาไปหน้าอื่น เช่น เปลี่ยนรหัสผ่าน) */
+  ok?: boolean;
   error?: string;
   values?: Record<string, string>;
 };
@@ -79,6 +82,9 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   if (!identifier || !password) return { error: "required", values };
 
   const db = await getDb();
+  // ผิดเกินกำหนดในช่วงเวลาที่ผ่านมา → ไม่ตรวจรหัสผ่านเลย (แม้รหัสถูกก็ต้องรอ กันการเดาต่อ)
+  if (await isLoginLocked(db, identifier)) return { error: "tooManyAttempts", values };
+
   // กรอกได้ทั้งอีเมลหรือรหัสนักศึกษา
   const [user] = await db
     .select({ id: schema.users.id, role: schema.users.role, passwordHash: schema.users.passwordHash })
@@ -90,9 +96,11 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
 
   // บอกแค่ว่า "ไม่ถูกต้อง" ไม่บอกว่าผิดที่บัญชีหรือรหัสผ่าน (กันคนเดาว่ามีบัญชีนี้ไหม)
   if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
+    await recordFailedLogin(db, identifier);
     return { error: "invalidCredentials", values };
   }
 
+  await clearFailedLogins(db, identifier);
   await createSession(user.id, remember);
   revalidatePath("/", "layout");
   redirect({ href: user.role === "admin" ? "/admin" : "/", locale: await getLocale() });
@@ -104,4 +112,44 @@ export async function logout() {
   await destroySession();
   revalidatePath("/", "layout");
   redirect({ href: "/login", locale: await getLocale() });
+}
+
+// ---------- เปลี่ยนรหัสผ่าน ----------
+/**
+ * ผู้ใช้ที่ล็อกอินอยู่เปลี่ยนรหัสผ่านของตัวเอง (นักศึกษาและแอดมิน)
+ * สำเร็จ → ออกจากระบบเครื่องอื่นทั้งหมด (เครื่องนี้ยังใช้ต่อได้) และล้างสถานะ "ต้องเปลี่ยนรหัสผ่าน"
+ * บัญชีที่ถูกบังคับเปลี่ยน (แอดมินใหม่) → พาไปหน้าแอดมินต่อ
+ */
+export async function changePassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const user = await requireUser();
+  const current = String(formData.get("currentPassword") ?? "");
+  const next = String(formData.get("newPassword") ?? "");
+  const confirm = String(formData.get("confirmPassword") ?? "");
+
+  if (!current || !next) return { error: "required" };
+  if (next.length < 8 || next.length > 200) return { error: "passwordLength" };
+  if (next !== confirm) return { error: "passwordMismatch" };
+  if (next === current) return { error: "samePassword" };
+
+  const db = await getDb();
+  const [row] = await db
+    .select({ passwordHash: schema.users.passwordHash })
+    .from(schema.users)
+    .where(eq(schema.users.id, user.id))
+    .limit(1);
+  if (!row?.passwordHash || !(await verifyPassword(current, row.passwordHash))) {
+    return { error: "wrongCurrentPassword" };
+  }
+
+  await db
+    .update(schema.users)
+    .set({ passwordHash: await hashPassword(next), mustChangePassword: false })
+    .where(eq(schema.users.id, user.id));
+  await destroyOtherSessions(user.id);
+
+  revalidatePath("/", "layout");
+  if (user.mustChangePassword) {
+    redirect({ href: "/admin", locale: await getLocale() });
+  }
+  return { ok: true };
 }

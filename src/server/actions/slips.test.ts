@@ -34,6 +34,8 @@ describe("updateOrderSlip", () => {
       email: "user@example.com",
       studentId: "B6609871",
       role: "student",
+      isSuperAdmin: false,
+      mustChangePassword: false,
     });
   }
 
@@ -90,7 +92,9 @@ describe("updateOrderSlip", () => {
   it("แก้ไขพร้อมแนบไฟล์สลิปใหม่ตอน pending → บันทึกไฟล์ใหม่ลงแถวใหม่", async () => {
     loginAs(kamonId);
     const order = await findOrder(testDb.current!, "ENG-000002");
-    const newFile = new File([new Uint8Array([9, 8, 7, 6])], "updated-slip.png", { type: "image/png" });
+    // ไฟล์ PNG จริง (ขึ้นต้นด้วยลายเซ็นของ PNG)
+    const pngBytes = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9, 8, 7, 6];
+    const newFile = new File([new Uint8Array(pngBytes)], "updated-slip.png", { type: "image/png" });
 
     const result = await updateOrderSlip(makeForm({ slip: newFile, bank: "kbank" }));
     expect(result).toEqual({ ok: true });
@@ -104,7 +108,14 @@ describe("updateOrderSlip", () => {
 
     expect(latest.fileName).toBe("updated-slip.png");
     expect(latest.bankCode).toBe("kbank");
-    expect(Buffer.from(latest.fileData)).toEqual(Buffer.from([9, 8, 7, 6]));
+    expect(Buffer.from(latest.fileData)).toEqual(Buffer.from(pngBytes));
+  });
+
+  it("ไฟล์ปลอม (ตั้งชื่อ .png แต่เนื้อไฟล์ไม่ใช่รูป) → invalidFile", async () => {
+    loginAs(kamonId);
+    const fake = new File([new TextEncoder().encode("<script>alert(1)</script>")], "slip.png", { type: "image/png" });
+    const result = await updateOrderSlip(makeForm({ slip: fake }));
+    expect(result).toEqual({ ok: false, error: "invalidFile" });
   });
 
   it("คำสั่งซื้อที่ verified แล้ว → คืน alreadyVerified และไม่แก้ไข", async () => {

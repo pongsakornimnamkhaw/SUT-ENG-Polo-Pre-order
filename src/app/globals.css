@@ -1,25 +1,39 @@
 @import "tailwindcss";
 
-  :root {
-    --background: #ffffff;
-    --foreground: #171717;
-  }
-
+  /* ระบบดีไซน์ "ป้ายสำนักวิชา" — ดูรายละเอียดใน DESIGN.md
+     สีทุกตัวของเว็บมาจากชื่อในบล็อกนี้ (เช่น bg-burgundy, text-ink, border-line)
+     ถ้าจะปรับโทนทั้งเว็บ แก้ที่นี่ที่เดียว */
   @theme inline {
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-
-    --color-page: #FAF7F5;
+    /* สีของสำนักวิชาฯ (บังคับ ห้ามเปลี่ยน) */
     --color-burgundy: #800020;
-    --color-accent: #f26522;
-    --color-gold: #a67436;
-    --color-muted: #6d6e70;
-    --color-secondary: #625B5D;
+    --color-accent: #F26522;
+    --color-gold: #A67436;
+    --color-muted: #6D6E70;
 
-    /* ฟอนต์ */
+    /* เลือดหมูเฉดต่าง ๆ: hover, กด, พื้นเข้ม (footer), พื้นจาง */
+    --color-burgundy-hover: #6B001B;
+    --color-burgundy-deep: #4E0014;
+    --color-burgundy-tint: #F8ECEE;
+    --color-gold-soft: #E9D9C2;
+
+    /* สีกลาง: เทาหินอมแดงนิด ๆ ให้เข้ากับเลือดหมู */
+    --color-ink: #1B1617;
+    --color-ink-soft: #5C5456;
+    --color-ink-faint: #877E80;
+    --color-secondary: #5C5456;
+    --color-line: #E7E1DF;
+    --color-line-strong: #CEC5C2;
+    --color-page: #F5F2F1;
+    --color-surface-sunken: #F0ECEA;
+
+    /* เงา: การ์ดลอยขึ้นเล็กน้อย → hover → overlay */
+    --shadow-card: 0 1px 2px rgba(27, 22, 23, 0.05), 0 10px 28px -16px rgba(27, 22, 23, 0.18);
+    --shadow-card-hover: 0 2px 4px rgba(27, 22, 23, 0.06), 0 18px 36px -16px rgba(78, 0, 20, 0.22);
+
+    /* ฟอนต์: หัวข้อ/ตัวเลข = Bai Jamjuree, เนื้อหา = IBM Plex Sans Thai */
     --font-sans: var(--font-ibm-plex-thai);
-    --font-heading: var(--font-kanit);
-    --font-display: var(--font-playfair);
+    --font-heading: var(--font-bai-jamjuree);
+    --font-display: var(--font-bai-jamjuree);
   }
 
   /* เว้นที่ของแถบเลื่อนด้านขวาไว้เสมอ — ตอนเปิด popup ล็อกการเลื่อนแล้วแถบเลื่อนหายไป หน้าจะไม่ขยับไปทางขวา */
@@ -28,6 +42,43 @@
   }
 
   body {
-    background: var(--background);
-    color: var(--foreground);
+    background: var(--color-page);
+    color: var(--color-ink);
+  }
+
+  /* ส่วนที่เบราว์เซอร์วาดเอง: ทำให้เป็นโทนเดียวกับเว็บ
+     อยู่ใน @layer base เพื่อให้คลาส Tailwind ของแต่ละคอมโพเนนต์ยังเขียนทับได้ */
+  @layer base {
+    ::selection {
+      background: var(--color-burgundy);
+      color: #fff;
+    }
+
+    html {
+      scrollbar-color: var(--color-line-strong) transparent;
+    }
+
+    /* ตัวเลขในหัวข้อ (ราคา เลขคำสั่งซื้อ ตาราง) กว้างเท่ากันทุกตัว ตัวเลขจะไม่กระโดดเวลาเปลี่ยนค่า */
+    .font-heading,
+    table {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* กรอบ focus ตอนใช้คีย์บอร์ด (Tab) — ปุ่มและลิงก์ */
+    :where(a, button, [role="button"], [tabindex]):focus-visible {
+      outline: 2px solid var(--color-burgundy);
+      outline-offset: 2px;
+    }
+
+    /* ช่องกรอก: ขอบเปลี่ยนเป็นเลือดหมู + วงจาง ๆ */
+    :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible {
+      outline: none;
+      border-color: var(--color-burgundy);
+      box-shadow: 0 0 0 3px var(--color-burgundy-tint);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"]):focus-visible {
+      outline: 2px solid var(--color-burgundy);
+      outline-offset: 2px;
+    }
   }
