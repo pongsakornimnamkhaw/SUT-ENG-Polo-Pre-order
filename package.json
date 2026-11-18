@@ -12,7 +12,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "admin:make": "node scripts/make-admin.mjs",
-    "admin:hash": "node scripts/hash-password.mjs"
+    "admin:hash": "node scripts/hash-password.mjs",
+    "tunnel": "node scripts/tunnel.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",
