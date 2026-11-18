@@ -7,6 +7,8 @@ import Image from "next/image";
 import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS, withSuperAdminItem } from "@/components/AdminNav";
 import Status from "@/components/Status";
 import Button from "@/components/Button";
+import DatePicker from "@/components/DatePicker";
+import TimePicker from "@/components/TimePicker";
 import { logout } from "@/server/actions/auth";
 import {
   createAdmin,
@@ -283,7 +285,7 @@ function AdminsTab({ admins, currentAdminId }: { admins: AdminAccountRow[]; curr
                     <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
                       <span className="truncate">{a.fullName}</span>
                       {a.isSuperAdmin && (
-                        <span className="rounded-full bg-burgundy px-2 py-0.5 font-heading text-[11px] font-semibold text-white">Super Admin</span>
+                        <span className="rounded-full bg-gold-soft px-2 py-0.5 font-heading text-[11px] font-semibold text-gold-deep ring-1 ring-gold/60">Super Admin</span>
                       )}
                       {isSelf && <span className="text-[13px] font-medium text-ink-faint">(คุณ)</span>}
                     </p>
@@ -455,6 +457,15 @@ function EditOrderDialog({ order, onClose }: { order: EditableOrderRow; onClose:
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // ล็อกหน้าข้างหลังไม่ให้เลื่อนตามตอนเปิดกล่องแก้ไข (สำคัญบนมือถือ)
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+
   const total = order.unitPrice * quantity;
   const changeStatus = (next: OrderStatus) => {
     setStatus(next);
@@ -500,7 +511,7 @@ function EditOrderDialog({ order, onClose }: { order: EditableOrderRow; onClose:
           </button>
         </div>
 
-        <div className="flex flex-col gap-6 overflow-y-auto px-6 py-6">
+        <div className="flex min-w-0 flex-col gap-6 overflow-y-auto overflow-x-hidden overscroll-contain px-5 sm:px-6 py-6">
           {/* ไซซ์ */}
           <fieldset>
             <legend className={labelClass}>ไซซ์</legend>
@@ -520,9 +531,9 @@ function EditOrderDialog({ order, onClose }: { order: EditableOrderRow; onClose:
           </fieldset>
 
           {/* จำนวน + ยอดรวม */}
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <span className={labelClass}>จำนวน</span>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="shrink-0">
+              <span className={`${labelClass} block`}>จำนวน</span>
               <div className="mt-2 inline-flex items-center rounded-[10px] border border-line bg-white p-1">
                 <button type="button" onClick={() => setQuantity((q) => Math.max(MIN_QUANTITY, q - 1))} disabled={quantity <= MIN_QUANTITY} aria-label="ลดจำนวน" className="size-9 rounded-[8px] text-ink hover:bg-surface-sunken disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mx-auto size-4" aria-hidden="true"><path d="M3 8h10" /></svg>
@@ -533,7 +544,7 @@ function EditOrderDialog({ order, onClose }: { order: EditableOrderRow; onClose:
                 </button>
               </div>
             </div>
-            <div className="text-right">
+            <div className="min-w-0 text-right">
               <p className="text-[13px] text-ink-faint">ยอดรวม ({order.unitPrice} บาท/ตัว)</p>
               <p className="font-heading text-[26px] font-bold leading-tight text-burgundy">{total.toLocaleString("th-TH")} บาท</p>
               {total !== order.totalAmount && (
@@ -545,7 +556,7 @@ function EditOrderDialog({ order, onClose }: { order: EditableOrderRow; onClose:
           {/* สถานะ */}
           <fieldset>
             <legend className={labelClass}>สถานะ</legend>
-            <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2">
               {(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => (
                 <label
                   key={s}
@@ -636,7 +647,38 @@ function OrdersTab({ orders }: { orders: EditableOrderRow[] }) {
       {filtered.length === 0 ? (
         <EmptyRow>ไม่พบคำสั่งซื้อ</EmptyRow>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        {/* มือถือ/แท็บเล็ตเล็ก: แสดงเป็นการ์ดทีละคำสั่งซื้อ ไม่ต้องเลื่อนตารางไปข้าง ๆ */}
+        <ul className="divide-y divide-line md:hidden">
+          {filtered.map((o) => (
+            <li key={o.id} className="flex items-center gap-3 px-4 py-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-heading text-[15px] font-semibold text-ink">{o.orderNumber}</span>
+                  <Status status={o.status} label={STATUS_LABEL[o.status]} />
+                  {o.pickedUp && <span className="text-[12px] font-semibold text-[#1B7A43]">รับแล้ว</span>}
+                </div>
+                <p className="mt-1 truncate text-[14px] text-ink">
+                  {o.studentName}
+                  {o.studentId && <span className="text-ink-faint"> · {o.studentId}</span>}
+                </p>
+                <p className="mt-0.5 font-heading text-[13px] text-ink-soft">
+                  {o.size} × {o.quantity} · {o.totalAmount.toLocaleString("th-TH")} บาท
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingId(o.id)}
+                className="h-10 shrink-0 rounded-[8px] border-[1.5px] border-burgundy px-4 font-heading text-[14px] font-semibold text-burgundy hover:bg-burgundy-tint cursor-pointer"
+              >
+                แก้ไข
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        {/* จอใหญ่: ตาราง */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full min-w-[720px] text-[14px]">
             <thead className="bg-surface-sunken text-left text-[13px] text-ink-soft">
               <tr>
@@ -678,6 +720,7 @@ function OrdersTab({ orders }: { orders: EditableOrderRow[] }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* key = รีเซ็ตค่าในฟอร์มทุกครั้งที่เปิดคำสั่งซื้อใหม่ */}
@@ -699,6 +742,81 @@ const WINDOW_STATE: Record<OrderWindowState, { label: string; tone: string; hint
   upcoming: { label: "ยังไม่ถึงวันเปิด", tone: "bg-[#FFF2D9] text-[#9A5B00]", hint: "นักศึกษาเห็นวันเปิดรับจอง แต่ยังสั่งไม่ได้" },
   closed: { label: "ปิดรับจองแล้ว", tone: "bg-surface-sunken text-ink-soft", hint: "สร้างคำสั่งซื้อใหม่ไม่ได้ (ส่งสลิปแก้ไขของคำสั่งซื้อเดิมยังทำได้)" },
 };
+
+/**
+ * ช่องวัน + เวลา (ใช้ DatePicker และ TimePicker ตัวเดียวกับหน้ากรอกสลิป)
+ * value รูปแบบ "2026-11-20T08:30" หรือ "" = ไม่กำหนด
+ */
+function DateTimeField({
+  title,
+  name,
+  value,
+  onChange,
+  defaultTime,
+  emptyHint,
+}: {
+  title: string;
+  name: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** เวลาที่ใส่ให้อัตโนมัติเมื่อเลือกวันแต่ยังไม่เลือกเวลา */
+  defaultTime: string;
+  emptyHint: string;
+}) {
+  const [date = "", time = ""] = value ? value.split("T") : [];
+  // DatePicker/TimePicker เก็บค่าเอง → ถ้าค่าเปลี่ยนจากภายนอก (ล้างค่า / ปิดรับจองตอนนี้) ให้สร้างช่องใหม่เพื่อแสดงค่าล่าสุด
+  // ค่าที่ผู้ใช้เลือกเองจะไม่ทำให้สร้างใหม่ (กล่องเลือกเวลาจะได้ไม่ปิดเองระหว่างเลือก)
+  const [emitted, setEmitted] = useState(value);
+  const [pickerKey, setPickerKey] = useState(0);
+  if (value !== emitted) {
+    setEmitted(value);
+    setPickerKey((k) => k + 1);
+  }
+  function emit(next: string) {
+    setEmitted(next);
+    onChange(next);
+  }
+
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <legend className={labelClass}>{title}</legend>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            className="text-[13px] font-semibold text-ink-soft underline-offset-4 hover:text-burgundy hover:underline cursor-pointer"
+          >
+            ล้างค่า
+          </button>
+        )}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <DatePicker
+          key={`d-${pickerKey}`}
+          label="วันที่"
+          name={`${name}Date`}
+          defaultValue={date}
+          // ยังไม่มีเวลา → ใส่เวลาเริ่มต้นให้ และสร้างช่องใหม่ให้ช่องเวลาแสดงค่านั้น
+          onChange={(nextDate) => (time ? emit(`${nextDate}T${time}`) : onChange(`${nextDate}T${defaultTime}`))}
+        />
+        <TimePicker
+          key={`t-${pickerKey}`}
+          label="เวลา"
+          name={`${name}Time`}
+          defaultValue={time}
+          onChange={(nextTime) => (date ? emit(`${date}T${nextTime}`) : onChange(`${todayBangkok()}T${nextTime}`))}
+        />
+      </div>
+      {!value && <span className="text-[12px] text-ink-faint">{emptyHint}</span>}
+    </fieldset>
+  );
+}
+
+/** วันนี้ตามเวลาไทย รูปแบบ "2026-11-20" */
+function todayBangkok() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+}
 
 function OrderWindowTab({ orderWindow }: { orderWindow: OrderWindow }) {
   const [opensAt, setOpensAt] = useState(toBangkokDateTimeLocal(orderWindow.opensAt));
@@ -725,17 +843,23 @@ function OrderWindowTab({ orderWindow }: { orderWindow: OrderWindow }) {
       </div>
       <p className="mt-1 text-[14px] leading-[1.6] text-ink-soft">{WINDOW_STATE[state].hint}</p>
 
-      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="flex flex-col gap-1.5">
-          <span className={labelClass}>เปิดรับจอง</span>
-          <input type="datetime-local" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} className={inputClass} />
-          <span className="text-[12px] text-ink-faint">เว้นว่าง = เปิดได้ทันที</span>
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className={labelClass}>ปิดรับจอง</span>
-          <input type="datetime-local" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} className={inputClass} />
-          <span className="text-[12px] text-ink-faint">เว้นว่าง = ยังไม่กำหนดวันปิด</span>
-        </label>
+      <div className="mt-6 flex flex-col gap-6">
+        <DateTimeField
+          title="เปิดรับจอง"
+          name="opensAt"
+          value={opensAt}
+          onChange={setOpensAt}
+          defaultTime="00:00"
+          emptyHint="เว้นว่าง = เปิดได้ทันที"
+        />
+        <DateTimeField
+          title="ปิดรับจอง"
+          name="closesAt"
+          value={closesAt}
+          onChange={setClosesAt}
+          defaultTime="23:59"
+          emptyHint="เว้นว่าง = ยังไม่กำหนดวันปิด"
+        />
       </div>
       <p className="mt-3 text-[13px] text-ink-faint">เวลาทั้งหมดเป็นเวลาประเทศไทย · หน้าแรกจะแสดงวันปิดรับจองให้นักศึกษาเห็นอัตโนมัติ</p>
 
@@ -786,6 +910,8 @@ export default function SuperAdminDashboard({
   const adminNav = (
     <AdminNav
       activeId="super"
+      adminBadgeText="ระบบหลังบ้าน · Super Admin"
+      adminBadgeTone="gold"
       navItems={withSuperAdminItem(DEFAULT_ADMIN_NAV_ITEMS, true).map((item) => ({ ...item, badge: undefined }))}
       user={{ name: admin.name, email: admin.email, avatarInitial: admin.name.charAt(0), avatarBg: "#800020" }}
       logoutHref=""
@@ -794,8 +920,10 @@ export default function SuperAdminDashboard({
   );
 
   return (
-    <div className="flex min-h-screen bg-page">
-      <div className="sticky top-0 hidden h-screen shrink-0 z-20 lg:block">{adminNav}</div>
+    <div className="flex min-h-dvh bg-page">
+      {/* แถบสีขาวติดจอด้านหลังเมนู: iPad เลื่อนจนสุดแล้วหน้าเด้ง จะไม่เห็นพื้นสีครีมโผล่ใต้เมนู */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-y-0 left-0 z-0 hidden w-[225px] border-r border-line bg-white lg:block" />
+      <div className="sticky top-0 hidden h-dvh shrink-0 z-20 lg:block">{adminNav}</div>
 
       {/* มือถือ/แท็บเล็ต: เมนูเลื่อนออกมาจากซ้าย */}
       {menuOpen && (
@@ -826,7 +954,7 @@ export default function SuperAdminDashboard({
             <div className="relative h-9 w-[140px] shrink-0">
               <Image src="/ENGi Lettermark-TH-Burgundy.png" alt="สำนักวิชาวิศวกรรมศาสตร์ มทส." fill sizes="140px" className="object-contain object-left" priority />
             </div>
-            <span className="truncate rounded-[6px] bg-burgundy px-2 py-0.5 text-[12px] font-semibold text-white">Super Admin</span>
+            <span className="truncate rounded-[6px] bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-deep ring-1 ring-gold/60">Super Admin</span>
           </div>
           <button
             type="button"

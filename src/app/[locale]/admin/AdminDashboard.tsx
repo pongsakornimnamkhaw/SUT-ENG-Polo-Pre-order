@@ -415,6 +415,8 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
   const adminNav = (
     <AdminNav
       activeId="overview"
+      adminBadgeText={admin.isSuperAdmin ? "ระบบหลังบ้าน · Super Admin" : "ระบบหลังบ้าน · Admin"}
+      adminBadgeTone={admin.isSuperAdmin ? "gold" : "default"}
       navItems={navItems}
       user={{ name: admin.name, email: admin.email, avatarInitial: admin.name.charAt(0), avatarBg: "#800020" }}
       // logoutHref ว่าง = ใช้ปุ่มแทนลิงก์ แล้วเรียก logout() บนเซิร์ฟเวอร์
@@ -424,9 +426,11 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
   );
 
   return (
-    <div className="flex min-h-screen bg-page">
+    <div className="flex min-h-dvh bg-page">
       {/* Sidebar เมนูระบบหลังบ้าน — แสดงเฉพาะจอตั้งแต่ lg (1024px) */}
-      <div className="sticky top-0 hidden h-screen shrink-0 z-20 lg:block">{adminNav}</div>
+      {/* แถบสีขาวติดจอด้านหลังเมนู: iPad เลื่อนจนสุดแล้วหน้าเด้ง จะไม่เห็นพื้นสีครีมโผล่ใต้เมนู */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-y-0 left-0 z-0 hidden w-[225px] border-r border-line bg-white lg:block" />
+      <div className="sticky top-0 hidden h-dvh shrink-0 z-20 lg:block">{adminNav}</div>
 
       {/* มือถือ/แท็บเล็ต: เมนูเลื่อนออกมาจากซ้าย กดพื้นที่มืดหรือกดลิงก์ในเมนู = ปิด */}
       {menuOpen && (
@@ -461,7 +465,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
             <div className="relative h-9 w-[140px] shrink-0">
               <Image src="/ENGi Lettermark-TH-Burgundy.png" alt="สำนักวิชาวิศวกรรมศาสตร์ มทส." fill sizes="140px" className="object-contain object-left" priority />
             </div>
-            <span className="truncate rounded-[6px] bg-burgundy-tint px-2 py-0.5 text-[12px] font-semibold text-burgundy">Admin</span>
+            <span className={`truncate rounded-[6px] px-2 py-0.5 text-[12px] font-semibold ${admin.isSuperAdmin ? "bg-gold-soft text-gold-deep ring-1 ring-gold/60" : "bg-burgundy-tint text-burgundy"}`}>{admin.isSuperAdmin ? "Super Admin" : "Admin"}</span>
           </div>
           <button
             type="button"

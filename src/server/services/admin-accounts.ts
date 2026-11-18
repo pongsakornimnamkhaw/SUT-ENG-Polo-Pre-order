@@ -50,7 +50,7 @@ export async function createAdminAccount(db: Database, input: CreateAdminInput):
     const [created] = await tx
       .insert(users)
       // mustChangePassword: แอดมินใหม่ต้องตั้งรหัสผ่านของตัวเองตอนเข้าใช้ครั้งแรก (รหัสเริ่มต้นถูกส่งต่อกันมา)
-      .values({ fullName, email, passwordHash, role: "admin", mustChangePassword: true })
+      .values({ fullName, email, passwordHash, role: "admin", mustChangePassword: true, emailVerifiedAt: new Date() })
       .returning({ id: users.id });
 
     await writeAdminLog(tx, {

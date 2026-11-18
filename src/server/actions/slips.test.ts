@@ -36,6 +36,7 @@ describe("updateOrderSlip", () => {
       role: "student",
       isSuperAdmin: false,
       mustChangePassword: false,
+      emailVerified: true,
     });
   }
 

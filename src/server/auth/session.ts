@@ -9,6 +9,7 @@ import { and, eq, gt, lt, ne } from "drizzle-orm";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getDb, schema } from "@/server/db";
+import { isEmailEnabled } from "@/server/services/mailer";
 
 const COOKIE_NAME = "polo_session";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -24,6 +25,8 @@ export type CurrentUser = {
   isSuperAdmin: boolean;
   /** true = ต้องเปลี่ยนรหัสผ่านก่อนเข้าหน้าแอดมิน (บัญชีที่ super admin สร้างพร้อมรหัสเริ่มต้น) */
   mustChangePassword: boolean;
+  /** ยืนยันอีเมลด้วย OTP แล้วหรือยัง */
+  emailVerified: boolean;
 };
 
 function hashToken(token: string) {
@@ -103,20 +106,35 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       role: schema.users.role,
       isSuperAdmin: schema.users.isSuperAdmin,
       mustChangePassword: schema.users.mustChangePassword,
+      emailVerifiedAt: schema.users.emailVerifiedAt,
     })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
     .where(and(eq(schema.sessions.id, hashToken(token)), gt(schema.sessions.expiresAt, new Date())))
     .limit(1);
 
-  return row ?? null;
+  if (!row) return null;
+  const { emailVerifiedAt, ...user } = row;
+  return { ...user, emailVerified: emailVerifiedAt !== null };
 });
 
+/**
+ * true = ผู้ใช้คนนี้ต้องยืนยันอีเมลก่อนใช้งาน
+ * (เฉพาะนักศึกษา และเฉพาะตอนเปิดระบบส่งอีเมล — แอดมินถูกสร้างโดยทีม จึงไม่ต้องยืนยัน)
+ */
+export function needsEmailVerification(user: Pick<CurrentUser, "role" | "emailVerified">): boolean {
+  return user.role === "student" && !user.emailVerified && isEmailEnabled();
+}
+
 /** ใช้ในหน้าที่ต้องล็อกอินก่อน: ถ้ายังไม่ล็อกอินจะพาไปหน้า Login */
-export async function requireUser(): Promise<CurrentUser> {
+export async function requireUser(options: { allowUnverified?: boolean } = {}): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) {
     redirect({ href: "/login", locale: await getLocale() });
+  }
+  // สมัครแล้วแต่ยังไม่ยืนยันอีเมล → ไปหน้ากรอกรหัส OTP ก่อน (ยกเว้นหน้าที่ใช้ยืนยันเอง)
+  if (!options.allowUnverified && needsEmailVerification(user!)) {
+    redirect({ href: "/verify-email", locale: await getLocale() });
   }
   return user!;
 }

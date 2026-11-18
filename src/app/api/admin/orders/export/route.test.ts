@@ -21,6 +21,7 @@ const ADMIN: SessionUser = {
   role: "admin",
   isSuperAdmin: false,
   mustChangePassword: false,
+  emailVerified: true,
 };
 
 const URL_BASE = "http://localhost/api/admin/orders/export";

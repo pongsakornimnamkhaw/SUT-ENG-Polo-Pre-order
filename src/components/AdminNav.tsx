@@ -34,6 +34,8 @@ export interface AdminNavProps {
 
   /** Badge text below the logo */
   adminBadgeText?: React.ReactNode;
+  /** สีของป้ายบทบาท: "default" = ชมพูเลือดหมู (แอดมิน), "gold" = ทอง (super admin) */
+  adminBadgeTone?: "default" | "gold";
 
   /** Navigation items list */
   navItems?: AdminNavItem[];
@@ -199,6 +201,7 @@ export default function AdminNav({
   logoHref = "/admin",
   customLogo,
   adminBadgeText = "ระบบหลังบ้าน · Admin",
+  adminBadgeTone = "default",
   navItems = DEFAULT_ADMIN_NAV_ITEMS,
   activeId,
   onItemClick,
@@ -218,7 +221,7 @@ export default function AdminNav({
 
   return (
     <aside
-      className={`box-border flex flex-col items-start px-[20px] py-[28px] gap-[8px] w-[225px] h-full min-h-screen bg-white border-r border-line select-none shrink-0 ${className}`}
+      className={`box-border flex flex-col items-start px-[20px] py-[28px] gap-[8px] w-[225px] h-full min-h-dvh bg-white border-r border-line select-none shrink-0 ${className}`}
     >
       {/* 1. Header Frame (Logo + Admin Badge) */}
       <div className="flex flex-col items-start pt-0 pr-0 pb-[20px] pl-[8px] gap-[20px] w-full border-b border-line mb-[8px] shrink-0">
@@ -242,8 +245,17 @@ export default function AdminNav({
         )}
 
         {/* Admin Badge Frame (Padding 3px 8px, BG #F7E9EC, Radius 6px) */}
-        <div className="flex flex-row items-center px-[8px] py-[3px] w-fit h-[26px] bg-burgundy-tint rounded-[6px] shrink-0">
-          <span className="font-sans font-semibold text-[12px] leading-[20px] text-burgundy whitespace-nowrap">
+        {/* ป้ายบทบาท: แอดมินทั่วไป = ชมพูเลือดหมู / super admin = ทอง (ให้รู้ทันทีว่าใช้สิทธิ์สูงสุดอยู่) */}
+        <div
+          className={`flex flex-row items-center px-[8px] py-[3px] w-fit h-[26px] rounded-[6px] shrink-0 ${
+            adminBadgeTone === "gold" ? "bg-gold-soft ring-1 ring-gold/60" : "bg-burgundy-tint"
+          }`}
+        >
+          <span
+            className={`font-sans font-semibold text-[12px] leading-[20px] whitespace-nowrap ${
+              adminBadgeTone === "gold" ? "text-gold-deep" : "text-burgundy"
+            }`}
+          >
             {adminBadgeText}
           </span>
         </div>

@@ -105,6 +105,7 @@ describe("setOrderStatus", () => {
       role: "admin",
       isSuperAdmin: false,
       mustChangePassword: false,
+      emailVerified: true,
     });
   }
 

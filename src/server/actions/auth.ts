@@ -7,7 +7,9 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getDb, schema } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { createSession, destroyOtherSessions, destroySession, requireUser } from "@/server/auth/session";
+import { createSession, destroyOtherSessions, destroySession, needsEmailVerification, requireUser } from "@/server/auth/session";
+import { isEmailEnabled, sendMail } from "@/server/services/mailer";
+import { issueEmailOtp, verifyEmailOtp } from "@/server/services/email-otp";
 import { clearFailedLogins, isLoginLocked, recordFailedLogin } from "@/server/services/login-throttle";
 import { cleanCode } from "@/lib/clean-input";
 
@@ -62,12 +64,20 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
       phone: phone.replace(/[-\s]/g, ""),
       email,
       passwordHash: await hashPassword(password),
+      // เปิดระบบส่งอีเมล → ต้องยืนยันด้วย OTP ก่อน / ปิดอยู่ → ถือว่ายืนยันแล้ว (สมัครได้ตามปกติ)
+      emailVerifiedAt: isEmailEnabled() ? null : new Date(),
     })
     .returning({ id: schema.users.id });
 
   await createSession(user.id, true);
   // ให้ทุกหน้า (รวมถึง Header) โหลดข้อมูลผู้ใช้ใหม่
   revalidatePath("/", "layout");
+
+  if (isEmailEnabled()) {
+    // ส่งรหัสทันทีหลังสมัคร (ส่งไม่สำเร็จก็ยังไปหน้ายืนยันได้ และกดขอรหัสใหม่จากหน้านั้น)
+    await issueEmailOtp(db, { userId: user.id, email, fullName, sendMail });
+    redirect({ href: "/verify-email", locale: await getLocale() });
+  }
   redirect({ href: "/", locale: await getLocale() });
   return {};
 }
@@ -87,7 +97,12 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
 
   // กรอกได้ทั้งอีเมลหรือรหัสนักศึกษา
   const [user] = await db
-    .select({ id: schema.users.id, role: schema.users.role, passwordHash: schema.users.passwordHash })
+    .select({
+      id: schema.users.id,
+      role: schema.users.role,
+      passwordHash: schema.users.passwordHash,
+      emailVerifiedAt: schema.users.emailVerifiedAt,
+    })
     .from(schema.users)
     .where(
       or(eq(schema.users.email, identifier.toLowerCase()), eq(schema.users.studentId, identifier.toUpperCase()))
@@ -103,8 +118,32 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   await clearFailedLogins(db, identifier);
   await createSession(user.id, remember);
   revalidatePath("/", "layout");
+  // สมัครไว้แต่ยังไม่ได้ยืนยันอีเมล → ไปหน้ากรอกรหัส OTP ก่อน
+  if (needsEmailVerification({ role: user.role, emailVerified: user.emailVerifiedAt !== null })) {
+    redirect({ href: "/verify-email", locale: await getLocale() });
+  }
   redirect({ href: user.role === "admin" ? "/admin" : "/", locale: await getLocale() });
   return {};
+}
+
+// ---------- ยืนยันอีเมลด้วย OTP ----------
+/** กรอกรหัส 6 หลักที่ได้ทางอีเมล — ถูกต้อง → ไปหน้าแรก */
+export async function verifyEmail(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const user = await requireUser({ allowUnverified: true });
+  const db = await getDb();
+  const result = await verifyEmailOtp(db, { userId: user.id, code: String(formData.get("code") ?? "") });
+  if (!result.ok) return { error: `otp_${result.error}` };
+  revalidatePath("/", "layout");
+  redirect({ href: "/", locale: await getLocale() });
+  return {};
+}
+
+/** ขอรหัสใหม่ (ส่งได้ทุก 60 วินาที ไม่เกิน 5 ครั้งต่อชั่วโมง) */
+export async function resendEmailOtp(): Promise<{ ok: boolean; error?: string; retryAfterSeconds?: number }> {
+  const user = await requireUser({ allowUnverified: true });
+  const db = await getDb();
+  const result = await issueEmailOtp(db, { userId: user.id, email: user.email, fullName: user.fullName, sendMail });
+  return result.ok ? { ok: true } : { ok: false, error: `otp_${result.error}`, retryAfterSeconds: result.retryAfterSeconds };
 }
 
 // ---------- ออกจากระบบ ----------

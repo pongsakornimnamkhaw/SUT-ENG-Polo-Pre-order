@@ -46,6 +46,7 @@ describe("getMyOrders", () => {
       role: "student",
       isSuperAdmin: false,
       mustChangePassword: false,
+      emailVerified: true,
     });
 
     const myOrders = await getMyOrders();
@@ -66,6 +67,7 @@ describe("getMyOrders", () => {
       role: "admin",
       isSuperAdmin: false,
       mustChangePassword: false,
+      emailVerified: true,
     });
 
     const rows = await getAllOrdersForAdmin();

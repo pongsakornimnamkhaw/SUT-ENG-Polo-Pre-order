@@ -1,6 +1,6 @@
 // สร้าง/อัปเดตบัญชี super admin ของทีมตามรายชื่อใน src/server/team-super-admins.ts (เรียกตอนเว็บเชื่อมฐานข้อมูลครั้งแรก)
 import "server-only";
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, eq, notInArray, sql } from "drizzle-orm";
 import type { Database } from "@/server/db";
 import { users } from "@/server/db/schema";
 import { MAX_TEAM_SUPER_ADMINS, type TeamSuperAdmin } from "@/server/team-super-admins";
@@ -31,11 +31,15 @@ export async function syncTeamSuperAdmins(db: Database, team: TeamSuperAdmin[]):
           role: "admin",
           isSuperAdmin: true,
           mustChangePassword: true,
+          emailVerifiedAt: new Date(), // บัญชีทีมไม่ต้องยืนยันอีเมลด้วย OTP
         });
         result.created.push(member.email);
       } else if (existing.role !== "admin" || !existing.isSuperAdmin) {
         // มีบัญชีอยู่แล้ว (เช่น สมัครเองไว้ก่อน) → ให้สิทธิ์ super admin โดยไม่แตะรหัสผ่าน
-        await tx.update(users).set({ role: "admin", isSuperAdmin: true }).where(eq(users.id, existing.id));
+        await tx
+          .update(users)
+          .set({ role: "admin", isSuperAdmin: true, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+          .where(eq(users.id, existing.id));
         result.promoted.push(member.email);
       }
     }

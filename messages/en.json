@@ -347,7 +347,15 @@
     "duplicate": "An account with this email or student ID already exists",
     "tooManyAttempts": "Too many incorrect attempts. Please wait 15 minutes and try again.",
     "samePassword": "The new password must be different from the current one.",
-    "wrongCurrentPassword": "Current password is incorrect."
+    "wrongCurrentPassword": "Current password is incorrect.",
+    "otp_invalidCode": "Incorrect code. Please try again.",
+    "otp_expired": "This code has expired. Please resend a new code.",
+    "otp_tooManyAttempts": "Too many incorrect attempts. Please resend a new code.",
+    "otp_noCode": "No code yet. Please resend a code.",
+    "otp_alreadyVerified": "Your email is already verified.",
+    "otp_tooSoon": "A code was just sent. Please wait a moment and try again.",
+    "otp_tooMany": "Too many code requests. Please try again in an hour.",
+    "otp_sendFailed": "Couldn't send the email. Please try again."
   },
   "FormField": {
     "showPassword": "Show password",
@@ -363,5 +371,16 @@
     "submit": "Save new password",
     "success": "Your password has been changed. Other devices have been signed out.",
     "back": "Back to home"
+  },
+  "VerifyEmail": {
+    "title": "Verify your email",
+    "subtitle": "We sent a 6-digit code to",
+    "codeLabel": "Verification code",
+    "submit": "Verify email",
+    "noCode": "Didn't get the code? Check your spam folder too.",
+    "resend": "Resend code",
+    "resendIn": "Resend code in {seconds}s",
+    "resent": "A new code has been sent. Please check your email.",
+    "wrongEmail": "Wrong email? Sign out and register again"
   }
 }

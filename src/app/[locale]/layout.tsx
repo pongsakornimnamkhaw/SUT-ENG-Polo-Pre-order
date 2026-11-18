@@ -17,6 +17,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   return {
     title: t("title"),
     description: t("description"),
+    // ไม่ให้ Safari (iPhone/iPad) แปลงที่อยู่/เบอร์โทร/อีเมลเป็นลิงก์เอง (จะขีดเส้นประใต้ข้อความ)
+    // จุดที่ต้องการให้กดโทร/ส่งเมลได้ ใช้ลิงก์ tel: / mailto: ที่เขียนไว้เองอยู่แล้ว
+    formatDetection: { telephone: false, address: false, email: false },
   };
 }
 

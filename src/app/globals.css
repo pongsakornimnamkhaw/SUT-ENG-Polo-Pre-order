@@ -15,6 +15,8 @@
     --color-burgundy-deep: #4E0014;
     --color-burgundy-tint: #F8ECEE;
     --color-gold-soft: #E9D9C2;
+    /* ทองเข้ม: ตัวอักษรบนพื้นทองอ่อน (ป้าย Super Admin) — อ่านได้ชัดตามเกณฑ์ AA */
+    --color-gold-deep: #6B4A1F;
 
     /* สีกลาง: เทาหินอมแดงนิด ๆ ให้เข้ากับเลือดหมู */
     --color-ink: #1B1617;
@@ -39,6 +41,8 @@
   /* เว้นที่ของแถบเลื่อนด้านขวาไว้เสมอ — ตอนเปิด popup ล็อกการเลื่อนแล้วแถบเลื่อนหายไป หน้าจะไม่ขยับไปทางขวา */
   html {
     scrollbar-gutter: stable;
+    /* iPad/iPhone: ไม่ให้เลื่อนเกินขอบหน้าแล้วเด้ง (จะเห็นแถบสีพื้นหลังโผล่ใต้ footer / เหนือ header) */
+    overscroll-behavior-y: none;
   }
 
   body {

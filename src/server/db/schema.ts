@@ -80,8 +80,30 @@ export const users = pgTable("users", {
   isSuperAdmin: boolean("is_super_admin").notNull().default(false),
   /** true = ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน (บัญชีแอดมินที่ super admin สร้างพร้อมรหัสเริ่มต้น) */
   mustChangePassword: boolean("must_change_password").notNull().default(false),
+  /** วันเวลาที่ยืนยันอีเมลด้วย OTP แล้ว (null = ยังไม่ยืนยัน) — ใช้เมื่อเปิดระบบส่งอีเมล (ตั้งค่า SMTP) */
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
+
+/**
+ * รหัส OTP ยืนยันอีเมล (1 ผู้ใช้มีรหัสที่ใช้ได้แค่ตัวล่าสุด)
+ * เก็บเฉพาะค่า hash ของรหัส ไม่เก็บรหัสจริง
+ */
+export const emailOtps = pgTable(
+  "email_otps",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** จำนวนครั้งที่กรอกผิด (ครบกำหนด = ต้องขอรหัสใหม่) */
+    attempts: integer("attempts").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (table) => [index("email_otps_user_id_idx").on(table.userId)]
+);
 
 /** คำสั่งซื้อ (1 คำสั่งซื้อ = เสื้อ 1 ไซซ์ หลายตัวได้) */
 export const orders = pgTable(

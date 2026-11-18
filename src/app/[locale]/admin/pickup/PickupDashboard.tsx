@@ -306,6 +306,8 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
   const adminNav = (
     <AdminNav
       activeId="pickup"
+      adminBadgeText={admin.isSuperAdmin ? "ระบบหลังบ้าน · Super Admin" : "ระบบหลังบ้าน · Admin"}
+      adminBadgeTone={admin.isSuperAdmin ? "gold" : "default"}
       navItems={navItems}
       user={{
         name: admin.name,
@@ -319,9 +321,11 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
   );
 
   return (
-    <div className="flex min-h-screen bg-page">
+    <div className="flex min-h-dvh bg-page">
       {/* Sidebar เมนูระบบหลังบ้าน — แสดงเฉพาะจอตั้งแต่ lg (1024px) */}
-      <div className="sticky top-0 hidden h-screen shrink-0 z-20 lg:block">{adminNav}</div>
+      {/* แถบสีขาวติดจอด้านหลังเมนู: iPad เลื่อนจนสุดแล้วหน้าเด้ง จะไม่เห็นพื้นสีครีมโผล่ใต้เมนู */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-y-0 left-0 z-0 hidden w-[225px] border-r border-line bg-white lg:block" />
+      <div className="sticky top-0 hidden h-dvh shrink-0 z-20 lg:block">{adminNav}</div>
 
       {/* มือถือ/แท็บเล็ต: เมนูเลื่อนออกมาจากซ้าย */}
       {menuOpen && (
@@ -376,8 +380,8 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
                 priority
               />
             </div>
-            <span className="truncate rounded-[6px] bg-burgundy-tint px-2 py-0.5 text-[12px] font-semibold text-burgundy">
-              Admin
+            <span className={`truncate rounded-[6px] px-2 py-0.5 text-[12px] font-semibold ${admin.isSuperAdmin ? "bg-gold-soft text-gold-deep ring-1 ring-gold/60" : "bg-burgundy-tint text-burgundy"}`}>
+              {admin.isSuperAdmin ? "Super Admin" : "Admin"}
             </span>
           </div>
           <button
@@ -408,7 +412,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
               <h1 className="font-heading font-semibold text-[24px] sm:text-[28px] leading-[32px] sm:leading-[36px] text-ink">
                 การรับเสื้อและส่งมอบ
               </h1>
-              <p className="font-sans text-[15px] leading-[24px] text-muted">
+              <p className="font-sans text-[15px] leading-[24px] text-ink-soft">
                 รอบสั่งจอง: เสื้อโปโลสำนักวิชาฯ · จุดลงทะเบียนรับเสื้อ โถงอาคารวิศวกรรมศาสตร์
               </p>
             </div>
