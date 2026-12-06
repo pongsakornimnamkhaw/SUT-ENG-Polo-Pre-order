@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import Status, { StatusType } from "@/components/Status";
+import { UNIT_PRICE } from "@/lib/pricing";
 
 export interface OderCardProps {
   /**
@@ -61,7 +62,7 @@ export interface OderCardProps {
   /**
    * ราคาสินค้า (ตัวเลขหรือข้อความ)
    * Figma: Kanit 600 SemiBold, 24px, Line-height: 36px, Color: #1E1A1B
-   * @default "350"
+   * @default UNIT_PRICE (จาก src/lib/pricing.ts)
    */
   price?: string | number;
 
@@ -194,7 +195,7 @@ export default function OderCard({
   size,
   quantity,
   orderDate,
-  price = "350",
+  price = UNIT_PRICE,
   currency: currencyProp,
   imageSrc,
   imageAlt: imageAltProp,

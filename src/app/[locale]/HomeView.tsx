@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
 import Button from "@/components/Button";
 import StepCard from "@/components/StepCard";
+import { UNIT_PRICE } from "@/lib/pricing";
 
 import { Link } from "@/i18n/navigation";
 import PoloSlideshow from "@/components/PoloSlideshow";
@@ -145,7 +146,7 @@ export default function HomeView({ orderWindow }: { orderWindow: OrderWindow }) 
                     customImage={<PoloSlideshow sizes="300px" priority />}
                     title={t("productTitle")}
                     subtitle={t("productSubtitle")}
-                    price="350"
+                    price={UNIT_PRICE}
                     badgeText="Pre-Order"
                     // ไม่ใส่ปุ่มสั่งจองในการ์ด เพราะมีปุ่ม "สั่งจองเลย" ใต้คำอธิบายใน Hero อยู่แล้ว
                     hideAction
@@ -211,7 +212,7 @@ export default function HomeView({ orderWindow }: { orderWindow: OrderWindow }) 
 
                 <div className="mt-auto pt-5 border-t border-line flex flex-wrap items-end justify-between gap-4">
                   <div className="flex items-baseline gap-2">
-                    <span className="font-heading font-bold text-[44px] leading-none text-burgundy">350</span>
+                    <span className="font-heading font-bold text-[44px] leading-none text-burgundy">{UNIT_PRICE}</span>
                     <span className="font-sans text-[16px] text-ink-soft">{t("baht")}</span>
                   </div>
 

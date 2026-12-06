@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import Button from "@/components/Button";
+import { UNIT_PRICE } from "@/lib/pricing";
 
 export interface ProductCardProps {
   /** Image URL or path */
@@ -51,7 +52,7 @@ export default function ProductCard({
   title: titleProp,
   subtitle = "SUT Engineering Polo Shirt",
   description,
-  price = "350",
+  price = UNIT_PRICE,
   originalPrice,
   badgeText = "Pre-Order",
   customBadge,

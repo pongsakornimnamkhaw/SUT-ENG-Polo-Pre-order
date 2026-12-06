@@ -1,5 +1,5 @@
 // ราคาและกติกาการสั่งเสื้อ ใช้ร่วมกันทั้งหน้าเว็บและฝั่งเซิร์ฟเวอร์ (แก้ราคาและตารางไซซ์ที่นี่ที่เดียว)
-export const UNIT_PRICE = 350;
+export const UNIT_PRICE = 250;
 export const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"] as const;
 export type Size = (typeof SIZES)[number];
 

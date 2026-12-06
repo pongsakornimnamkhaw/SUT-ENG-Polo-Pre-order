@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import StudentIdentityCard from "@/components/StudentIdentityCard";
+import { UNIT_PRICE } from "@/lib/pricing";
 import type { AdminOrderHistoryItem, AdminOrderStatus } from "@/components/AdminOrderTable";
 
 export interface AdminDetailProps {
@@ -136,8 +137,8 @@ export default function AdminDetail({
   zoomLabel = "ดูภาพขนาดเต็ม",
   zoomIcon,
   onZoomClick,
-  expectedAmount = "350.00 บาท",
-  enteredAmount = "350.00 บาท",
+  expectedAmount = `${UNIT_PRICE.toFixed(2)} บาท`,
+  enteredAmount = `${UNIT_PRICE.toFixed(2)} บาท`,
   transferDateTime = "07/11/2569 14:32",
   bankName = "กสิกรไทย",
   isAmountMatched = true,

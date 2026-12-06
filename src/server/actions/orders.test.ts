@@ -4,6 +4,7 @@ import type { Database } from "@/server/db";
 import { adminLogs, orders } from "@/server/db/schema";
 import { requireAdmin } from "@/server/auth/session";
 import { MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
+import { UNIT_PRICE } from "@/lib/pricing";
 import { getPaymentQr, setOrderPickupStatus, setOrderStatus } from "@/server/actions/orders";
 import { createTestDb, findOrder, seedAdmin, seedSampleOrders } from "../../../test/helpers/test-db";
 
@@ -28,7 +29,7 @@ describe("getPaymentQr", () => {
     const result = await getPaymentQr({ size: "XL", quantity: 3, orderId: "ENG-000001" });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.amount).toBe(1050);
+    expect(result.amount).toBe(UNIT_PRICE * 3);
     expect(result.qrDataUrl.startsWith("data:image/png;base64,")).toBe(true);
   });
 
@@ -55,7 +56,7 @@ describe("getPaymentQr", () => {
     const result = await getPaymentQr({ size: "XL", quantity: 3 });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.amount).toBe(1050);
+    expect(result.amount).toBe(UNIT_PRICE * 3);
     expect(result.qrDataUrl.startsWith("data:image/png;base64,")).toBe(true);
   });
 

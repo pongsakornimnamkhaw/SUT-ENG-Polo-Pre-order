@@ -12,8 +12,8 @@ import {
 } from "@/lib/pricing";
 
 describe("pricing", () => {
-  it("ราคาต่อตัวคือ 350 บาท และจำนวน 1–10", () => {
-    expect(UNIT_PRICE).toBe(350);
+  it("ราคาต่อตัวเป็นจำนวนเต็มบวก และจำนวน 1–10", () => {
+    expect(Number.isInteger(UNIT_PRICE) && UNIT_PRICE > 0).toBe(true);
     expect(MIN_QUANTITY).toBe(1);
     expect(MAX_QUANTITY).toBe(10);
   });
@@ -52,10 +52,10 @@ describe("pricing", () => {
     expect(isValidQuantity(Number.NaN)).toBe(false);
   });
 
-  it("ยอดรวม = 350 × จำนวน", () => {
-    expect(calculateTotal(1)).toBe(350);
-    expect(calculateTotal(3)).toBe(1050);
-    expect(calculateTotal(10)).toBe(3500);
+  it("ยอดรวม = ราคาต่อตัว × จำนวน", () => {
+    expect(calculateTotal(1)).toBe(UNIT_PRICE);
+    expect(calculateTotal(3)).toBe(UNIT_PRICE * 3);
+    expect(calculateTotal(10)).toBe(UNIT_PRICE * 10);
   });
 
   it("จำนวนผิดต้องโยน RangeError", () => {
