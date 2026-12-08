@@ -71,6 +71,13 @@
       "when": 1795009839598,
       "tag": "0009_unknown_hitman",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796679724248,
+      "tag": "0010_nice_spencer_smythe",
+      "breakpoints": true
     }
   ]
 }

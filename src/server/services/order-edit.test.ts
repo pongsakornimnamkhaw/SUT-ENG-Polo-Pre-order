@@ -3,7 +3,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/server/db";
 import { adminLogs, orders, users } from "@/server/db/schema";
 import { editOrder, type EditOrderInput } from "@/server/services/order-edit";
-import { createTestDb, findOrder, seedSampleOrders } from "../../../test/helpers/test-db";
+import {
+  createTestDb,
+  findOrder,
+  seedSampleOrders,
+  seedShippingOrder,
+} from "../../../test/helpers/test-db";
 
 let db: Database;
 let actor: { id: string; fullName: string };
@@ -88,5 +93,37 @@ describe("editOrder", () => {
     // ENG-000002 สถานะ pending (เปลี่ยนเป็น rejected ต้องมีเหตุผล)
     const input = await baseInput("ENG-000002");
     expect(await editOrder(db, { ...input, ...patch })).toEqual({ ok: false, error });
+  });
+
+  it("แก้ไขจำนวนบนคำสั่งซื้อจัดส่งพัสดุ → คำนวณยอดรวมโดยรักษา shippingFee ไว้ และล้างข้อมูลจัดส่งหากเปลี่ยนออกจาก verified", async () => {
+    const id = await seedShippingOrder(db, {
+      orderNumber: "ENG-000077",
+      unitPrice: 250,
+      quantity: 2,
+      shippingFee: 50,
+      totalAmount: 550,
+      status: "verified",
+      shippedAt: new Date("2026-11-08T05:00:00Z"),
+      trackingNumber: "EF000000001TH",
+    });
+    const input = await baseInput("ENG-000077");
+    const res = await editOrder(db, {
+      ...input,
+      quantity: 3,
+      status: "pending",
+      note: "ปรับจำนวนและคืนสถานะตรวจสอบ",
+    });
+    expect(res).toEqual({ ok: true, changed: true });
+
+    const [after] = await db.select().from(orders).where(eq(orders.id, id));
+    expect(after).toMatchObject({
+      quantity: 3,
+      shippingFee: 50,
+      totalAmount: 250 * 3 + 50,
+      status: "pending",
+      shippedAt: null,
+      shippedBy: null,
+      trackingNumber: null,
+    });
   });
 });

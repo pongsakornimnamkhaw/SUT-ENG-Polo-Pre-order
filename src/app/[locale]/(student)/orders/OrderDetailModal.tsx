@@ -14,7 +14,12 @@ import TimePicker from "@/components/TimePicker";
 import SelectField from "@/components/SelectField";
 import FormField from "@/components/FormField";
 import { BANK_CODES, SLIP_MAX_BYTES, SLIP_TYPES } from "@/lib/product";
-import { updateOrderSlip } from "@/server/actions/slips";
+import {
+  formatFullShippingAddress,
+  validateShippingFields,
+  type ShippingFieldErrorKey,
+} from "@/lib/shipping";
+import { updateOrderShippingAddress, updateOrderSlip } from "@/server/actions/slips";
 import { cancelMyOrder } from "@/server/actions/orders";
 import type { MyOrder } from "@/server/queries/orders";
 
@@ -44,6 +49,7 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
   const tSummary = useTranslations("OrderSummary");
   const tSlip = useTranslations("SlipPage");
   const tPolo = useTranslations("Polo");
+  const td = useTranslations("Delivery");
   const tc = useTranslations("Common");
   const format = useFormatter();
 
@@ -56,6 +62,20 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
   const [editError, setEditError] = useState("");
   const [isSaving, startSaving] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // แก้ไขที่อยู่จัดส่ง (อนุญาตสำหรับคำสั่งซื้อแบบจัดส่งที่ยังไม่ถูกยกเลิกและยังไม่ถูกส่งพัสดุ)
+  const [isEditingAddress, setIsEditingAddress] = useState(false);
+  const [recipientName, setRecipientName] = useState(order.recipientName ?? "");
+  const [recipientPhone, setRecipientPhone] = useState(order.recipientPhone ?? "");
+  const [shippingAddress, setShippingAddress] = useState(order.shippingAddress ?? "");
+  const [shippingPostalCode, setShippingPostalCode] = useState(order.shippingPostalCode ?? "");
+  const [addressFieldErrors, setAddressFieldErrors] = useState<
+    Partial<Record<ShippingFieldErrorKey, true>>
+  >({});
+  const [addressError, setAddressError] = useState("");
+  const [addressSaved, setAddressSaved] = useState(false);
+  const [isSavingAddress, startSavingAddress] = useTransition();
+  const [copiedTracking, setCopiedTracking] = useState(false);
 
   // กด Esc = ปิด และล็อกไม่ให้หน้าข้างหลังเลื่อนตามระหว่างเปิด popup
   useEffect(() => {
@@ -88,11 +108,75 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
   const [slip, ...olderSlips] = order.slips;
   const banks = BANK_CODES.map((code) => ({ value: code, label: tSlip(`banks.${code}`) }));
   const canEditPending = order.statusCode === "pending";
+  const canEditAddress =
+    order.deliveryMethod === "shipping" &&
+    order.shippedAt === null &&
+    order.statusCode !== "cancelled";
   // ยกเลิกได้จนกว่าแอดมินจะอนุมัติ (ต้องกดยืนยันอีกครั้ง)
   const canCancel = order.statusCode === "pending" || order.statusCode === "rejected";
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelError, setCancelError] = useState(false);
   const [isCancelling, startCancelling] = useTransition();
+
+  function startEditingAddress() {
+    setRecipientName(order.recipientName ?? "");
+    setRecipientPhone(order.recipientPhone ?? "");
+    setShippingAddress(order.shippingAddress ?? "");
+    setShippingPostalCode(order.shippingPostalCode ?? "");
+    setAddressFieldErrors({});
+    setAddressError("");
+    setAddressSaved(false);
+    setIsEditingAddress(true);
+  }
+
+  function handleSaveAddress(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const checked = validateShippingFields({
+      recipientName,
+      recipientPhone,
+      shippingAddress,
+      shippingPostalCode,
+    });
+    if (!checked.ok) {
+      setAddressFieldErrors(checked.fieldErrors);
+      return;
+    }
+    setAddressFieldErrors({});
+    setAddressError("");
+    setAddressSaved(false);
+    startSavingAddress(async () => {
+      const fd = new FormData();
+      fd.set("orderNumber", order.orderNumber);
+      fd.set("recipientName", checked.data.recipientName);
+      fd.set("recipientPhone", checked.data.recipientPhone);
+      fd.set("shippingAddress", checked.data.shippingAddress);
+      fd.set("shippingPostalCode", checked.data.shippingPostalCode);
+      const result = await updateOrderShippingAddress(fd);
+      if (!result.ok) {
+        setAddressError(result.error);
+        if (result.fieldErrors) setAddressFieldErrors(result.fieldErrors);
+        if (result.error === "alreadyShipped") {
+          setIsEditingAddress(false);
+          router.refresh();
+        }
+        return;
+      }
+      setIsEditingAddress(false);
+      setAddressSaved(true);
+      router.refresh();
+    });
+  }
+
+  async function copyTrackingNumber() {
+    if (!order.trackingNumber) return;
+    try {
+      await navigator.clipboard.writeText(order.trackingNumber);
+      setCopiedTracking(true);
+      setTimeout(() => setCopiedTracking(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
 
   function cancelOrder() {
     setCancelError(false);
@@ -224,11 +308,266 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
               <dt className="text-secondary">{tSummary("unitPrice")}</dt>
               <dd className="font-semibold">{tc("baht", { amount: order.unitPrice })}</dd>
             </div>
-            <div className="flex items-baseline justify-between">
+            <div className="flex justify-between">
+              <dt className="text-secondary">{tSummary("deliveryMethod")}</dt>
+              <dd className="font-semibold">
+                {order.deliveryMethod === "shipping" ? td("shippingShort") : td("pickupShort")}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-secondary">{tSummary("shippingFee")}</dt>
+              <dd className="font-semibold">
+                {order.shippingFee === 0
+                  ? tc("free")
+                  : tc("baht", { amount: order.shippingFee })}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between border-t border-dashed border-line-strong pt-2">
               <dt className="font-semibold">{tSummary("total")}</dt>
               <dd className="font-heading text-xl font-semibold text-burgundy">{tc("baht", { amount: order.price })}</dd>
             </div>
           </dl>
+
+          {/* การรับเสื้อ / การจัดส่งพัสดุ */}
+          <div className="mt-6 border-t border-line pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-heading text-lg font-semibold text-ink">
+                {t("deliveryTitle")}
+              </h3>
+              {order.statusCode !== "rejected" && order.statusCode !== "cancelled" && (
+                <span
+                  className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
+                    order.statusCode === "verified" &&
+                    (order.deliveryMethod === "shipping" ? order.shippedAt : order.pickedUpAt)
+                      ? "bg-[#E4F3EA] text-[#1B7A43]"
+                      : order.statusCode === "verified"
+                        ? "bg-[#EAF1FB] text-[#1F4E99]"
+                        : "bg-surface-sunken text-ink-soft"
+                  }`}
+                >
+                  {order.statusCode === "pending"
+                    ? td("status.waitingVerify")
+                    : order.deliveryMethod === "shipping"
+                      ? order.shippedAt
+                        ? td("status.shipped")
+                        : td("status.waitingShip")
+                      : order.pickedUpAt
+                        ? td("status.pickedUp")
+                        : td("status.readyPickup")}
+                </span>
+              )}
+            </div>
+
+            {order.deliveryMethod === "pickup" ? (
+              <div className="mt-3 rounded-xl border border-line bg-page p-4 text-sm">
+                <p className="font-semibold text-ink">{td("pickup")}</p>
+                <p className="mt-0.5 text-secondary">{td("pickupDesc")}</p>
+                {order.pickedUpAt && (
+                  <p className="mt-2 font-medium text-[#1B7A43]">
+                    {t("pickedUpAt", { date: dateTime(order.pickedUpAt) })}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-col gap-3 rounded-xl border border-line bg-page p-4 text-sm">
+                {order.shippedAt && (
+                  <div className="rounded-lg border border-[#BFE3CC] bg-[#E4F3EA] p-3 text-[#1B7A43]">
+                    <p className="font-semibold">
+                      {t("shippedAt", { date: dateTime(order.shippedAt) })}
+                    </p>
+                    {order.trackingNumber && (
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 px-3 py-2 text-ink">
+                        <div className="min-w-0">
+                          <span className="block text-xs text-secondary">{td("trackingNumber")}</span>
+                          <span className="font-mono text-sm font-bold break-all">
+                            {order.trackingNumber}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={copyTrackingNumber}
+                          className="shrink-0 rounded-lg border border-[#1B7A43]/30 bg-white px-2.5 py-1 text-xs font-semibold text-[#1B7A43] hover:bg-[#E4F3EA] cursor-pointer"
+                        >
+                          {copiedTracking ? td("copiedTracking") : td("copyTracking")}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {isEditingAddress && canEditAddress ? (
+                  <form onSubmit={handleSaveAddress} className="flex flex-col gap-3">
+                    <p className="font-semibold text-ink">{t("editAddressTitle")}</p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="modal-recipient-name" className="block text-xs font-medium text-ink">
+                          {td("recipientName")} <span className="text-burgundy">*</span>
+                        </label>
+                        <input
+                          id="modal-recipient-name"
+                          type="text"
+                          value={recipientName}
+                          onChange={(e) => {
+                            setRecipientName(e.target.value);
+                            setAddressFieldErrors((p) => ({ ...p, recipientName: undefined }));
+                          }}
+                          maxLength={100}
+                          className={`mt-1 h-10 w-full rounded-lg border bg-white px-3 text-sm outline-none ${
+                            addressFieldErrors.recipientName
+                              ? "border-[#B42318]"
+                              : "border-line-strong focus:border-burgundy"
+                          }`}
+                        />
+                        {addressFieldErrors.recipientName && (
+                          <p className="mt-1 text-xs text-[#B42318]" role="alert">
+                            {td("errors.recipientName")}
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <label htmlFor="modal-recipient-phone" className="block text-xs font-medium text-ink">
+                          {td("recipientPhone")} <span className="text-burgundy">*</span>
+                        </label>
+                        <input
+                          id="modal-recipient-phone"
+                          type="tel"
+                          value={recipientPhone}
+                          onChange={(e) => {
+                            setRecipientPhone(e.target.value);
+                            setAddressFieldErrors((p) => ({ ...p, recipientPhone: undefined }));
+                          }}
+                          maxLength={15}
+                          className={`mt-1 h-10 w-full rounded-lg border bg-white px-3 text-sm outline-none ${
+                            addressFieldErrors.recipientPhone
+                              ? "border-[#B42318]"
+                              : "border-line-strong focus:border-burgundy"
+                          }`}
+                        />
+                        {addressFieldErrors.recipientPhone && (
+                          <p className="mt-1 text-xs text-[#B42318]" role="alert">
+                            {td("errors.recipientPhone")}
+                          </p>
+                        )}
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label htmlFor="modal-shipping-address" className="block text-xs font-medium text-ink">
+                          {td("shippingAddress")} <span className="text-burgundy">*</span>
+                        </label>
+                        <textarea
+                          id="modal-shipping-address"
+                          rows={3}
+                          value={shippingAddress}
+                          onChange={(e) => {
+                            setShippingAddress(e.target.value);
+                            setAddressFieldErrors((p) => ({ ...p, shippingAddress: undefined }));
+                          }}
+                          maxLength={500}
+                          className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none ${
+                            addressFieldErrors.shippingAddress
+                              ? "border-[#B42318]"
+                              : "border-line-strong focus:border-burgundy"
+                          }`}
+                        />
+                        {addressFieldErrors.shippingAddress && (
+                          <p className="mt-1 text-xs text-[#B42318]" role="alert">
+                            {td("errors.shippingAddress")}
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <label htmlFor="modal-shipping-postal" className="block text-xs font-medium text-ink">
+                          {td("shippingPostalCode")} <span className="text-burgundy">*</span>
+                        </label>
+                        <input
+                          id="modal-shipping-postal"
+                          type="text"
+                          inputMode="numeric"
+                          value={shippingPostalCode}
+                          onChange={(e) => {
+                            setShippingPostalCode(e.target.value.replace(/\D/g, "").slice(0, 5));
+                            setAddressFieldErrors((p) => ({ ...p, shippingPostalCode: undefined }));
+                          }}
+                          maxLength={5}
+                          className={`mt-1 h-10 w-full rounded-lg border bg-white px-3 text-sm outline-none ${
+                            addressFieldErrors.shippingPostalCode
+                              ? "border-[#B42318]"
+                              : "border-line-strong focus:border-burgundy"
+                          }`}
+                        />
+                        {addressFieldErrors.shippingPostalCode && (
+                          <p className="mt-1 text-xs text-[#B42318]" role="alert">
+                            {td("errors.shippingPostalCode")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {addressError && (
+                      <p className="rounded-lg bg-[#FCE8E6] px-3 py-2 text-xs text-[#B42318]" role="alert">
+                        {t(`addressErrors.${addressError}`)}
+                      </p>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingAddress(false)}
+                        disabled={isSavingAddress}
+                        className="h-10 rounded-lg border border-line bg-white text-sm font-semibold text-secondary hover:bg-surface-sunken cursor-pointer disabled:opacity-50"
+                      >
+                        {t("cancelEdit")}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isSavingAddress}
+                        className="h-10 rounded-lg bg-burgundy text-sm font-semibold text-white hover:bg-burgundy-hover cursor-pointer disabled:opacity-50"
+                      >
+                        {isSavingAddress ? t("saving") : t("saveAddress")}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div>
+                      <p className="font-semibold text-ink">
+                        {order.recipientName ?? "—"} · {order.recipientPhone ?? "—"}
+                      </p>
+                      <p className="mt-1 break-words text-ink-soft">
+                        {order.shippingAddress && order.shippingPostalCode
+                          ? formatFullShippingAddress({
+                              shippingAddress: order.shippingAddress,
+                              shippingPostalCode: order.shippingPostalCode,
+                            })
+                          : order.shippingAddress ?? "—"}
+                      </p>
+                    </div>
+                    {canEditAddress && (
+                      <button
+                        type="button"
+                        onClick={startEditingAddress}
+                        className="self-start rounded-lg border border-burgundy bg-white px-3 py-1.5 text-xs font-semibold text-burgundy hover:bg-burgundy-tint cursor-pointer"
+                      >
+                        {t("editAddress")}
+                      </button>
+                    )}
+                  </>
+                )}
+
+                {addressSaved && (
+                  <p className="rounded-lg bg-[#E4F3EA] px-3 py-2 text-xs font-medium text-[#1B7A43]" role="status">
+                    {t("addressSaved")}
+                  </p>
+                )}
+                {!isEditingAddress && addressError === "alreadyShipped" && (
+                  <p className="rounded-lg bg-[#FCE8E6] px-3 py-2 text-xs text-[#B42318]" role="alert">
+                    {t("addressErrors.alreadyShipped")}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <p className="mt-2 text-xs text-ink-faint">{t("lockedDeliveryHint")}</p>
+          </div>
 
           {/* รายละเอียดสลิป หรือ ฟอร์มแก้ไขข้อมูล/สลิป */}
           <h3 className="mt-6 border-t border-line pt-5 font-heading text-lg font-semibold">
@@ -435,7 +774,11 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
                 }`}
               >
                 <span aria-hidden="true">ⓘ</span>
-                <p>{t(`statusNote.${order.statusCode}`)}</p>
+                <p>
+                  {order.statusCode === "verified" && order.deliveryMethod === "shipping"
+                    ? t("statusNote.verifiedShipping")
+                    : t(`statusNote.${order.statusCode}`)}
+                </p>
               </div>
 
               {editError === "alreadyVerified" && (
@@ -466,7 +809,7 @@ export default function OrderDetailModal({ order, onClose }: { order: MyOrder; o
               {/* ข้อมูลไม่ถูกต้อง → ส่งสลิปใหม่ */}
               {order.statusCode === "rejected" && (
                 <Link
-                  href={`/orders/${order.orderNumber}/slip?size=${order.size}&qty=${order.quantity}`}
+                  href={`/orders/${order.orderNumber}/slip?size=${order.size}&qty=${order.quantity}&delivery=${order.deliveryMethod}`}
                   className="mt-4 flex h-12 items-center justify-center rounded-xl bg-burgundy font-semibold text-white hover:bg-burgundy-hover"
                 >
                   {t("resubmit")}

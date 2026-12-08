@@ -174,7 +174,7 @@ export const DEFAULT_ADMIN_NAV_ITEMS: AdminNavItem[] = [
   },
   {
     id: "pickup",
-    label: "การรับเสื้อ",
+    label: "รับเสื้อ / จัดส่ง",
     href: "/admin/pickup",
     icon: <BoxIcon />,
   },

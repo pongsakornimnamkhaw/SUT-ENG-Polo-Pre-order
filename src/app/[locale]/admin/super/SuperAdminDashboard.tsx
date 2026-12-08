@@ -37,6 +37,7 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
 const ACTION_LABEL: Record<AdminAction, string> = {
   order_status_changed: "เปลี่ยนสถานะ",
   order_picked_up: "ส่งมอบเสื้อ",
+  order_shipped: "จัดส่งพัสดุ",
   admin_created: "สร้างแอดมิน",
   admin_removed: "ถอนสิทธิ์แอดมิน",
   order_edited: "แก้ไขคำสั่งซื้อ",
@@ -47,6 +48,7 @@ const ACTION_LABEL: Record<AdminAction, string> = {
 const ACTION_TONE: Record<AdminAction, string> = {
   order_status_changed: "bg-surface-sunken text-ink-soft",
   order_picked_up: "bg-[#E4F3EA] text-[#1B7A43]",
+  order_shipped: "bg-[#EAF1FB] text-[#1F4E99]",
   admin_created: "bg-burgundy-tint text-burgundy",
   admin_removed: "bg-[#FCE8E6] text-[#B42318]",
   order_edited: "bg-[#FFF2D9] text-[#9A5B00]",
@@ -119,6 +121,10 @@ function describeLog(log: AdminLogRow): string {
       return `${d.from ? STATUS_LABEL[d.from] : "—"} → ${d.to ? STATUS_LABEL[d.to] : "—"}`;
     case "order_picked_up":
       return d.pickedUp ? "บันทึกว่านักศึกษารับเสื้อแล้ว" : "ยกเลิกการบันทึกรับเสื้อ";
+    case "order_shipped":
+      return d.shipped
+        ? `จัดส่งพัสดุแล้ว (เลขพัสดุ ${d.trackingNumber ?? "—"})`
+        : "ยกเลิกสถานะจัดส่งพัสดุ";
     case "admin_created":
       return `สร้างบัญชี ${d.targetName ?? ""} (${d.targetEmail ?? "—"})`;
     case "admin_removed":

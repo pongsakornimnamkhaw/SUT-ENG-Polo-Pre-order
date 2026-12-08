@@ -4,7 +4,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/server/db";
 import { adminLogs, orders } from "@/server/db/schema";
 import { updateOrderPickup } from "@/server/services/order-pickup";
-import { createTestDb, findOrder, seedAdmin, seedSampleOrders } from "../../../test/helpers/test-db";
+import {
+  createTestDb,
+  findOrder,
+  seedAdmin,
+  seedSampleOrders,
+  seedShippingOrder,
+} from "../../../test/helpers/test-db";
 
 let db: Database;
 let adminId: string;
@@ -116,6 +122,21 @@ describe("updateOrderPickup", () => {
         pickedUp: true,
       })
     ).toEqual({ ok: false, error: "notVerified" });
+  });
+
+  it("คำสั่งซื้อแบบจัดส่งพัสดุ → notPickupOrder", async () => {
+    const shippingOrderId = await seedShippingOrder(db, {
+      orderNumber: "ENG-000050",
+      status: "verified",
+    });
+    expect(
+      await updateOrderPickup(db, {
+        adminId,
+        adminName: "เจ้าหน้าที่หน้างาน",
+        orderId: shippingOrderId,
+        pickedUp: true,
+      })
+    ).toEqual({ ok: false, error: "notPickupOrder" });
   });
 
   it("ไม่พบคำสั่งซื้อ → notFound", async () => {

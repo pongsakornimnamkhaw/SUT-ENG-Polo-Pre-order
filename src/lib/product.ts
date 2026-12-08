@@ -1,10 +1,41 @@
 // ข้อมูลสินค้าที่ใช้ร่วมกันทั้งหน้าเว็บและเซิร์ฟเวอร์
 // เซิร์ฟเวอร์คำนวณยอดเงินจากค่าในไฟล์นี้เสมอ (ไม่เชื่อยอดที่ส่งมาจากหน้าเว็บ)
-import { SIZES, UNIT_PRICE, type Size } from "./pricing";
+import {
+  calculateSubtotal,
+  calculateTotal,
+  DELIVERY_METHODS,
+  getShippingFee,
+  isValidDeliveryMethod,
+  SHIPPING_FEE,
+  SIZES,
+  UNIT_PRICE,
+  type DeliveryMethod,
+  type Size,
+} from "./pricing";
+import {
+  MAX_RECIPIENT_NAME_LENGTH,
+  MAX_SHIPPING_ADDRESS_LENGTH,
+  MAX_TRACKING_NUMBER_LENGTH,
+  MIN_SHIPPING_ADDRESS_LENGTH,
+} from "./shipping";
 
-/** ราคาต่อตัว (บาท) */
-export { SIZES, UNIT_PRICE };
+/** ราคาต่อตัวและค่าจัดส่ง (บาท) */
+export {
+  calculateSubtotal,
+  calculateTotal,
+  DELIVERY_METHODS,
+  getShippingFee,
+  isValidDeliveryMethod,
+  MAX_RECIPIENT_NAME_LENGTH,
+  MAX_SHIPPING_ADDRESS_LENGTH,
+  MAX_TRACKING_NUMBER_LENGTH,
+  MIN_SHIPPING_ADDRESS_LENGTH,
+  SHIPPING_FEE,
+  SIZES,
+  UNIT_PRICE,
+};
 export type ShirtSize = Size;
+export type { DeliveryMethod };
 
 export const MIN_QUANTITY = 1;
 export const MAX_QUANTITY = 10;

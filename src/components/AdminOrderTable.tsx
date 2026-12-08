@@ -25,10 +25,12 @@ export type AdminOrderHistoryItem =
       timestampMs: number;
       adminName: string;
       /** order_edited = super admin แก้ไขคำสั่งซื้อโดยตรง */
-      action: "order_status_changed" | "order_picked_up" | "order_edited";
+      action: "order_status_changed" | "order_picked_up" | "order_shipped" | "order_edited";
       fromStatus?: AdminOrderStatus;
       toStatus?: AdminOrderStatus;
       pickedUp?: boolean;
+      shipped?: boolean;
+      trackingNumber?: string;
     };
 
 export interface AdminOrderRecord {
@@ -38,6 +40,16 @@ export interface AdminOrderRecord {
   studentId: string;
   studentEmail?: string;
   sizeText: string;
+  unitPrice?: number;
+  deliveryMethod?: "pickup" | "shipping";
+  shippingFee?: number;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  shippingAddress?: string | null;
+  shippingPostalCode?: string | null;
+  trackingNumber?: string | null;
+  pickedUpAtIso?: string | null;
+  shippedAtIso?: string | null;
   amount: number | string;
   enteredAmount?: number | string;
   transferDateTime?: string;

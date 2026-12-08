@@ -72,7 +72,7 @@ export async function editOrder(db: Database, input: EditOrderInput): Promise<Ed
     const next = {
       size: input.size,
       quantity: input.quantity,
-      totalAmount: order.unitPrice * input.quantity,
+      totalAmount: order.unitPrice * input.quantity + order.shippingFee,
       status: input.status,
       rejectionReason: input.status === "rejected" && reason ? reason : null,
       pickedUp: input.pickedUp,
@@ -104,6 +104,10 @@ export async function editOrder(db: Database, input: EditOrderInput): Promise<Ed
         // รับเสื้อเดิมอยู่แล้ว → เก็บเวลา/ผู้ส่งมอบเดิมไว้ / เพิ่งติ๊ก → บันทึกว่า super admin เป็นผู้ส่งมอบ
         pickedUpAt: next.pickedUp ? (order.pickedUpAt ?? now) : null,
         pickedUpBy: next.pickedUp ? (order.pickedUpAt ? order.pickedUpBy : input.actor.id) : null,
+        // หากเปลี่ยนสถานะจาก verified เป็นอื่น ๆ ให้ล้างสถานะการจัดส่งพัสดุด้วย
+        ...(next.status !== "verified"
+          ? { shippedAt: null, shippedBy: null, trackingNumber: null }
+          : {}),
         // ยกเลิก: เก็บเวลาที่ยกเลิกเดิมไว้ถ้ามี / สถานะอื่น: ล้างทิ้ง
         cancelledAt: next.status === "cancelled" ? (order.cancelledAt ?? now) : null,
         updatedAt: now,

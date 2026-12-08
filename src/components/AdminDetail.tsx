@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import StudentIdentityCard from "@/components/StudentIdentityCard";
-import { UNIT_PRICE } from "@/lib/pricing";
+import { UNIT_PRICE, type DeliveryMethod } from "@/lib/pricing";
+import { formatFullShippingAddress } from "@/lib/shipping";
 import type { AdminOrderHistoryItem, AdminOrderStatus } from "@/components/AdminOrderTable";
 
 export interface AdminDetailProps {
@@ -50,6 +51,12 @@ export interface AdminDetailProps {
   enteredAmount?: string | number;
   transferDateTime?: string;
   bankName?: string;
+  deliveryMethod?: DeliveryMethod;
+  shippingFee?: number;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  shippingAddress?: string | null;
+  shippingPostalCode?: string | null;
 
   /**
    * สถานะความตรงกันของยอดเงิน (true = ยอดเงินตรงกับคำสั่งซื้อสีเขียว, false = ยอดไม่ตรงสีแดง)
@@ -141,6 +148,12 @@ export default function AdminDetail({
   enteredAmount = `${UNIT_PRICE.toFixed(2)} บาท`,
   transferDateTime = "07/11/2569 14:32",
   bankName = "กสิกรไทย",
+  deliveryMethod = "pickup",
+  shippingFee = 0,
+  recipientName,
+  recipientPhone,
+  shippingAddress,
+  shippingPostalCode,
   isAmountMatched = true,
   verificationText,
   duplicateSlipOrderNumbers,
@@ -320,7 +333,36 @@ export default function AdminDetail({
                   {bankName}
                 </span>
               </div>
+
+              {/* Row 5: วิธีรับเสื้อ / ค่าจัดส่ง */}
+              <div className="flex flex-row justify-between items-start gap-2 w-full min-h-[21px] self-stretch">
+                <span className="font-sans font-normal text-[13px] leading-[21px] text-ink-soft shrink-0">
+                  วิธีรับเสื้อ
+                </span>
+                <span className="font-sans font-semibold text-[13px] leading-[21px] text-ink text-right min-w-0 break-words">
+                  {deliveryMethod === "shipping"
+                    ? `จัดส่งพัสดุ (+${shippingFee} บาท)`
+                    : "รับด้วยตนเอง (ฟรี)"}
+                </span>
+              </div>
             </div>
+
+            {/* ที่อยู่จัดส่งพัสดุ (แสดงเฉพาะคำสั่งซื้อแบบจัดส่ง) */}
+            {deliveryMethod === "shipping" && (
+              <div className="box-border flex flex-col gap-[4px] px-[14px] py-[10px] w-full rounded-[12px] border border-line bg-page">
+                <span className="font-sans font-semibold text-[12px] leading-[18px] text-ink">
+                  ที่อยู่จัดส่งพัสดุ
+                </span>
+                <span className="font-sans font-medium text-[12px] leading-[18px] text-ink">
+                  {recipientName ?? "—"} · {recipientPhone ?? "—"}
+                </span>
+                <p className="font-sans font-normal text-[12px] leading-[18px] text-ink-soft m-0 break-words">
+                  {shippingAddress && shippingPostalCode
+                    ? formatFullShippingAddress({ shippingAddress, shippingPostalCode })
+                    : shippingAddress ?? "—"}
+                </p>
+              </div>
+            )}
 
             {/* Verification Status Banner (Padding 8px 12px, Gap 8px, Height 37px, BG #E4F3EA/#FCE8E6, Radius 10px) */}
             <div
@@ -515,7 +557,9 @@ export default function AdminDetail({
                           ? `${item.adminName} · ${formatStatusText(item.fromStatus)} → ${formatStatusText(item.toStatus)}`
                           : item.action === "order_edited"
                             ? `${item.adminName} · แก้ไขคำสั่งซื้อ (Super Admin)`
-                            : `${item.adminName} · ${item.pickedUp ? "บันทึกรับเสื้อแล้ว" : "ยกเลิกการรับเสื้อ"}`}
+                            : item.action === "order_shipped"
+                              ? `${item.adminName} · ${item.shipped ? `จัดส่งพัสดุแล้ว (${item.trackingNumber ?? "—"})` : "ยกเลิกการจัดส่งพัสดุ"}`
+                              : `${item.adminName} · ${item.pickedUp ? "บันทึกรับเสื้อแล้ว" : "ยกเลิกการรับเสื้อ"}`}
                       </span>
                       <span className="font-sans text-[11px] text-ink-soft">
                         {item.createdAtText}

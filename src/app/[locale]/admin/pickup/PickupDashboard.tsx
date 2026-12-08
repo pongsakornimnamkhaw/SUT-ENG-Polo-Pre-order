@@ -4,14 +4,18 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS, withSuperAdminItem } from "@/components/AdminNav";
 import AdminCard from "@/components/AdminCard";
-import PickupOrderTable, { type PickupOrderRecord } from "@/components/PickupOrderTable";
+import PickupOrderTable, {
+  isOrderFulfilled,
+  type PickupOrderRecord,
+} from "@/components/PickupOrderTable";
 import PickupDetail from "@/components/PickupDetail";
 import ExportExcelButton from "@/components/ExportExcelButton";
 import { isValidSize, parseSizeQuantityText, SIZES, type Size } from "@/lib/pricing";
-import { setOrderPickupStatus } from "@/server/actions/orders";
+import { setOrderPickupStatus, setOrderShippingStatus } from "@/server/actions/orders";
 import { logout } from "@/server/actions/auth";
 
 export type PoloSize = Size;
+type ChannelFilter = "all" | "pickup" | "shipping";
 
 interface SizePickupProgressItem {
   size: PoloSize;
@@ -68,7 +72,7 @@ function calculateSizePickupProgress(orders: PickupOrderRecord[]): {
       const { size, qty } = parseOrderSizeAndQty(order);
       if (size) {
         totalBySize.set(size, (totalBySize.get(size) ?? 0) + qty);
-        if (order.pickedUpAtIso) {
+        if (isOrderFulfilled(order)) {
           pickedBySize.set(size, (pickedBySize.get(size) ?? 0) + qty);
         }
       }
@@ -102,9 +106,10 @@ type PickupDashboardProps = {
 
 export default function PickupDashboard({ initialOrders, admin }: PickupDashboardProps) {
   const [orders, setOrders] = useState<PickupOrderRecord[]>(initialOrders);
+  const [channelFilter, setChannelFilter] = useState<ChannelFilter>("all");
   const firstReadyOrder = useMemo(
     () =>
-      initialOrders.find((o) => o.status === "verified" && !o.pickedUpAtIso) ??
+      initialOrders.find((o) => o.status === "verified" && !isOrderFulfilled(o)) ??
       initialOrders[0] ??
       null,
     [initialOrders]
@@ -119,71 +124,102 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const [, startTransition] = useTransition();
 
-  // คำนวณสถิติรวมทั้งระบบสำหรับการ์ด KPI 4 ใบ และตัวเลข Badge บน Sidebar
+  const channelCounts = useMemo(() => {
+    const valid = orders.filter((o) => o.status !== "rejected" && o.status !== "cancelled");
+    return {
+      all: valid.length,
+      pickup: valid.filter((o) => o.deliveryMethod !== "shipping").length,
+      shipping: valid.filter((o) => o.deliveryMethod === "shipping").length,
+    };
+  }, [orders]);
+
+  const channelOrders = useMemo(() => {
+    if (channelFilter === "pickup") {
+      return orders.filter((o) => o.deliveryMethod !== "shipping");
+    }
+    if (channelFilter === "shipping") {
+      return orders.filter((o) => o.deliveryMethod === "shipping");
+    }
+    return orders;
+  }, [orders, channelFilter]);
+
+  // คำนวณสถิติรวมสำหรับการ์ด KPI 4 ใบ (อิงตามช่องทางที่เลือก) และ Badge บน Sidebar (ทั้งระบบ)
   const stats = useMemo(() => {
-    const eligibleOrders = orders.filter((o) => o.status === "verified");
+    const allReadyCount = orders.filter(
+      (o) => o.status === "verified" && !isOrderFulfilled(o)
+    ).length;
+    const pendingSlipCount = orders.filter((o) => o.status === "pending").length;
+
+    const eligibleOrders = channelOrders.filter((o) => o.status === "verified");
     const eligibleCount = eligibleOrders.length;
     const eligibleShirts = eligibleOrders.reduce(
       (sum, o) => sum + parseOrderSizeAndQty(o).qty,
       0
     );
 
-    const readyCount = eligibleOrders.filter((o) => !o.pickedUpAtIso).length;
-    const pickedUpOrders = eligibleOrders.filter((o) => Boolean(o.pickedUpAtIso));
-    const pickedUpCount = pickedUpOrders.length;
-    const pickedUpPercent =
-      eligibleCount > 0 ? ((pickedUpCount / eligibleCount) * 100).toFixed(1) : "0.0";
+    const readyCount = eligibleOrders.filter((o) => !isOrderFulfilled(o)).length;
+    const fulfilledOrders = eligibleOrders.filter((o) => isOrderFulfilled(o));
+    const fulfilledCount = fulfilledOrders.length;
+    const fulfilledPercent =
+      eligibleCount > 0 ? ((fulfilledCount / eligibleCount) * 100).toFixed(1) : "0.0";
 
     const now = new Date();
     const todayKey = thaiDateKeyFormatter.format(now);
     const oneHourAgoMs = now.getTime() - 60 * 60 * 1000;
 
-    let pickedUpTodayCount = 0;
-    let pickedUpLastHourCount = 0;
+    let fulfilledTodayCount = 0;
+    let fulfilledLastHourCount = 0;
 
-    for (const order of pickedUpOrders) {
-      if (!order.pickedUpAtIso) continue;
-      const dt = new Date(order.pickedUpAtIso);
+    for (const order of fulfilledOrders) {
+      const iso = order.deliveryMethod === "shipping" ? order.shippedAtIso : order.pickedUpAtIso;
+      if (!iso) continue;
+      const dt = new Date(iso);
       if (Number.isNaN(dt.getTime())) continue;
       if (thaiDateKeyFormatter.format(dt) === todayKey) {
-        pickedUpTodayCount += 1;
+        fulfilledTodayCount += 1;
       }
       if (dt.getTime() >= oneHourAgoMs) {
-        pickedUpLastHourCount += 1;
+        fulfilledLastHourCount += 1;
       }
     }
 
-    const pendingSlipCount = orders.filter((o) => o.status === "pending").length;
-
     return {
+      allReadyCount,
       eligibleCount,
       eligibleShirts,
       readyCount,
-      pickedUpCount,
-      pickedUpPercent,
-      pickedUpTodayCount,
-      pickedUpLastHourCount,
+      fulfilledCount,
+      fulfilledPercent,
+      fulfilledTodayCount,
+      fulfilledLastHourCount,
       pendingSlipCount,
     };
-  }, [orders]);
+  }, [orders, channelOrders]);
 
-  // กรองคำสั่งซื้อตามช่องค้นหา (เลขที่คำสั่งซื้อ, ชื่อ, รหัสนักศึกษา, อีเมล)
+  // กรองคำสั่งซื้อตามช่องค้นหา (เลขที่คำสั่งซื้อ, ชื่อ, รหัสนักศึกษา, อีเมล, ชื่อ/เบอร์ผู้รับ, เลขพัสดุ)
   const searchedOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return orders;
-    return orders.filter(
+    if (!q) return channelOrders;
+    return channelOrders.filter(
       (o) =>
         o.orderNumber.toLowerCase().includes(q) ||
         o.studentName.toLowerCase().includes(q) ||
         o.studentId.toLowerCase().includes(q) ||
-        (o.studentEmail?.toLowerCase().includes(q) ?? false)
+        (o.studentEmail?.toLowerCase().includes(q) ?? false) ||
+        (o.recipientName?.toLowerCase().includes(q) ?? false) ||
+        (o.recipientPhone?.toLowerCase().includes(q) ?? false) ||
+        (o.trackingNumber?.toLowerCase().includes(q) ?? false) ||
+        (o.shippingPostalCode?.toLowerCase().includes(q) ?? false)
     );
-  }, [orders, searchQuery]);
+  }, [channelOrders, searchQuery]);
 
-  // ยอดรับเสื้อแยกตามไซซ์ (เช็กสต็อกหน้างาน)
-  const sizeProgress = useMemo(() => calculateSizePickupProgress(orders), [orders]);
+  // ยอดส่งมอบ/จัดส่งแยกตามไซซ์ (ตามช่องทางที่เลือก)
+  const sizeProgress = useMemo(
+    () => calculateSizePickupProgress(channelOrders),
+    [channelOrders]
+  );
 
-  // ซิงค์ตัวเลข Badge บน Sidebar (ภาพรวม = สลิปรอตรวจ, การรับเสื้อ = พร้อมรับเสื้อ)
+  // ซิงค์ตัวเลข Badge บน Sidebar (ภาพรวม = สลิปรอตรวจ, รับเสื้อ / จัดส่ง = รอรับ/รอจัดส่งทั้งระบบ)
   const navItems = useMemo(
     () =>
       withSuperAdminItem(DEFAULT_ADMIN_NAV_ITEMS, Boolean(admin.isSuperAdmin)).map((item) => {
@@ -193,7 +229,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
         if (item.id === "pickup") {
           return {
             ...item,
-            badge: stats.readyCount,
+            badge: stats.allReadyCount,
             badgeBgColor: "#F26522",
             badgeTextColor: "#FFFFFF",
             isActive: true,
@@ -201,7 +237,7 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
         }
         return item;
       }),
-    [stats.pendingSlipCount, stats.readyCount, admin.isSuperAdmin]
+    [stats.pendingSlipCount, stats.allReadyCount, admin.isSuperAdmin]
   );
 
   const selectedOrder = useMemo(
@@ -255,11 +291,14 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
     if (!selectedOrder) return null;
     return (
       <PickupDetail
+        key={`${selectedOrder.id}-${selectedOrder.trackingNumber ?? ""}-${selectedOrder.shippedAtIso ?? ""}`}
         order={selectedOrder}
         formattedAmount={formatBaht(selectedOrder.amount)}
         isSubmitting={pendingOrderId === selectedOrder.id}
         onMarkPickedUp={() => handleSetPickup(selectedOrder, true)}
         onCancelPickup={() => handleSetPickup(selectedOrder, false)}
+        onMarkShipped={(tracking) => handleSetShipping(selectedOrder, true, tracking)}
+        onCancelShipping={() => handleSetShipping(selectedOrder, false)}
         onViewSlip={() => setIsSlipModalOpen(true)}
         onClose={onClosePanel}
         embedded={embedded}
@@ -275,6 +314,8 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
       if (!result.ok) {
         if (result.error === "notVerified") {
           window.alert("คำสั่งซื้อนี้ยังไม่ได้อนุมัติสลิป จึงยังไม่สามารถบันทึกการรับเสื้อได้");
+        } else if (result.error === "notPickupOrder") {
+          window.alert("คำสั่งซื้อนี้เป็นแบบจัดส่งพัสดุ ไม่สามารถบันทึกรับเสื้อหน้างานได้");
         } else {
           window.alert("บันทึกสถานะการรับเสื้อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
         }
@@ -294,6 +335,51 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
                 pickedUpAtIso: nextIso,
                 pickedUpTimeText,
                 pickedUpDateTimeText,
+              }
+            : item
+        )
+      );
+    });
+  };
+
+  const handleSetShipping = (
+    order: PickupOrderRecord,
+    shipped: boolean,
+    trackingNumber?: string
+  ) => {
+    setPendingOrderId(order.id);
+    startTransition(async () => {
+      const result = await setOrderShippingStatus(order.id, shipped, trackingNumber);
+      setPendingOrderId(null);
+      if (!result.ok) {
+        if (result.error === "notVerified") {
+          window.alert("คำสั่งซื้อนี้ยังไม่ได้อนุมัติสลิป จึงยังไม่สามารถบันทึกจัดส่งพัสดุได้");
+        } else if (result.error === "notShippingOrder") {
+          window.alert("คำสั่งซื้อนี้เป็นแบบรับหน้างาน ไม่สามารถบันทึกจัดส่งพัสดุได้");
+        } else if (result.error === "trackingRequired") {
+          window.alert("กรุณากรอกเลขพัสดุก่อนยืนยันการจัดส่ง");
+        } else if (result.error === "trackingTooLong") {
+          window.alert("เลขพัสดุยาวเกินไป (ไม่เกิน 64 ตัวอักษร)");
+        } else {
+          window.alert("บันทึกสถานะจัดส่งพัสดุไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        }
+        return;
+      }
+
+      const nextIso = result.shippedAt;
+      const nextDate = nextIso ? new Date(nextIso) : null;
+      const shippedTimeText = nextDate ? `${thaiTimeFormatter.format(nextDate)} น.` : undefined;
+      const shippedDateTimeText = nextDate ? thaiDateTimeFormatter.format(nextDate) : undefined;
+
+      setOrders((prev) =>
+        prev.map((item) =>
+          item.id === order.id
+            ? {
+                ...item,
+                shippedAtIso: nextIso,
+                trackingNumber: result.trackingNumber,
+                shippedTimeText,
+                shippedDateTimeText,
               }
             : item
         )
@@ -410,43 +496,78 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-line">
             <div className="flex flex-col gap-1">
               <h1 className="font-heading font-semibold text-[24px] sm:text-[28px] leading-[32px] sm:leading-[36px] text-ink">
-                การรับเสื้อและส่งมอบ
+                การรับเสื้อและจัดส่งพัสดุ
               </h1>
               <p className="font-sans text-[15px] leading-[24px] text-ink-soft">
-                รอบสั่งจอง: เสื้อโปโลสำนักวิชาฯ · จุดลงทะเบียนรับเสื้อ โถงอาคารวิศวกรรมศาสตร์
+                จัดการการส่งมอบเสื้อหน้างานและบันทึกเลขพัสดุสำหรับคำสั่งซื้อจัดส่ง
               </p>
             </div>
 
             <ExportExcelButton />
           </div>
 
+          {/* 1.5 Channel Filter Switcher (ทั้งหมด / รับหน้างาน / จัดส่งพัสดุ) */}
+          <div className="mt-5 flex flex-wrap items-center gap-2" role="tablist" aria-label="กรองตามช่องทางการรับเสื้อ">
+            {(
+              [
+                { id: "all", label: `ทั้งหมด (${channelCounts.all})` },
+                { id: "pickup", label: `รับหน้างาน (${channelCounts.pickup})` },
+                { id: "shipping", label: `จัดส่งพัสดุ (${channelCounts.shipping})` },
+              ] as const
+            ).map((ch) => {
+              const active = channelFilter === ch.id;
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setChannelFilter(ch.id)}
+                  className={`rounded-full px-4 py-1.5 font-sans text-[13px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? "bg-burgundy text-white shadow-[0_6px_14px_-8px_rgba(128,0,32,0.7)]"
+                      : "border border-line bg-white text-ink-soft hover:border-burgundy/40 hover:text-burgundy"
+                  }`}
+                >
+                  {ch.label}
+                </button>
+              );
+            })}
+          </div>
+
           {/* 2. KPI Summary Row (ใช้ AdminCard เดิมทั้ง 4 การ์ด) */}
-          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <AdminCard
-              title="มีสิทธิ์รับเสื้อทั้งหมด"
+              title="มีสิทธิ์รับ/จัดส่งทั้งหมด"
               value={stats.eligibleCount}
               unit="รายการ"
               subtext={`ชำระเงินอนุมัติแล้ว (รวม ${stats.eligibleShirts} ตัว)`}
             />
             <AdminCard
-              title="รอรับเสื้อ"
+              title="รอรับ / รอจัดส่ง"
               value={stats.readyCount}
               unit="รายการ"
-              subtext="พร้อมส่งมอบหน้างาน"
+              subtext={
+                channelFilter === "shipping"
+                  ? "พร้อมแพ็กจัดส่งพัสดุ"
+                  : channelFilter === "pickup"
+                    ? "พร้อมส่งมอบหน้างาน"
+                    : "รอดำเนินการส่งมอบ"
+              }
               subtextColor="#A67436"
             />
             <AdminCard
-              title="รับเสื้อแล้ว"
-              value={stats.pickedUpCount}
+              title="ส่งมอบ / จัดส่งแล้ว"
+              value={stats.fulfilledCount}
               unit="รายการ"
-              subtext={`${stats.pickedUpPercent}% ส่งมอบสำเร็จ`}
+              subtext={`${stats.fulfilledPercent}% ดำเนินการสำเร็จ`}
               subtextColor="#16794C"
             />
             <AdminCard
-              title="ส่งมอบวันนี้"
-              value={stats.pickedUpTodayCount}
+              title="ดำเนินการวันนี้"
+              value={stats.fulfilledTodayCount}
               unit="รายการ"
-              subtext={`+${stats.pickedUpLastHourCount} รายการในชั่วโมงล่าสุด`}
+              subtext={`+${stats.fulfilledLastHourCount} รายการในชั่วโมงล่าสุด`}
             />
           </div>
 

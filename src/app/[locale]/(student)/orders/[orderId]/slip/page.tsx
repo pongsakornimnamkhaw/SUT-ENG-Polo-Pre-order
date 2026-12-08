@@ -1,7 +1,7 @@
 // อัปโหลดสลิป
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -14,7 +14,24 @@ import FormField from "@/components/FormField";
 import SelectField from "@/components/SelectField";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
-import { isValidSize, UNIT_PRICE } from "@/lib/pricing";
+import { useCurrentUser } from "@/components/CurrentUserProvider";
+import {
+  getShippingFee,
+  isValidDeliveryMethod,
+  isValidSize,
+  UNIT_PRICE,
+  type DeliveryMethod,
+} from "@/lib/pricing";
+import { clearCheckoutDraft, loadCheckoutDraft } from "@/lib/checkout-draft";
+import {
+  validateShippingFields,
+  type ShippingAddressInput,
+  type ShippingFieldErrorKey,
+} from "@/lib/shipping";
+import {
+  getExistingOrderDraft,
+  type ExistingOrderDraft,
+} from "@/server/actions/orders";
 import { submitOrderWithSlip } from "@/server/actions/slips";
 
 // ราคาต่อตัว (ตอนต่อฐานข้อมูล: ดึงจากตาราง orders ตาม orderId แทน)
@@ -30,16 +47,74 @@ const bankCodes = ["kbank", "scb", "bbl", "ktb", "bay", "ttb", "gsb", "other"] a
 export default function UploadSlipPage() {
   const router = useRouter();
   const t = useTranslations("SlipPage");
+  const td = useTranslations("Delivery");
+  const currentUser = useCurrentUser();
   const banks = bankCodes.map((code) => ({ value: code, label: t(`banks.${code}`) }));
   const { orderId } = useParams<{ orderId: string }>();
 
-  // ไซซ์/จำนวนส่งต่อมาจากหน้าชำระเงิน เช่น ?size=XL&qty=3 (ถ้าไม่มีหรือค่าแปลก ใช้ M × 1)
+  // ไซซ์/จำนวน/วิธีจัดส่งส่งต่อมาจากหน้าชำระเงิน เช่น ?size=XL&qty=3&delivery=shipping
   const searchParams = useSearchParams();
   const sizeParam = searchParams.get("size") ?? "";
   const size = isValidSize(sizeParam) ? sizeParam : "M";
   const qtyParam = Number(searchParams.get("qty"));
   const quantity = Number.isInteger(qtyParam) && qtyParam >= 1 && qtyParam <= 10 ? qtyParam : 1;
-  const total = price * quantity;
+  const deliveryParam = searchParams.get("delivery") ?? "";
+  const urlDelivery: DeliveryMethod = isValidDeliveryMethod(deliveryParam)
+    ? deliveryParam
+    : "pickup";
+
+  // โหลดข้อมูลคำสั่งซื้อเดิม (กรณีส่งสลิปใหม่หลังถูกปฏิเสธ) และ draft จาก sessionStorage
+  const [existingOrder, setExistingOrder] = useState<ExistingOrderDraft | null>(null);
+  const [draftShipping, setDraftShipping] = useState<ShippingAddressInput | null>(null);
+  const [draftChecked, setDraftChecked] = useState(false);
+
+  // ฟอร์มที่อยู่สำรอง เผื่อผู้ใช้เลือกจัดส่งพัสดุแล้วเปิดแท็บใหม่/sessionStorage หาย
+  const [recipientName, setRecipientName] = useState(() => currentUser?.fullName ?? "");
+  const [recipientPhone, setRecipientPhone] = useState(() => currentUser?.phone ?? "");
+  const [shippingAddress, setShippingAddress] = useState("");
+  const [shippingPostalCode, setShippingPostalCode] = useState("");
+  const [shippingErrors, setShippingErrors] = useState<
+    Partial<Record<ShippingFieldErrorKey, true>>
+  >({});
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve()
+      .then(async () => {
+        const draft = loadCheckoutDraft(orderId);
+        const existing = await getExistingOrderDraft(orderId);
+        return { draft, existing };
+      })
+      .then(({ draft, existing }) => {
+        if (cancelled) return;
+        setExistingOrder(existing);
+        if (draft?.shipping) {
+          setDraftShipping(draft.shipping);
+          setRecipientName(draft.shipping.recipientName);
+          setRecipientPhone(draft.shipping.recipientPhone);
+          setShippingAddress(draft.shipping.shippingAddress);
+          setShippingPostalCode(draft.shipping.shippingPostalCode);
+        }
+        setDraftChecked(true);
+      })
+      .catch(() => {
+        if (!cancelled) setDraftChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId]);
+
+  const effectiveDelivery: DeliveryMethod = existingOrder?.deliveryMethod ?? urlDelivery;
+  const effectiveShippingFee = existingOrder
+    ? existingOrder.shippingFee
+    : getShippingFee(effectiveDelivery);
+  const total = price * quantity + effectiveShippingFee;
+  const needsShippingFallbackForm =
+    draftChecked && !existingOrder && effectiveDelivery === "shipping" && !draftShipping;
+
+  const previewShipping: ShippingAddressInput | null =
+    existingOrder?.shipping ?? draftShipping;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [slipFile, setSlipFile] = useState<File | null>(null);
@@ -88,10 +163,33 @@ export default function UploadSlipPage() {
     setTimeError(missingTime ? t("timeRequired") : "");
     setBankError(missingBank ? t("bankRequired") : "");
     if (missingDate || missingTime || missingBank) return;
+
+    // ตรวจและแนบข้อมูลจัดส่งพัสดุสำหรับคำสั่งซื้อใหม่ที่เลือกจัดส่ง
+    if (!existingOrder && effectiveDelivery === "shipping") {
+      const checked = validateShippingFields(
+        draftShipping ?? {
+          recipientName,
+          recipientPhone,
+          shippingAddress,
+          shippingPostalCode,
+        },
+      );
+      if (!checked.ok) {
+        setShippingErrors(checked.fieldErrors);
+        return;
+      }
+      setShippingErrors({});
+      formData.set("recipientName", checked.data.recipientName);
+      formData.set("recipientPhone", checked.data.recipientPhone);
+      formData.set("shippingAddress", checked.data.shippingAddress);
+      formData.set("shippingPostalCode", checked.data.shippingPostalCode);
+    }
+
     formData.set("slip", slipFile);
     formData.set("orderNumber", orderId);
     formData.set("size", size);
     formData.set("quantity", String(quantity));
+    formData.set("deliveryMethod", effectiveDelivery);
     setSubmitError("");
     startSubmitting(async () => {
       const result = await submitOrderWithSlip(formData);
@@ -99,6 +197,7 @@ export default function UploadSlipPage() {
         setSubmitError(result.error);
         return;
       }
+      clearCheckoutDraft(orderId);
       setSubmitted(true);
       setTimeout(() => router.push("/orders"), 1500);
     });
@@ -237,6 +336,7 @@ export default function UploadSlipPage() {
                   )}
                 </div>
                 <FormField
+                  key={`amount-${total}`}
                   label={t("amount")}
                   type="text"
                   name="amount"
@@ -265,11 +365,143 @@ export default function UploadSlipPage() {
                   </p>
                 )}
               </div>
+
+              {needsShippingFallbackForm && (
+                <div className="mt-8 border-t border-line pt-8">
+                  <h2 className="font-heading text-[19px] font-bold text-ink">
+                    {td("addressSectionTitle")}
+                  </h2>
+                  <p className="mt-2 rounded-[12px] border border-[#F3D9A8] bg-[#FFF4E0] px-4 py-3 text-sm text-[#8A4A12]">
+                    {t("missingShippingDraft")}
+                  </p>
+                  <div className="mt-4 grid gap-3.5 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="slip-recipient-name" className="block text-sm font-medium text-ink">
+                        {td("recipientName")} <span className="text-burgundy">*</span>
+                      </label>
+                      <input
+                        id="slip-recipient-name"
+                        type="text"
+                        value={recipientName}
+                        onChange={(event) => {
+                          setRecipientName(event.target.value);
+                          setShippingErrors((prev) => ({ ...prev, recipientName: undefined }));
+                        }}
+                        placeholder={td("recipientNamePlaceholder")}
+                        maxLength={100}
+                        className={`mt-1.5 h-11 w-full rounded-[10px] border bg-white px-3.5 text-sm text-ink outline-none transition-colors ${
+                          shippingErrors.recipientName
+                            ? "border-[#B42318]"
+                            : "border-line-strong focus:border-burgundy"
+                        }`}
+                      />
+                      {shippingErrors.recipientName && (
+                        <p className="mt-1 text-xs font-medium text-[#B42318]" role="alert">
+                          {td("errors.recipientName")}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label htmlFor="slip-recipient-phone" className="block text-sm font-medium text-ink">
+                        {td("recipientPhone")} <span className="text-burgundy">*</span>
+                      </label>
+                      <input
+                        id="slip-recipient-phone"
+                        type="tel"
+                        value={recipientPhone}
+                        onChange={(event) => {
+                          setRecipientPhone(event.target.value);
+                          setShippingErrors((prev) => ({ ...prev, recipientPhone: undefined }));
+                        }}
+                        placeholder={td("recipientPhonePlaceholder")}
+                        maxLength={15}
+                        className={`mt-1.5 h-11 w-full rounded-[10px] border bg-white px-3.5 text-sm text-ink outline-none transition-colors ${
+                          shippingErrors.recipientPhone
+                            ? "border-[#B42318]"
+                            : "border-line-strong focus:border-burgundy"
+                        }`}
+                      />
+                      {shippingErrors.recipientPhone && (
+                        <p className="mt-1 text-xs font-medium text-[#B42318]" role="alert">
+                          {td("errors.recipientPhone")}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label htmlFor="slip-shipping-address" className="block text-sm font-medium text-ink">
+                        {td("shippingAddress")} <span className="text-burgundy">*</span>
+                      </label>
+                      <textarea
+                        id="slip-shipping-address"
+                        rows={3}
+                        value={shippingAddress}
+                        onChange={(event) => {
+                          setShippingAddress(event.target.value);
+                          setShippingErrors((prev) => ({ ...prev, shippingAddress: undefined }));
+                        }}
+                        placeholder={td("shippingAddressPlaceholder")}
+                        maxLength={500}
+                        className={`mt-1.5 w-full rounded-[10px] border bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition-colors ${
+                          shippingErrors.shippingAddress
+                            ? "border-[#B42318]"
+                            : "border-line-strong focus:border-burgundy"
+                        }`}
+                      />
+                      {shippingErrors.shippingAddress && (
+                        <p className="mt-1 text-xs font-medium text-[#B42318]" role="alert">
+                          {td("errors.shippingAddress")}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label htmlFor="slip-shipping-postal" className="block text-sm font-medium text-ink">
+                        {td("shippingPostalCode")} <span className="text-burgundy">*</span>
+                      </label>
+                      <input
+                        id="slip-shipping-postal"
+                        type="text"
+                        inputMode="numeric"
+                        value={shippingPostalCode}
+                        onChange={(event) => {
+                          setShippingPostalCode(event.target.value.replace(/\D/g, "").slice(0, 5));
+                          setShippingErrors((prev) => ({
+                            ...prev,
+                            shippingPostalCode: undefined,
+                          }));
+                        }}
+                        placeholder={td("shippingPostalCodePlaceholder")}
+                        maxLength={5}
+                        className={`mt-1.5 h-11 w-full rounded-[10px] border bg-white px-3.5 text-sm text-ink outline-none transition-colors ${
+                          shippingErrors.shippingPostalCode
+                            ? "border-[#B42318]"
+                            : "border-line-strong focus:border-burgundy"
+                        }`}
+                      />
+                      {shippingErrors.shippingPostalCode && (
+                        <p className="mt-1 text-xs font-medium text-[#B42318]" role="alert">
+                          {td("errors.shippingPostalCode")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* ฝั่งขวา: สรุป + หมายเหตุ + ปุ่ม */}
             <div className="flex flex-col gap-4">
-              <OrderSummary orderId={orderId} size={size} quantity={quantity} price={price} />
+              <OrderSummary
+                orderId={orderId}
+                size={size}
+                quantity={quantity}
+                price={price}
+                deliveryMethod={effectiveDelivery}
+                shippingFee={effectiveShippingFee}
+                shippingInfo={previewShipping}
+              />
 
               <div className="flex gap-2.5 rounded-[12px] border border-[#CBDCF3] bg-[#EAF1FB] p-4 text-sm leading-[1.6] text-[#1F4E99]">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="mt-0.5 size-[18px] shrink-0" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 9v4.5M10 6.5v.01" /></svg>
@@ -296,7 +528,7 @@ export default function UploadSlipPage() {
               )}
 
               <Link
-                href={`/orders/${orderId}/payment?size=${size}&qty=${quantity}`}
+                href={`/orders/${orderId}/payment?size=${size}&qty=${quantity}&delivery=${effectiveDelivery}`}
                 className="py-2 text-center text-sm font-semibold text-burgundy underline-offset-4 hover:underline"
               >
                 {t("backToQr")}

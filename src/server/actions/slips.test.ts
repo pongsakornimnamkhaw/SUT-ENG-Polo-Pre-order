@@ -1,11 +1,23 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/server/db";
 import * as schema from "@/server/db/schema";
 import { requireUser } from "@/server/auth/session";
-import { updateOrderSlip } from "@/server/actions/slips";
+import {
+  submitOrderWithSlip,
+  updateOrderShippingAddress,
+  updateOrderSlip,
+} from "@/server/actions/slips";
 import { changeOrderStatus } from "@/server/services/order-status";
-import { createTestDb, findOrder, seedAdmin, seedSampleOrders } from "../../../test/helpers/test-db";
+import { formatOrderNumber } from "@/lib/product";
+import { SHIPPING_FEE, UNIT_PRICE } from "@/lib/pricing";
+import {
+  createTestDb,
+  findOrder,
+  seedAdmin,
+  seedSampleOrders,
+  seedShippingOrder,
+} from "../../../test/helpers/test-db";
 
 vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn(), requireAdmin: vi.fn() }));
 
@@ -129,5 +141,158 @@ describe("updateOrderSlip", () => {
     loginAs(somchaiId);
     const result = await updateOrderSlip(makeForm({ orderNumber: "ENG-000002" }));
     expect(result).toEqual({ ok: false, error: "orderNotFound" });
+  });
+});
+
+describe("submitOrderWithSlip & updateOrderShippingAddress (shipping)", () => {
+  let somchaiId: string;
+  let kamonId: string;
+
+  beforeAll(async () => {
+    testDb.current = await createTestDb();
+    await seedSampleOrders(testDb.current);
+    // seedSampleOrders แทรก ENG-000001..000003 โดยตรง จึงตั้ง sequence ไว้ที่ 100 เพื่อไม่ให้เลขชน
+    await testDb.current.execute(sql`select setval('order_number_seq', 100)`);
+    const users = await testDb.current.select().from(schema.users);
+    somchaiId = users.find((u) => u.studentId === "B6512345")!.id;
+    kamonId = users.find((u) => u.studentId === "B6609871")!.id;
+  }, 30_000);
+
+  function loginAs(id: string) {
+    vi.mocked(requireUser).mockResolvedValue({
+      id,
+      fullName: "สมชาย ใจดี",
+      email: "somchai@example.com",
+      studentId: "B6512345",
+      phone: "0812345678",
+      role: "student",
+      isSuperAdmin: false,
+      mustChangePassword: false,
+      emailVerified: true,
+    });
+  }
+
+  function makePngFile(name = "slip.png") {
+    const pngBytes = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4];
+    return new File([new Uint8Array(pngBytes)], name, { type: "image/png" });
+  }
+
+  async function reserveNextOrderNumber() {
+    const res = await testDb.current!.execute(sql`select nextval('order_number_seq') as n`);
+    return formatOrderNumber((res.rows[0] as { n: string | number }).n);
+  }
+
+  it("submitOrderWithSlip: สร้างคำสั่งซื้อจัดส่งพัสดุใหม่ → คำนวณ shippingFee และ totalAmount ฝั่งเซิร์ฟเวอร์", async () => {
+    loginAs(somchaiId);
+    const orderNumber = await reserveNextOrderNumber();
+    const form = new FormData();
+    form.set("orderNumber", orderNumber);
+    form.set("size", "L");
+    form.set("quantity", "2");
+    form.set("deliveryMethod", "shipping");
+    form.set("recipientName", "สมชาย ใจดี");
+    form.set("recipientPhone", "081-234-5678");
+    form.set("shippingAddress", "111 ถ.มหาวิทยาลัย ต.สุรนารี");
+    form.set("shippingPostalCode", "30000");
+    form.set("transferDate", "2026-11-08");
+    form.set("transferTime", "14:00");
+    form.set("amount", String(UNIT_PRICE * 2 + SHIPPING_FEE));
+    form.set("bank", "kbank");
+    form.set("slip", makePngFile());
+
+    const result = await submitOrderWithSlip(form);
+    expect(result).toEqual({ ok: true });
+
+    const [created] = await testDb.current!
+      .select()
+      .from(schema.orders)
+      .where(eq(schema.orders.orderNumber, orderNumber));
+    expect(created).toMatchObject({
+      size: "L",
+      quantity: 2,
+      unitPrice: UNIT_PRICE,
+      deliveryMethod: "shipping",
+      shippingFee: SHIPPING_FEE,
+      totalAmount: UNIT_PRICE * 2 + SHIPPING_FEE,
+      recipientName: "สมชาย ใจดี",
+      recipientPhone: "0812345678",
+      shippingAddress: "111 ถ.มหาวิทยาลัย ต.สุรนารี",
+      shippingPostalCode: "30000",
+      status: "pending",
+    });
+  });
+
+  it("submitOrderWithSlip: ข้อมูลที่อยู่ไม่ครบเมื่อเลือกจัดส่ง → invalidShipping", async () => {
+    loginAs(somchaiId);
+    const orderNumber = await reserveNextOrderNumber();
+    const form = new FormData();
+    form.set("orderNumber", orderNumber);
+    form.set("size", "M");
+    form.set("quantity", "1");
+    form.set("deliveryMethod", "shipping");
+    form.set("recipientName", "");
+    form.set("recipientPhone", "123");
+    form.set("shippingAddress", "สั้น");
+    form.set("shippingPostalCode", "300");
+    form.set("transferDate", "2026-11-08");
+    form.set("transferTime", "14:00");
+    form.set("amount", String(UNIT_PRICE + SHIPPING_FEE));
+    form.set("bank", "kbank");
+    form.set("slip", makePngFile());
+
+    expect(await submitOrderWithSlip(form)).toEqual({ ok: false, error: "invalidShipping" });
+  });
+
+  it("updateOrderShippingAddress: แก้ไขที่อยู่ได้แม้ verified แต่ห้ามแก้เมื่อจัดส่งแล้วหรือถูกยกเลิก", async () => {
+    loginAs(somchaiId);
+    const verifiedShippingId = await seedShippingOrder(testDb.current!, {
+      orderNumber: "ENG-000103",
+      userId: somchaiId,
+      status: "verified",
+      shippedAt: null,
+    });
+
+    const fd = new FormData();
+    fd.set("orderNumber", "ENG-000103");
+    fd.set("recipientName", "ผู้รับใหม่");
+    fd.set("recipientPhone", "0899998888");
+    fd.set("shippingAddress", "222 ถ.มิตรภาพ ต.ในเมือง จ.นครราชสีมา");
+    fd.set("shippingPostalCode", "30000");
+
+    expect(await updateOrderShippingAddress(fd)).toEqual({ ok: true });
+
+    const [updated] = await testDb.current!
+      .select()
+      .from(schema.orders)
+      .where(eq(schema.orders.id, verifiedShippingId));
+    expect(updated).toMatchObject({
+      recipientName: "ผู้รับใหม่",
+      recipientPhone: "0899998888",
+      shippingAddress: "222 ถ.มิตรภาพ ต.ในเมือง จ.นครราชสีมา",
+      shippingPostalCode: "30000",
+    });
+
+    // เมื่อจัดส่งแล้ว → alreadyShipped
+    await testDb.current!
+      .update(schema.orders)
+      .set({ shippedAt: new Date(), trackingNumber: "EF111111111TH" })
+      .where(eq(schema.orders.id, verifiedShippingId));
+    expect(await updateOrderShippingAddress(fd)).toEqual({ ok: false, error: "alreadyShipped" });
+
+    // คำสั่งซื้อแบบรับเอง → notShippingOrder
+    const pickupFd = new FormData();
+    pickupFd.set("orderNumber", "ENG-000001");
+    pickupFd.set("recipientName", "สมชาย");
+    pickupFd.set("recipientPhone", "0812345678");
+    pickupFd.set("shippingAddress", "111 ถ.มหาวิทยาลัย");
+    pickupFd.set("shippingPostalCode", "30000");
+    expect(await updateOrderShippingAddress(pickupFd)).toEqual({
+      ok: false,
+      error: "notShippingOrder",
+    });
+
+    // ผู้ใช้คนอื่น → orderNotFound
+    loginAs(kamonId);
+    expect(await updateOrderShippingAddress(fd)).toEqual({ ok: false, error: "orderNotFound" });
   });
 });

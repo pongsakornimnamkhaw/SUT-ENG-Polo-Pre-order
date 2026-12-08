@@ -165,13 +165,13 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
   // คำนวณยอดสั่งแยกตามไซซ์ (ใช้สั่งผลิต) ให้สัมพันธ์กับข้อมูลคำสั่งซื้อปัจจุบัน
   const sizeBreakdown = useMemo(() => calculateSizeBreakdown(orders), [orders]);
 
-  // ซิงค์ตัวเลข Badge บน Sidebar (เมนูภาพรวม + เมนูการรับเสื้อ)
+  // ซิงค์ตัวเลข Badge บน Sidebar (เมนูภาพรวม + เมนูรับเสื้อ / จัดส่ง)
   const readyPickupCount = useMemo(
     () =>
       orders.filter(
         (o) =>
           o.status === "verified" &&
-          !("pickedUpAtIso" in o && Boolean((o as { pickedUpAtIso?: string | null }).pickedUpAtIso))
+          (o.deliveryMethod === "shipping" ? !o.shippedAtIso : !o.pickedUpAtIso)
       ).length,
     [orders]
   );
@@ -381,6 +381,12 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
         enteredAmount={formatBaht(selectedMeta.enteredNum)}
         transferDateTime={selectedMeta.transferDateTime}
         bankName={selectedMeta.bankName}
+        deliveryMethod={selectedOrder.deliveryMethod}
+        shippingFee={selectedOrder.shippingFee}
+        recipientName={selectedOrder.recipientName}
+        recipientPhone={selectedOrder.recipientPhone}
+        shippingAddress={selectedOrder.shippingAddress}
+        shippingPostalCode={selectedOrder.shippingPostalCode}
         isAmountMatched={selectedMeta.isAmountMatched}
         rejectionReason={selectedOrder.rejectionReason}
         duplicateSlipOrderNumbers={selectedOrder.duplicateSlipOrderNumbers}

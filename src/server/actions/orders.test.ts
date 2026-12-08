@@ -4,9 +4,20 @@ import type { Database } from "@/server/db";
 import { adminLogs, orders } from "@/server/db/schema";
 import { requireAdmin } from "@/server/auth/session";
 import { MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
-import { UNIT_PRICE } from "@/lib/pricing";
-import { getPaymentQr, setOrderPickupStatus, setOrderStatus } from "@/server/actions/orders";
-import { createTestDb, findOrder, seedAdmin, seedSampleOrders } from "../../../test/helpers/test-db";
+import { SHIPPING_FEE, UNIT_PRICE } from "@/lib/pricing";
+import {
+  getPaymentQr,
+  setOrderPickupStatus,
+  setOrderShippingStatus,
+  setOrderStatus,
+} from "@/server/actions/orders";
+import {
+  createTestDb,
+  findOrder,
+  seedAdmin,
+  seedSampleOrders,
+  seedShippingOrder,
+} from "../../../test/helpers/test-db";
 
 // orders.ts มีฟังก์ชันที่ต้องล็อกอิน (ใช้ cookie ของ Next.js) จึงใช้ของปลอมแทนในเทสต์
 vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn(), requireAdmin: vi.fn() }));
@@ -31,6 +42,17 @@ describe("getPaymentQr", () => {
     if (!result.ok) return;
     expect(result.amount).toBe(UNIT_PRICE * 3);
     expect(result.qrDataUrl.startsWith("data:image/png;base64,")).toBe(true);
+
+    const shippingResult = await getPaymentQr({
+      size: "XL",
+      quantity: 3,
+      orderId: "ENG-000002",
+      deliveryMethod: "shipping",
+    });
+    expect(shippingResult.ok).toBe(true);
+    if (!shippingResult.ok) return;
+    expect(shippingResult.amount).toBe(UNIT_PRICE * 3 + SHIPPING_FEE);
+    expect(shippingResult.qrDataUrl.startsWith("data:image/png;base64,")).toBe(true);
   });
 
   it("ตั้งค่า BILLER_ID แต่ขาด BILLER_REF1 หรือ BILLER_ID ผิดรูปแบบ → notConfigured", async () => {
@@ -227,5 +249,22 @@ describe("setOrderStatus", () => {
       ok: false,
       error: "notVerified",
     });
+  });
+
+  it("setOrderShippingStatus: บันทึกและยกเลิกการจัดส่งพัสดุ พร้อมคืน shippedAt และ trackingNumber", async () => {
+    loginAs(adminId);
+    const shippingOrderId = await seedShippingOrder(testDb.current!, {
+      orderNumber: "ENG-000080",
+      status: "verified",
+    });
+
+    const shipRes = await setOrderShippingStatus(shippingOrderId, true, "EF987654321TH");
+    expect(shipRes.ok).toBe(true);
+    if (!shipRes.ok) return;
+    expect(typeof shipRes.shippedAt).toBe("string");
+    expect(shipRes.trackingNumber).toBe("EF987654321TH");
+
+    const cancelRes = await setOrderShippingStatus(shippingOrderId, false);
+    expect(cancelRes).toEqual({ ok: true, shippedAt: null, trackingNumber: null });
   });
 });

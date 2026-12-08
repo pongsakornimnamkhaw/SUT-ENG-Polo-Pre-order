@@ -13,6 +13,14 @@ export interface PickupOrderRecord extends AdminOrderRecord {
   pickedUpAtIso?: string | null;
   pickedUpTimeText?: string;
   pickedUpDateTimeText?: string;
+  shippedTimeText?: string;
+  shippedDateTimeText?: string;
+}
+
+export function isOrderFulfilled(order: PickupOrderRecord): boolean {
+  return order.deliveryMethod === "shipping"
+    ? Boolean(order.shippedAtIso)
+    : Boolean(order.pickedUpAtIso);
 }
 
 export interface PickupOrderTableProps {
@@ -34,15 +42,16 @@ function parseQuantity(order: PickupOrderRecord): number {
 }
 
 function PickupStatusPill({ order }: { order: PickupOrderRecord }) {
-  const isPickedUp = order.status === "verified" && Boolean(order.pickedUpAtIso);
-  const isReady = order.status === "verified" && !order.pickedUpAtIso;
+  const isShipping = order.deliveryMethod === "shipping";
+  const isFulfilled = order.status === "verified" && isOrderFulfilled(order);
+  const isReady = order.status === "verified" && !isOrderFulfilled(order);
 
-  if (isPickedUp) {
+  if (isFulfilled) {
     return (
       <div className="box-border inline-flex flex-row items-center px-[12px] py-[5px] gap-[6px] h-[31px] rounded-full bg-[#E4F3EA] text-[#16794C] shrink-0 select-none">
         <span className="w-[8px] h-[8px] rounded-full bg-[#16794C] shrink-0" aria-hidden="true" />
         <span className="font-sans font-semibold text-[13px] leading-[21px] whitespace-nowrap">
-          รับเสื้อแล้ว
+          {isShipping ? "จัดส่งแล้ว" : "รับเสื้อแล้ว"}
         </span>
       </div>
     );
@@ -53,7 +62,7 @@ function PickupStatusPill({ order }: { order: PickupOrderRecord }) {
       <div className="box-border inline-flex flex-row items-center px-[12px] py-[5px] gap-[6px] h-[31px] rounded-full bg-[#FFF2D9] text-[#9A5B00] shrink-0 select-none">
         <span className="w-[8px] h-[8px] rounded-full bg-[#9A5B00] shrink-0" aria-hidden="true" />
         <span className="font-sans font-semibold text-[13px] leading-[21px] whitespace-nowrap">
-          พร้อมรับเสื้อ
+          {isShipping ? "รอจัดส่ง" : "พร้อมรับเสื้อ"}
         </span>
       </div>
     );
@@ -100,16 +109,16 @@ export default function PickupOrderTable({
   const counts = useMemo(() => {
     const validOrders = orders.filter((o) => o.status !== "rejected" && o.status !== "cancelled");
     return {
-      ready: orders.filter((o) => o.status === "verified" && !o.pickedUpAtIso).length,
-      picked_up: orders.filter((o) => o.status === "verified" && Boolean(o.pickedUpAtIso)).length,
+      ready: orders.filter((o) => o.status === "verified" && !isOrderFulfilled(o)).length,
+      picked_up: orders.filter((o) => o.status === "verified" && isOrderFulfilled(o)).length,
       pending: orders.filter((o) => o.status === "pending").length,
       all: validOrders.length,
     };
   }, [orders]);
 
   const filterTabs: { id: PickupFilterTab; label: string }[] = [
-    { id: "ready", label: `พร้อมรับเสื้อ (${counts.ready})` },
-    { id: "picked_up", label: `รับเสื้อแล้ว (${counts.picked_up})` },
+    { id: "ready", label: `รอรับ / รอจัดส่ง (${counts.ready})` },
+    { id: "picked_up", label: `ส่งมอบ / จัดส่งแล้ว (${counts.picked_up})` },
     { id: "pending", label: `รอตรวจสลิป (${counts.pending})` },
     { id: "all", label: `ทั้งหมด (${counts.all})` },
   ];
@@ -117,9 +126,9 @@ export default function PickupOrderTable({
   const filteredOrders = useMemo(() => {
     switch (activeTab) {
       case "ready":
-        return orders.filter((o) => o.status === "verified" && !o.pickedUpAtIso);
+        return orders.filter((o) => o.status === "verified" && !isOrderFulfilled(o));
       case "picked_up":
-        return orders.filter((o) => o.status === "verified" && Boolean(o.pickedUpAtIso));
+        return orders.filter((o) => o.status === "verified" && isOrderFulfilled(o));
       case "pending":
         return orders.filter((o) => o.status === "pending");
       case "all":
@@ -233,8 +242,8 @@ export default function PickupOrderTable({
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
-            placeholder="ค้นหาเลขออเดอร์ / รหัส / อีเมล"
-            aria-label="ค้นหาเลขออเดอร์ รหัสนักศึกษา หรืออีเมล"
+            placeholder="ค้นหาเลขออเดอร์ / รหัส / ชื่อผู้รับ / เลขพัสดุ"
+            aria-label="ค้นหาเลขออเดอร์ รหัสนักศึกษา ชื่อผู้รับ หรือเลขพัสดุ"
             className="w-full h-[40px] pl-9 pr-3 rounded-[10px] bg-page border border-line font-sans text-[14px] text-ink placeholder:text-muted focus:outline-none focus:bg-white focus:border-burgundy"
           />
         </div>
@@ -307,13 +316,27 @@ export default function PickupOrderTable({
                   </span>
                 </div>
 
-                {/* 2. นักศึกษา (ชื่อ + รหัส/อีเมล) */}
+                {/* 2. นักศึกษา (ชื่อ + แท็กช่องทาง + รหัส/อีเมล) */}
                 <div className="flex flex-col items-start flex-1 min-w-0">
-                  <span className="font-sans font-medium text-[14px] sm:text-[16px] leading-[23px] text-ink truncate w-full">
-                    {order.studentName}
-                  </span>
+                  <div className="flex items-center gap-1.5 w-full min-w-0">
+                    <span className="font-sans font-medium text-[14px] sm:text-[16px] leading-[23px] text-ink truncate">
+                      {order.studentName}
+                    </span>
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 font-sans font-semibold text-[11px] leading-[16px] ${
+                        order.deliveryMethod === "shipping"
+                          ? "bg-[#EAF1FB] text-[#1F4E99]"
+                          : "bg-surface-sunken text-ink-soft"
+                      }`}
+                    >
+                      {order.deliveryMethod === "shipping" ? "พัสดุ" : "รับเอง"}
+                    </span>
+                  </div>
                   <span className="font-sans font-normal text-[13px] sm:text-[14px] leading-[20px] text-ink-faint truncate w-full">
                     {subline}
+                    {order.deliveryMethod === "shipping" && order.trackingNumber
+                      ? ` · ${order.trackingNumber}`
+                      : ""}
                   </span>
                 </div>
 

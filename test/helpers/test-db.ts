@@ -121,3 +121,40 @@ export async function findOrder(
   if (!order) throw new Error(`ไม่พบคำสั่งซื้อ ${orderNumber} ในข้อมูลตัวอย่าง`);
   return order;
 }
+
+/** เพิ่มคำสั่งซื้อแบบจัดส่งพัสดุ 1 รายการ (อิงผู้ใช้คนแรกในตาราง users) — คืนค่า orderId */
+export async function seedShippingOrder(
+  db: Database,
+  overrides: Partial<typeof schema.orders.$inferInsert> = {}
+): Promise<string> {
+  const [user] = await db.select({ id: schema.users.id }).from(schema.users).limit(1);
+  if (!user) throw new Error("ต้องมีผู้ใช้อย่างน้อย 1 คนก่อนเรียก seedShippingOrder");
+
+  const unitPrice = overrides.unitPrice ?? 250;
+  const quantity = overrides.quantity ?? 2;
+  const shippingFee = overrides.shippingFee ?? 50;
+  const totalAmount = overrides.totalAmount ?? unitPrice * quantity + shippingFee;
+
+  const [inserted] = await db
+    .insert(schema.orders)
+    .values({
+      orderNumber: "ENG-000099",
+      userId: user.id,
+      size: "L",
+      quantity,
+      unitPrice,
+      deliveryMethod: "shipping",
+      shippingFee,
+      totalAmount,
+      status: "verified",
+      recipientName: "สมชาย ใจดี",
+      recipientPhone: "0812345678",
+      shippingAddress: "111 ถ.มหาวิทยาลัย ต.สุรนารี อ.เมือง จ.นครราชสีมา",
+      shippingPostalCode: "30000",
+      createdAt: new Date("2026-11-06T16:00:00Z"),
+      ...overrides,
+    })
+    .returning({ id: schema.orders.id });
+
+  return inserted.id;
+}

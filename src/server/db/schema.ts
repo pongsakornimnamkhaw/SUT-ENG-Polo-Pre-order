@@ -31,6 +31,9 @@ export const orderStatus = pgEnum("order_status", ["pending", "verified", "rejec
 /** ไซซ์เสื้อ */
 export const shirtSize = pgEnum("shirt_size", ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"]);
 
+/** วิธีรับเสื้อ: รับด้วยตนเองที่สำนักวิชาฯ หรือ จัดส่งทางพัสดุ */
+export const deliveryMethod = pgEnum("delivery_method", ["pickup", "shipping"]);
+
 /**
  * การกระทำของแอดมินที่บันทึกลง admin_logs
  * ต้องการบันทึกการกระทำใหม่ → เพิ่มค่าในนี้ แล้วรัน `npm run db:generate`
@@ -38,6 +41,7 @@ export const shirtSize = pgEnum("shirt_size", ["XS", "S", "M", "L", "XL", "2XL",
 export const adminAction = pgEnum("admin_action", [
   "order_status_changed",
   "order_picked_up",
+  "order_shipped",
   /** super admin สร้างบัญชีแอดมินใหม่ */
   "admin_created",
   /** super admin ถอนสิทธิ์แอดมิน */
@@ -119,11 +123,26 @@ export const orders = pgTable(
     quantity: integer("quantity").notNull(),
     /** ราคาต่อตัว (บาท) ณ ตอนสั่ง — เก็บไว้เผื่อราคาเปลี่ยนภายหลัง */
     unitPrice: integer("unit_price").notNull(),
-    /** ยอดรวม (บาท) = unitPrice × quantity */
+    /** วิธีรับเสื้อ: "pickup" (รับด้วยตนเอง) หรือ "shipping" (จัดส่งพัสดุ) */
+    deliveryMethod: deliveryMethod("delivery_method").notNull().default("pickup"),
+    /** ค่าจัดส่ง (บาท) ณ ตอนสั่ง — เก็บไว้เผื่อปรับราคาค่าจัดส่งในอนาคต (รับเอง = 0) */
+    shippingFee: integer("shipping_fee").notNull().default(0),
+    /** ยอดรวมสุทธิ (บาท) = (unitPrice × quantity) + shippingFee */
     totalAmount: integer("total_amount").notNull(),
     status: orderStatus("status").notNull().default("pending"),
     /** เหตุผลที่แอดมินปฏิเสธสลิปล่าสุด (มีค่าเฉพาะเมื่อ status = 'rejected') */
     rejectionReason: text("rejection_reason"),
+    /** ข้อมูลผู้รับและที่อยู่จัดส่งพัสดุ (มีค่าเมื่อ deliveryMethod = 'shipping') */
+    recipientName: text("recipient_name"),
+    recipientPhone: text("recipient_phone"),
+    shippingAddress: text("shipping_address"),
+    shippingPostalCode: text("shipping_postal_code"),
+    /** เลขพัสดุ (Tracking Number) ที่แอดมินบันทึกเมื่อจัดส่งแล้ว */
+    trackingNumber: text("tracking_number"),
+    /** วันเวลาที่แอดมินกดยืนยันการจัดส่งพัสดุ (null = ยังไม่จัดส่ง) */
+    shippedAt: timestamp("shipped_at", { withTimezone: true }),
+    /** แอดมินที่กดยืนยันการจัดส่งพัสดุ */
+    shippedBy: uuid("shipped_by").references(() => users.id, { onDelete: "set null" }),
     /** วันเวลาที่นักศึกษามารับเสื้อแล้ว (null = ยังไม่รับเสื้อ) */
     pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
     /** แอดมินที่กดส่งมอบเสื้อ */
@@ -137,6 +156,7 @@ export const orders = pgTable(
     check("orders_quantity_check", sql`${table.quantity} BETWEEN 1 AND 10`),
     index("orders_user_id_idx").on(table.userId),
     index("orders_status_idx").on(table.status),
+    index("orders_delivery_method_idx").on(table.deliveryMethod),
   ]
 );
 
@@ -193,6 +213,10 @@ export type AdminLogDetails = {
   to?: (typeof orderStatus.enumValues)[number];
   /** สถานะการรับเสื้อหลังเปลี่ยน (true = รับเสื้อแล้ว, false = ยกเลิกการรับเสื้อ) */
   pickedUp?: boolean;
+  /** สถานะการจัดส่งพัสดุหลังเปลี่ยน (true = จัดส่งแล้ว, false = ยกเลิกการจัดส่ง) */
+  shipped?: boolean;
+  /** เลขพัสดุที่บันทึกหรือแก้ไข (มีค่าเมื่อ action = 'order_shipped' และ shipped = true) */
+  trackingNumber?: string;
   /** บัญชีแอดมินที่ถูกสร้าง/ถอนสิทธิ์ (admin_created, admin_removed) — เป็นข้อมูลของเจ้าหน้าที่ ไม่ใช่นักศึกษา */
   targetName?: string;
   targetEmail?: string;

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/server/db";
 import { fetchOrdersForExport } from "@/server/services/order-export";
-import { createTestDb, seedSampleOrders } from "../../../test/helpers/test-db";
+import { createTestDb, seedSampleOrders, seedShippingOrder } from "../../../test/helpers/test-db";
 
 let db: Database;
 
@@ -53,4 +53,23 @@ describe("fetchOrdersForExport", () => {
     const empty = await createTestDb();
     expect(await fetchOrdersForExport(empty)).toEqual([]);
   }, 30_000);
+
+  it("คืนข้อมูลจัดส่งพัสดุครบถ้วนสำหรับคำสั่งซื้อแบบจัดส่ง", async () => {
+    await seedShippingOrder(db, {
+      orderNumber: "ENG-000010",
+      trackingNumber: "EF123456789TH",
+      shippedAt: new Date("2026-11-08T09:00:00Z"),
+    });
+    const rows = await fetchOrdersForExport(db);
+    const shippingRow = rows.find((r) => r.orderNumber === "ENG-000010");
+    expect(shippingRow).toMatchObject({
+      deliveryMethod: "shipping",
+      shippingFee: 50,
+      recipientName: "สมชาย ใจดี",
+      recipientPhone: "0812345678",
+      shippingPostalCode: "30000",
+      trackingNumber: "EF123456789TH",
+      shippedAt: new Date("2026-11-08T09:00:00Z"),
+    });
+  });
 });

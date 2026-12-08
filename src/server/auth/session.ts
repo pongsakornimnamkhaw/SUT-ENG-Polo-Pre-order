@@ -20,6 +20,7 @@ export type CurrentUser = {
   fullName: string;
   email: string;
   studentId: string | null;
+  phone?: string | null;
   role: "student" | "admin";
   /** true = super admin (จัดการแอดมิน ดูประวัติ แก้ไขคำสั่งซื้อ) — มีความหมายเฉพาะเมื่อ role = "admin" */
   isSuperAdmin: boolean;
@@ -103,6 +104,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       fullName: schema.users.fullName,
       email: schema.users.email,
       studentId: schema.users.studentId,
+      phone: schema.users.phone,
       role: schema.users.role,
       isSuperAdmin: schema.users.isSuperAdmin,
       mustChangePassword: schema.users.mustChangePassword,

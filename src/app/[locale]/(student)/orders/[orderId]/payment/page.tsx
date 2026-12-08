@@ -11,33 +11,73 @@ import Footer from "@/components/Footer";
 import Button from "@/components/Button";
 import Stepper from "@/components/Stepper";
 import OrderSummary from "@/components/OrderSummary";
-import { calculateTotal, isValidQuantity, isValidSize, UNIT_PRICE } from "@/lib/pricing";
-import { getPaymentQr, type PaymentQrResult } from "@/server/actions/orders";
+import {
+  calculateTotal,
+  getShippingFee,
+  isValidDeliveryMethod,
+  isValidQuantity,
+  isValidSize,
+  UNIT_PRICE,
+  type DeliveryMethod,
+} from "@/lib/pricing";
+import { loadCheckoutDraft } from "@/lib/checkout-draft";
+import type { ShippingAddressInput } from "@/lib/shipping";
+import {
+  getExistingOrderDraft,
+  getPaymentQr,
+  type PaymentQrResult,
+} from "@/server/actions/orders";
 
 export default function PaymentPage() {
   // เลขคำสั่งซื้อมาจาก URL เช่น /th/orders/ENG-000123/payment
   const { orderId } = useParams<{ orderId: string }>();
 
-  // ไซซ์/จำนวนมาจากหน้าเลือกไซซ์ เช่น ?size=XL&qty=3 (ถ้าไม่มีหรือค่าแปลก ใช้ M × 1)
+  // ไซซ์/จำนวน/วิธีจัดส่งมาจากหน้าเลือกไซซ์ เช่น ?size=XL&qty=3&delivery=shipping
   const searchParams = useSearchParams();
   const sizeParam = searchParams.get("size") ?? "";
   const size = isValidSize(sizeParam) ? sizeParam : "M";
   const qtyParam = Number(searchParams.get("qty"));
   const quantity = isValidQuantity(qtyParam) ? qtyParam : 1;
+  const deliveryParam = searchParams.get("delivery") ?? "";
+  const deliveryMethod: DeliveryMethod = isValidDeliveryMethod(deliveryParam)
+    ? deliveryParam
+    : "pickup";
 
   const t = useTranslations("PaymentPage");
   const tc = useTranslations("Common");
   const [copied, setCopied] = useState(false);
   // ข้อความแจ้งผลหลังกดปุ่ม (ว่าง = ยังไม่ได้กด)
   const [notice, setNotice] = useState("");
+  const [shippingInfo, setShippingInfo] = useState<ShippingAddressInput | null>(null);
 
-  // ผล QR จากเซิร์ฟเวอร์ ผูกกับ key ของเลขคำสั่งซื้อ+ไซซ์+จำนวน ถ้า key ไม่ตรง = กำลังโหลดของชุดใหม่
-  const qrKey = `${orderId}-${size}-${quantity}`;
+  // ดึงที่อยู่จัดส่งสำหรับแสดงพรีวิวในกล่องสรุป (ไม่ส่ง PII ผ่าน URL)
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve()
+      .then(async () => {
+        const draft = loadCheckoutDraft(orderId);
+        if (draft?.shipping) return draft.shipping;
+        const existing = await getExistingOrderDraft(orderId);
+        return existing?.shipping ?? null;
+      })
+      .then((info) => {
+        if (!cancelled) setShippingInfo(info);
+      })
+      .catch(() => {
+        if (!cancelled) setShippingInfo(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId]);
+
+  // ผล QR จากเซิร์ฟเวอร์ ผูกกับ key ของเลขคำสั่งซื้อ+ไซซ์+จำนวน+วิธีจัดส่ง ถ้า key ไม่ตรง = กำลังโหลดของชุดใหม่
+  const qrKey = `${orderId}-${size}-${quantity}-${deliveryMethod}`;
   const [qr, setQr] = useState<{ key: string; result: PaymentQrResult } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    getPaymentQr({ size, quantity, orderId })
+    getPaymentQr({ size, quantity, orderId, deliveryMethod })
       .then((result) => {
         if (!cancelled) setQr({ key: qrKey, result });
       })
@@ -48,11 +88,14 @@ export default function PaymentPage() {
     return () => {
       cancelled = true;
     };
-  }, [orderId, size, quantity, qrKey]);
+  }, [orderId, size, quantity, deliveryMethod, qrKey]);
 
   const qrResult = qr?.key === qrKey ? qr.result : null; // null = กำลังโหลด
   // แสดงยอดเดียวกับที่อยู่ใน QR (มาจากเซิร์ฟเวอร์) ระหว่างโหลดใช้ยอดที่คำนวณเอง
-  const total = qrResult?.ok ? qrResult.amount : calculateTotal(quantity);
+  const shippingFee = getShippingFee(deliveryMethod);
+  const total = qrResult?.ok
+    ? qrResult.amount
+    : calculateTotal(quantity, deliveryMethod);
 
   async function copyReference() {
     try {
@@ -153,7 +196,15 @@ export default function PaymentPage() {
             {/* ฝั่งขวา: สรุป + วิธีชำระ + ปุ่ม */}
             <div className="flex flex-col gap-6">
               {/* สรุปคำสั่งซื้อ */}
-              <OrderSummary orderId={orderId} size={size} quantity={quantity} price={UNIT_PRICE} />
+              <OrderSummary
+                orderId={orderId}
+                size={size}
+                quantity={quantity}
+                price={UNIT_PRICE}
+                deliveryMethod={deliveryMethod}
+                shippingFee={shippingFee}
+                shippingInfo={shippingInfo}
+              />
               
               {/* ปุ่มย้อนกลับ / ถัดไป */}
               <div className="grid grid-cols-[auto_1fr] gap-3">
@@ -164,7 +215,7 @@ export default function PaymentPage() {
                   {t("back")}
                 </Link>
                 <Link
-                  href={`/orders/${orderId}/slip?size=${size}&qty=${quantity}`}
+                  href={`/orders/${orderId}/slip?size=${size}&qty=${quantity}&delivery=${deliveryMethod}`}
                   className="inline-flex items-center justify-center rounded-[10px] bg-burgundy px-6 py-[12px] font-heading font-semibold text-white shadow-[0_8px_18px_-10px_rgba(128,0,32,0.7)] transition-colors hover:bg-burgundy-hover"
                 >
                   {t("next")}

@@ -1,7 +1,13 @@
-// ราคาและกติกาการสั่งเสื้อ ใช้ร่วมกันทั้งหน้าเว็บและฝั่งเซิร์ฟเวอร์ (แก้ราคาและตารางไซซ์ที่นี่ที่เดียว)
+// ราคาและกติกาการสั่งเสื้อ ใช้ร่วมกันทั้งหน้าเว็บและฝั่งเซิร์ฟเวอร์ (แก้ราคา ค่าจัดส่ง และตารางไซซ์ที่นี่ที่เดียว)
 export const UNIT_PRICE = 250;
+/** ค่าจัดส่งพัสดุแบบเหมาจ่ายต่อคำสั่งซื้อ (บาท) — แก้ไขราคาค่าจัดส่งในอนาคตได้ที่ตัวแปรนี้ที่เดียว */
+export const SHIPPING_FEE = 50;
+
 export const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"] as const;
 export type Size = (typeof SIZES)[number];
+
+export const DELIVERY_METHODS = ["pickup", "shipping"] as const;
+export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
 
 export interface SizeChartRow {
   size: Size;
@@ -30,6 +36,15 @@ export function isValidSize(value: string): value is Size {
   return (SIZES as readonly string[]).includes(value);
 }
 
+export function isValidDeliveryMethod(value: string): value is DeliveryMethod {
+  return (DELIVERY_METHODS as readonly string[]).includes(value);
+}
+
+/** ค่าจัดส่ง (บาท) ตามวิธีรับเสื้อ */
+export function getShippingFee(deliveryMethod: DeliveryMethod = "pickup"): number {
+  return deliveryMethod === "shipping" ? SHIPPING_FEE : 0;
+}
+
 /** แยกไซซ์และจำนวนจากข้อความ เช่น "M×1", "2XL×2", "4XL×3" */
 export function parseSizeQuantityText(sizeText: string): { size: Size; quantity: number } | null {
   const match = sizeText.trim().match(/^([A-Za-z0-9]+)\s*[×xX*]\s*(\d+)$/);
@@ -43,10 +58,15 @@ export function isValidQuantity(value: number): boolean {
   return Number.isInteger(value) && value >= MIN_QUANTITY && value <= MAX_QUANTITY;
 }
 
-/** ยอดรวม (บาท) ของเสื้อ quantity ตัว */
-export function calculateTotal(quantity: number): number {
+/** ยอดค่าเสื้ออย่างเดียว (บาท) ไม่รวมค่าจัดส่ง */
+export function calculateSubtotal(quantity: number): number {
   if (!isValidQuantity(quantity)) {
     throw new RangeError(`จำนวนต้องเป็นจำนวนเต็ม ${MIN_QUANTITY}–${MAX_QUANTITY}`);
   }
   return UNIT_PRICE * quantity;
+}
+
+/** ยอดรวมสุทธิ (บาท) = (ราคาเสื้อ × จำนวน) + ค่าจัดส่ง */
+export function calculateTotal(quantity: number, deliveryMethod: DeliveryMethod = "pickup"): number {
+  return calculateSubtotal(quantity) + getShippingFee(deliveryMethod);
 }

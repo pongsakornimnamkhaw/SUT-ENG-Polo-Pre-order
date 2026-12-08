@@ -8,6 +8,7 @@ export type CurrentUserInfo = {
   fullName: string;
   email: string;
   studentId: string | null;
+  phone?: string | null;
   role: "student" | "admin";
 } | null;
 

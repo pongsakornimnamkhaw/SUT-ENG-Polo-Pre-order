@@ -18,6 +18,7 @@ const STATUS_TABS = ["all", "pending", "verified", "rejected", "cancelled"] as c
 export default function OrdersView({ orders }: { orders: MyOrder[] }) {
   const t = useTranslations("OrdersPage");
   const tPolo = useTranslations("Polo");
+  const td = useTranslations("Delivery");
   // ตัวจัดรูปแบบวันที่ตามภาษา (ไทย: 12 พ.ย. 2569 · 14:35 / อังกฤษ: Nov 12, 2026, 2:35 PM)
   const format = useFormatter();
   const [activeStatus, setActiveStatus] = useState("all");
@@ -98,10 +99,14 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                       orderNumber={order.orderNumber}
                       status={order.statusCode}
                       rejectionReason={order.statusCode === "rejected" ? order.rejectionReason : null}
-                      itemDescription={t("itemDescription", {
+                      itemDescription={t("itemDescriptionWithDelivery", {
                         item: tPolo("name"),
                         size: order.size,
                         quantity: order.quantity,
+                        delivery:
+                          order.deliveryMethod === "shipping"
+                            ? td("shippingShort")
+                            : td("pickupShort"),
                       })}
                       orderDate={t("orderedAt", {
                         date: format.dateTime(new Date(order.orderedAt), {
@@ -120,7 +125,7 @@ export default function OrdersView({ orders }: { orders: MyOrder[] }) {
                       actionLabel={order.statusCode === "rejected" ? t("resubmit") : t("view")}
                       actionHref={
                         order.statusCode === "rejected"
-                          ? `/orders/${order.orderNumber}/slip?size=${order.size}&qty=${order.quantity}`
+                          ? `/orders/${order.orderNumber}/slip?size=${order.size}&qty=${order.quantity}&delivery=${order.deliveryMethod}`
                           : undefined
                       }
                       onActionClick={order.statusCode === "rejected" ? undefined : () => setSelectedOrderId(order.id)}

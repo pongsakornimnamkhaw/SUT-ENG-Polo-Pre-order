@@ -34,7 +34,13 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   // ผู้ใช้ที่ล็อกอินอยู่ (อ่านจาก cookie) ส่งต่อให้ Header แสดงชื่อ/ปุ่มออกจากระบบ
   const user = await getCurrentUser();
   const userInfo = user
-    ? { fullName: user.fullName, email: user.email, studentId: user.studentId, role: user.role }
+    ? {
+        fullName: user.fullName,
+        email: user.email,
+        studentId: user.studentId,
+        phone: user.phone ?? null,
+        role: user.role,
+      }
     : null;
 
   return (

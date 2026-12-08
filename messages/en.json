@@ -5,6 +5,7 @@
   },
   "Common": {
     "baht": "{amount} THB",
+    "free": "Free",
     "logoAlt": "Institute of Engineering, SUT"
   },
   "LanguageToggle": {
@@ -50,7 +51,47 @@
     "sizeQty": "Size {size} × {quantity}",
     "orderNumber": "Order number",
     "unitPrice": "Price per piece",
+    "subtotal": "Shirt subtotal",
+    "deliveryMethod": "Delivery method",
+    "shippingFee": "Shipping fee",
+    "shipTo": "Ship to",
     "total": "Amount due"
+  },
+  "Delivery": {
+    "methodLabel": "Delivery method",
+    "pickup": "Self-pickup at Institute",
+    "pickupShort": "Self-pickup",
+    "pickupDesc": "Academic Building 1, 1st floor · Free",
+    "shipping": "Parcel delivery",
+    "shippingShort": "Parcel delivery",
+    "shippingDesc": "Flat rate {fee} THB per order",
+    "shippingFee": "Shipping fee",
+    "addressSectionTitle": "Shipping address",
+    "addressSectionHint": "Prefilled with your account name and phone number. You may edit them for the actual recipient.",
+    "recipientName": "Recipient full name",
+    "recipientNamePlaceholder": "Somchai Jaidee",
+    "recipientPhone": "Recipient phone number",
+    "recipientPhonePlaceholder": "08XXXXXXXX",
+    "shippingAddress": "Delivery address",
+    "shippingAddressPlaceholder": "House no., dorm/village, soi, road, sub-district, district, province",
+    "shippingPostalCode": "Postal code",
+    "shippingPostalCodePlaceholder": "e.g. 30000",
+    "trackingNumber": "Tracking number",
+    "copyTracking": "Copy tracking number",
+    "copiedTracking": "Copied ✓",
+    "status": {
+      "waitingVerify": "Pending payment verification",
+      "readyPickup": "Ready for pickup at Institute",
+      "pickedUp": "Picked up",
+      "waitingShip": "Preparing for shipment",
+      "shipped": "Shipped"
+    },
+    "errors": {
+      "recipientName": "Please enter the recipient's full name (up to 100 characters)",
+      "recipientPhone": "Please enter a valid phone number (9–10 digits starting with 0)",
+      "shippingAddress": "Please enter a complete delivery address (at least 5 characters)",
+      "shippingPostalCode": "Please enter a 5-digit postal code"
+    }
   },
   "ProductCard": {
     "priceLabel": "Price",
@@ -119,8 +160,8 @@
         "desc": "Attach your transfer receipt to confirm the order"
       },
       "receive": {
-        "title": "Pick up",
-        "desc": "Track your status and collect your shirt on the scheduled day"
+        "title": "Pickup / Delivery",
+        "desc": "Pick up for free at the Institute or choose parcel delivery with tracking"
       }
     },
     "preorderTitle": "Available for pre-order",
@@ -139,8 +180,8 @@
         "a": "Pay by QR right after choosing your size, then upload the slip to confirm. Finish before pre-orders close — new orders can't be placed after that."
       },
       "pickup": {
-        "q": "Where and when can I pick up my shirt?",
-        "a": "Pick up at the Institute of Engineering, SUT, on the dates and times announced through the system or by email"
+        "q": "Where can I pick up my shirt, and is delivery available?",
+        "a": "You can pick up for free at the Institute of Engineering, SUT, or choose parcel delivery (flat rate per order) and track your parcel number on My Orders"
       },
       "changeSize": {
         "q": "Can I change my size after ordering?",
@@ -245,9 +286,25 @@
       "serverError": "Couldn't save changes. Please try again."
     },
     "rejectionReasonTitle": "Reason for rejection",
+    "deliveryTitle": "Pickup / Delivery",
+    "lockedDeliveryHint": "Delivery method cannot be changed after placing an order (parcel addresses can still be edited until shipped).",
+    "pickedUpAt": "Picked up on {date}",
+    "shippedAt": "Shipped on {date}",
+    "editAddress": "Edit shipping address",
+    "editAddressTitle": "Edit shipping address",
+    "saveAddress": "Save address",
+    "addressSaved": "Shipping address updated",
+    "addressErrors": {
+      "invalidShipping": "Please check recipient name, phone number, address, and 5-digit postal code.",
+      "orderNotFound": "Order not found. Please refresh and try again.",
+      "notShippingOrder": "This is a self-pickup order and has no shipping address.",
+      "alreadyShipped": "This parcel has already been shipped and the address can no longer be edited.",
+      "serverError": "Couldn't save shipping address. Please try again."
+    },
     "statusNote": {
       "pending": "Staff are reviewing your slip. The status will change to “Verified” once it has been checked.",
       "verified": "Your payment has been verified. Bring your student ID or order number to pick up your shirt at the times shown.",
+      "verifiedShipping": "Your payment has been verified. Staff will ship your parcel and post the tracking number here.",
       "rejected": "The transfer details were incorrect. Please check them and submit a new slip.",
       "cancelled": "You cancelled this order. If you have already paid, please contact staff for a refund."
     },
@@ -300,9 +357,11 @@
     "errorType": "Only JPG, PNG or PDF files are supported",
     "errorSize": "File is larger than 5 MB. Please choose a smaller file",
     "errorRequired": "Please attach a slip before confirming",
+    "missingShippingDraft": "Temporary shipping details were not found. Please fill in your shipping address below before confirming.",
     "errors": {
       "invalidInput": "Invalid transfer details. Please check the date, time, amount and bank.",
       "invalidFile": "Invalid slip file (JPG, PNG or PDF, up to 5 MB)",
+      "invalidShipping": "Incomplete shipping details. Please check recipient name, phone, address, and postal code.",
       "orderNotFound": "Order not found. Please start a new order.",
       "alreadySubmitted": "A slip was already submitted for this order. Check its status on My Orders.",
       "serverError": "Couldn't save. Please try again.",
@@ -322,12 +381,13 @@
     "empty": "No orders in this category",
     "orderedAt": "Ordered {date}",
     "itemDescription": "{item} · Size {size} × {quantity}",
+    "itemDescriptionWithDelivery": "{item} · Size {size} × {quantity} · {delivery}",
     "currency": "THB",
     "view": "View",
-    "pickupTitle": "Pickup information",
-    "pickupPlace": "Institute of Engineering office (Academic Building 1, 1st floor)",
+    "pickupTitle": "Pickup & Delivery info",
+    "pickupPlace": "Self-pickup: Institute of Engineering office (Academic Building 1, 1st floor)",
     "pickupHours": "Mon–Fri 09:00–16:00",
-    "pickupBring": "Bring your student ID card or order number",
+    "pickupBring": "Bring your student ID or order number for pickup · For parcel delivery, view tracking numbers or edit your address before shipment in order details",
     "helpTitle": "Need help?",
     "email": "Email:",
     "phone": "Phone:",

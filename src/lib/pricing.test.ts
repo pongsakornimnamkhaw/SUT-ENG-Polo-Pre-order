@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  calculateSubtotal,
   calculateTotal,
+  getShippingFee,
+  isValidDeliveryMethod,
   isValidQuantity,
   isValidSize,
   MAX_QUANTITY,
   MIN_QUANTITY,
   parseSizeQuantityText,
+  SHIPPING_FEE,
   SIZE_CHART,
   SIZES,
   UNIT_PRICE,
@@ -52,14 +56,28 @@ describe("pricing", () => {
     expect(isValidQuantity(Number.NaN)).toBe(false);
   });
 
-  it("ยอดรวม = ราคาต่อตัว × จำนวน", () => {
+  it("ยอดรวม = ราคาต่อตัว × จำนวน (+ ค่าจัดส่งถ้าเลือกพัสดุ)", () => {
+    expect(calculateSubtotal(3)).toBe(UNIT_PRICE * 3);
     expect(calculateTotal(1)).toBe(UNIT_PRICE);
     expect(calculateTotal(3)).toBe(UNIT_PRICE * 3);
     expect(calculateTotal(10)).toBe(UNIT_PRICE * 10);
+    expect(calculateTotal(1, "pickup")).toBe(UNIT_PRICE);
+    expect(calculateTotal(1, "shipping")).toBe(UNIT_PRICE + SHIPPING_FEE);
+    expect(calculateTotal(3, "shipping")).toBe(UNIT_PRICE * 3 + SHIPPING_FEE);
+  });
+
+  it("วิธีจัดส่งและค่าจัดส่ง", () => {
+    expect(Number.isInteger(SHIPPING_FEE) && SHIPPING_FEE >= 0).toBe(true);
+    expect(isValidDeliveryMethod("pickup")).toBe(true);
+    expect(isValidDeliveryMethod("shipping")).toBe(true);
+    expect(isValidDeliveryMethod("express")).toBe(false);
+    expect(getShippingFee("pickup")).toBe(0);
+    expect(getShippingFee("shipping")).toBe(SHIPPING_FEE);
   });
 
   it("จำนวนผิดต้องโยน RangeError", () => {
     expect(() => calculateTotal(0)).toThrow(RangeError);
     expect(() => calculateTotal(11)).toThrow(RangeError);
+    expect(() => calculateTotal(0, "shipping")).toThrow(RangeError);
   });
 });

@@ -10,7 +10,22 @@ import Footer from "@/components/Footer";
 import Button from "@/components/Button";
 import Stepper from "@/components/Stepper";
 import PoloSlideshow from "@/components/PoloSlideshow";
-import { MAX_QUANTITY, MIN_QUANTITY, SIZE_CHART, SIZES, UNIT_PRICE } from "@/lib/pricing";
+import { useCurrentUser } from "@/components/CurrentUserProvider";
+import {
+  calculateSubtotal,
+  calculateTotal,
+  getShippingFee,
+  MAX_QUANTITY,
+  MIN_QUANTITY,
+  SHIPPING_FEE,
+  SIZE_CHART,
+  SIZES,
+  UNIT_PRICE,
+  type DeliveryMethod,
+  type Size,
+} from "@/lib/pricing";
+import { validateShippingFields, type ShippingFieldErrorKey } from "@/lib/shipping";
+import { saveCheckoutDraft } from "@/lib/checkout-draft";
 import { reserveOrderNumber } from "@/server/actions/orders";
 import { getOrderWindowState, type OrderWindow } from "@/lib/order-window";
 
@@ -35,16 +50,30 @@ export default function SizeView({ orderWindow }: { orderWindow: OrderWindow }) 
     format.dateTime(new Date(iso), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
   const tPolo = useTranslations("Polo");
   const tc = useTranslations("Common");
+  const td = useTranslations("Delivery");
+  const currentUser = useCurrentUser();
   const slides = images.map((image) => ({ src: image.src, alt: tPolo(image.altKey) }));
 
   // state = ค่าที่เปลี่ยนได้เมื่อผู้ใช้กด แล้วหน้าจะวาดใหม่ตามค่าล่าสุด
-  const [selectedSize, setSelectedSize] = useState("M");
+  const [selectedSize, setSelectedSize] = useState<Size>("M");
   const [quantity, setQuantity] = useState(1);
+  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>("pickup");
+  const [recipientName, setRecipientName] = useState(() => currentUser?.fullName ?? "");
+  const [recipientPhone, setRecipientPhone] = useState(() => currentUser?.phone ?? "");
+  const [shippingAddress, setShippingAddress] = useState("");
+  const [shippingPostalCode, setShippingPostalCode] = useState("");
+  const [shippingErrors, setShippingErrors] = useState<
+    Partial<Record<ShippingFieldErrorKey, true>>
+  >({});
   const [activeImage, setActiveImage] = useState(0); // 0 = หน้า, 1 = หลัง
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   // isReserving = กำลังขอเลขคำสั่งซื้อจากเซิร์ฟเวอร์ (ปุ่มจะหมุนรอ)
   const [isReserving, startReserving] = useTransition();
   const [reserveError, setReserveError] = useState<"reserveError" | "orderClosed" | "orderNotOpen" | null>(null);
+
+  const subtotal = calculateSubtotal(quantity);
+  const shippingFee = getShippingFee(deliveryMethod);
+  const total = calculateTotal(quantity, deliveryMethod);
 
   // กด Esc เพื่อปิดตารางไซซ์
   useEffect(() => {
@@ -66,6 +95,31 @@ export default function SizeView({ orderWindow }: { orderWindow: OrderWindow }) 
 
   function goToPayment() {
     setReserveError(null);
+
+    let validatedShipping: {
+      recipientName: string;
+      recipientPhone: string;
+      shippingAddress: string;
+      shippingPostalCode: string;
+    } | null = null;
+
+    if (deliveryMethod === "shipping") {
+      const checked = validateShippingFields({
+        recipientName,
+        recipientPhone,
+        shippingAddress,
+        shippingPostalCode,
+      });
+      if (!checked.ok) {
+        setShippingErrors(checked.fieldErrors);
+        return;
+      }
+      setShippingErrors({});
+      validatedShipping = checked.data;
+    } else {
+      setShippingErrors({});
+    }
+
     startReserving(async () => {
       try {
         // ขอเลขคำสั่งซื้อจริงจากฐานข้อมูล (เช่น ENG-000001)
@@ -76,8 +130,19 @@ export default function SizeView({ orderWindow }: { orderWindow: OrderWindow }) 
           router.refresh();
           return;
         }
-        // ส่งไซซ์และจำนวนที่เลือกไปทาง URL ให้หน้าชำระเงินแสดงยอดถูกต้อง
-        router.push(`/orders/${result.orderNumber}/payment?size=${selectedSize}&qty=${quantity}`);
+        // เก็บที่อยู่จัดส่งไว้ใน sessionStorage ชั่วคราว (ไม่ส่ง PII ผ่าน URL)
+        if (deliveryMethod === "shipping" && validatedShipping) {
+          saveCheckoutDraft(result.orderNumber, {
+            size: selectedSize,
+            quantity,
+            deliveryMethod: "shipping",
+            shipping: validatedShipping,
+          });
+        }
+        // ส่งไซซ์ จำนวน และวิธีจัดส่งไปทาง URL ให้หน้าชำระเงินแสดงยอดถูกต้อง
+        router.push(
+          `/orders/${result.orderNumber}/payment?size=${selectedSize}&qty=${quantity}&delivery=${deliveryMethod}`,
+        );
       } catch {
         setReserveError("reserveError");
       }
@@ -194,15 +259,211 @@ export default function SizeView({ orderWindow }: { orderWindow: OrderWindow }) 
                 </div>
               </div>
 
+              {/* เลือกวิธีรับเสื้อ */}
+              <div className="mt-6">
+                <span className="font-heading text-[18px] font-bold text-ink">
+                  {td("methodLabel")}
+                </span>
+                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label={td("methodLabel")}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={deliveryMethod === "pickup"}
+                    onClick={() => {
+                      setDeliveryMethod("pickup");
+                      setShippingErrors({});
+                    }}
+                    className={`flex flex-col items-start rounded-[12px] border p-4 text-left cursor-pointer transition-colors ${
+                      deliveryMethod === "pickup"
+                        ? "border-burgundy bg-burgundy-tint/60 shadow-[0_8px_18px_-14px_rgba(128,0,32,0.5)]"
+                        : "border-line bg-white hover:border-burgundy/60"
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="font-heading text-[15px] font-bold text-ink">
+                        {td("pickup")}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-[#E4F3EA] px-2.5 py-0.5 text-xs font-semibold text-[#1B7A43]">
+                        {tc("free")}
+                      </span>
+                    </div>
+                    <span className="mt-1 text-xs leading-relaxed text-ink-soft">
+                      {td("pickupDesc")}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={deliveryMethod === "shipping"}
+                    onClick={() => setDeliveryMethod("shipping")}
+                    className={`flex flex-col items-start rounded-[12px] border p-4 text-left cursor-pointer transition-colors ${
+                      deliveryMethod === "shipping"
+                        ? "border-burgundy bg-burgundy-tint/60 shadow-[0_8px_18px_-14px_rgba(128,0,32,0.5)]"
+                        : "border-line bg-white hover:border-burgundy/60"
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="font-heading text-[15px] font-bold text-ink">
+                        {td("shipping")}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-burgundy-tint px-2.5 py-0.5 text-xs font-semibold text-burgundy">
+                        +{tc("baht", { amount: SHIPPING_FEE })}
+                      </span>
+                    </div>
+                    <span className="mt-1 text-xs leading-relaxed text-ink-soft">
+                      {td("shippingDesc", { fee: SHIPPING_FEE })}
+                    </span>
+                  </button>
+                </div>
+
+                {deliveryMethod === "shipping" && (
+                  <div className="mt-4 rounded-[14px] border border-line bg-white p-5">
+                    <p className="font-heading text-[16px] font-bold text-ink">
+                      {td("addressSectionTitle")}
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
+                      {td("addressSectionHint")}
+                    </p>
+                    <div className="mt-4 grid gap-3.5 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="size-recipient-name" className="block text-sm font-medium text-ink">
+                          {td("recipientName")} <span className="text-burgundy">*</span>
+                        </label>
+                        <input
+                          id="size-recipient-name"
+                          type="text"
+                          value={recipientName}
+                          onChange={(event) => {
+                            setRecipientName(event.target.value);
+                            setShippingErrors((prev) => ({ ...prev, recipientName: undefined }));
+                          }}
+                          placeholder={td("recipientNamePlaceholder")}
+                          maxLength={100}
+                          className={`mt-1.5 h-11 w-full rounded-[10px] border bg-white px-3.5 text-sm text-ink outline-none transition-colors ${
+                            shippingErrors.recipientName
+                              ? "border-[#B42318]"
+                              : "border-line-strong focus:border-burgundy"
+                          }`}
+                        />
+                        {shippingErrors.recipientName && (
+                          <p className="mt-1 text-xs font-medium text-[#B42318]" role="alert">
+                            {td("errors.recipientName")}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label htmlFor="size-recipient-phone" className="block text-sm font-medium text-ink">
+                          {td("recipientPhone")} <span className="text-burgundy">*</span>
+                        </label>
+                        <input
+                          id="size-recipient-phone"
+                          type="tel"
+                          value={recipientPhone}
+                          onChange={(event) => {
+                            setRecipientPhone(event.target.value);
+                            setShippingErrors((prev) => ({ ...prev, recipientPhone: undefined }));
+                          }}
+                          placeholder={td("recipientPhonePlaceholder")}
+                          maxLength={15}
+                          className={`mt-1.5 h-11 w-full rounded-[10px] border bg-white px-3.5 text-sm text-ink outline-none transition-colors ${
+                            shippingErrors.recipientPhone
+                              ? "border-[#B42318]"
+                              : "border-line-strong focus:border-burgundy"
+                          }`}
+                        />
+                        {shippingErrors.recipientPhone && (
+                          <p className="mt-1 text-xs font-medium text-[#B42318]" role="alert">
+                            {td("errors.recipientPhone")}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label htmlFor="size-shipping-address" className="block text-sm font-medium text-ink">
+                          {td("shippingAddress")} <span className="text-burgundy">*</span>
+                        </label>
+                        <textarea
+                          id="size-shipping-address"
+                          rows={3}
+                          value={shippingAddress}
+                          onChange={(event) => {
+                            setShippingAddress(event.target.value);
+                            setShippingErrors((prev) => ({ ...prev, shippingAddress: undefined }));
+                          }}
+                          placeholder={td("shippingAddressPlaceholder")}
+                          maxLength={500}
+                          className={`mt-1.5 w-full rounded-[10px] border bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition-colors ${
+                            shippingErrors.shippingAddress
+                              ? "border-[#B42318]"
+                              : "border-line-strong focus:border-burgundy"
+                          }`}
+                        />
+                        {shippingErrors.shippingAddress && (
+                          <p className="mt-1 text-xs font-medium text-[#B42318]" role="alert">
+                            {td("errors.shippingAddress")}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label htmlFor="size-shipping-postal" className="block text-sm font-medium text-ink">
+                          {td("shippingPostalCode")} <span className="text-burgundy">*</span>
+                        </label>
+                        <input
+                          id="size-shipping-postal"
+                          type="text"
+                          inputMode="numeric"
+                          value={shippingPostalCode}
+                          onChange={(event) => {
+                            setShippingPostalCode(event.target.value.replace(/\D/g, "").slice(0, 5));
+                            setShippingErrors((prev) => ({
+                              ...prev,
+                              shippingPostalCode: undefined,
+                            }));
+                          }}
+                          placeholder={td("shippingPostalCodePlaceholder")}
+                          maxLength={5}
+                          className={`mt-1.5 h-11 w-full rounded-[10px] border bg-white px-3.5 text-sm text-ink outline-none transition-colors ${
+                            shippingErrors.shippingPostalCode
+                              ? "border-[#B42318]"
+                              : "border-line-strong focus:border-burgundy"
+                          }`}
+                        />
+                        {shippingErrors.shippingPostalCode && (
+                          <p className="mt-1 text-xs font-medium text-[#B42318]" role="alert">
+                            {td("errors.shippingPostalCode")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* กล่องสรุป */}
-              <div className="mt-6 flex flex-col gap-3 rounded-[14px] border border-line bg-white px-5 py-4">
+              <div className="mt-6 flex flex-col gap-2.5 rounded-[14px] border border-line bg-white px-5 py-4">
                 <div className="flex justify-between text-sm text-secondary">
                   <span>{t("lineItem", { size: selectedSize, quantity })}</span>
-                  <span>{tc("baht", { amount: UNIT_PRICE * quantity })}</span>
+                  <span>{tc("baht", { amount: subtotal })}</span>
+                </div>
+                <div className="flex justify-between text-sm text-secondary">
+                  <span>
+                    {td("methodLabel")}:{" "}
+                    <strong className="font-medium text-ink">
+                      {deliveryMethod === "shipping" ? td("shippingShort") : td("pickupShort")}
+                    </strong>
+                  </span>
+                  <span>
+                    {shippingFee === 0 ? tc("free") : tc("baht", { amount: shippingFee })}
+                  </span>
                 </div>
                 <div className="flex items-baseline justify-between border-t border-dashed border-line-strong pt-3">
                   <span className="font-semibold text-ink">{t("total")}</span>
-                  <span className="font-heading text-[26px] font-bold leading-none text-burgundy">{tc("baht", { amount: UNIT_PRICE * quantity })}</span>
+                  <span className="font-heading text-[26px] font-bold leading-none text-burgundy">
+                    {tc("baht", { amount: total })}
+                  </span>
                 </div>
               </div>
 

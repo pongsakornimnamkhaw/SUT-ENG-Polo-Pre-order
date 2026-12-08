@@ -33,8 +33,19 @@ export type MyOrder = {
   quantity: number;
   /** ราคาต่อตัว (บาท) */
   unitPrice: number;
-  /** ยอดรวม (บาท) */
+  /** วิธีรับเสื้อ: รับด้วยตนเอง หรือ จัดส่งพัสดุ */
+  deliveryMethod: "pickup" | "shipping";
+  /** ค่าจัดส่ง (บาท) */
+  shippingFee: number;
+  /** ยอดรวมสุทธิ (บาท) รวมค่าจัดส่ง */
   price: number;
+  recipientName: string | null;
+  recipientPhone: string | null;
+  shippingAddress: string | null;
+  shippingPostalCode: string | null;
+  trackingNumber: string | null;
+  pickedUpAt: string | null;
+  shippedAt: string | null;
   orderedAt: string;
   /** สลิปของคำสั่งซื้อนี้ ใหม่ → เก่า (ส่งใหม่หลัง "ข้อมูลไม่ถูกต้อง" จะมีมากกว่า 1 ใบ) */
   slips: MySlip[];
@@ -53,7 +64,16 @@ export async function getMyOrders(): Promise<MyOrder[]> {
       size: schema.orders.size,
       quantity: schema.orders.quantity,
       unitPrice: schema.orders.unitPrice,
+      deliveryMethod: schema.orders.deliveryMethod,
+      shippingFee: schema.orders.shippingFee,
       price: schema.orders.totalAmount,
+      recipientName: schema.orders.recipientName,
+      recipientPhone: schema.orders.recipientPhone,
+      shippingAddress: schema.orders.shippingAddress,
+      shippingPostalCode: schema.orders.shippingPostalCode,
+      trackingNumber: schema.orders.trackingNumber,
+      pickedUpAt: schema.orders.pickedUpAt,
+      shippedAt: schema.orders.shippedAt,
       createdAt: schema.orders.createdAt,
     })
     .from(schema.orders)
@@ -76,8 +96,10 @@ export async function getMyOrders(): Promise<MyOrder[]> {
     .where(inArray(schema.slips.orderId, rows.map((row) => row.id)))
     .orderBy(desc(schema.slips.createdAt), desc(schema.slips.id));
 
-  return rows.map(({ createdAt, ...row }) => ({
+  return rows.map(({ createdAt, pickedUpAt, shippedAt, ...row }) => ({
     ...row,
+    pickedUpAt: pickedUpAt ? pickedUpAt.toISOString() : null,
+    shippedAt: shippedAt ? shippedAt.toISOString() : null,
     orderedAt: createdAt.toISOString(),
     slips: slips
       .filter((slip) => slip.orderId === row.id)
@@ -105,6 +127,14 @@ export type AdminOrderRow = {
   size?: schema.Order["size"];
   quantity?: number;
   sizeText: string;
+  unitPrice?: number;
+  deliveryMethod: "pickup" | "shipping";
+  shippingFee: number;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  shippingAddress?: string | null;
+  shippingPostalCode?: string | null;
+  trackingNumber?: string | null;
   amount: number;
   enteredAmount?: string;
   transferDateTime?: string;
@@ -122,6 +152,9 @@ export type AdminOrderRow = {
   pickedUpAtIso?: string | null;
   pickedUpTimeText?: string;
   pickedUpDateTimeText?: string;
+  shippedAtIso?: string | null;
+  shippedTimeText?: string;
+  shippedDateTimeText?: string;
   /** คำสั่งซื้ออื่นที่สลิปล่าสุดหน้าตาเหมือนกัน (วันเวลา ยอด ธนาคาร ตรงกัน) — ใช้เตือนแอดมิน */
   duplicateSlipOrderNumbers?: string[];
 };
@@ -154,10 +187,19 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       orderNumber: schema.orders.orderNumber,
       size: schema.orders.size,
       quantity: schema.orders.quantity,
+      unitPrice: schema.orders.unitPrice,
+      deliveryMethod: schema.orders.deliveryMethod,
+      shippingFee: schema.orders.shippingFee,
       totalAmount: schema.orders.totalAmount,
       status: schema.orders.status,
       rejectionReason: schema.orders.rejectionReason,
+      recipientName: schema.orders.recipientName,
+      recipientPhone: schema.orders.recipientPhone,
+      shippingAddress: schema.orders.shippingAddress,
+      shippingPostalCode: schema.orders.shippingPostalCode,
+      trackingNumber: schema.orders.trackingNumber,
       pickedUpAt: schema.orders.pickedUpAt,
+      shippedAt: schema.orders.shippedAt,
       updatedAt: schema.orders.updatedAt,
       studentName: schema.users.fullName,
       studentId: schema.users.studentId,
@@ -250,7 +292,10 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
 
     // ประวัติที่เกี่ยวกับคำสั่งซื้อเท่านั้น (การสร้าง/ถอนสิทธิ์แอดมินไม่มี orderId อยู่แล้ว แต่กรองไว้ให้ชนิดข้อมูลถูกต้อง)
     const adminHistory: AdminOrderHistoryItem[] = orderLogs.flatMap((l) =>
-      l.action === "order_status_changed" || l.action === "order_picked_up" || l.action === "order_edited"
+      l.action === "order_status_changed" ||
+      l.action === "order_picked_up" ||
+      l.action === "order_shipped" ||
+      l.action === "order_edited"
         ? [
             {
               id: `admin-${l.id}`,
@@ -262,6 +307,8 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
               fromStatus: l.details.from,
               toStatus: l.details.to,
               pickedUp: l.details.pickedUp,
+              shipped: l.details.shipped,
+              trackingNumber: l.details.trackingNumber,
             },
           ]
         : []
@@ -278,6 +325,14 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       size: order.size,
       quantity: order.quantity,
       sizeText: `${order.size}×${order.quantity}`,
+      unitPrice: order.unitPrice,
+      deliveryMethod: order.deliveryMethod,
+      shippingFee: order.shippingFee,
+      recipientName: order.recipientName,
+      recipientPhone: order.recipientPhone,
+      shippingAddress: order.shippingAddress,
+      shippingPostalCode: order.shippingPostalCode,
+      trackingNumber: order.trackingNumber,
       amount: order.totalAmount,
       enteredAmount: slip?.amount,
       transferDateTime: slip ? thaiDateTime.format(slip.transferredAt) : undefined,
@@ -295,6 +350,9 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       pickedUpAtIso: order.pickedUpAt ? order.pickedUpAt.toISOString() : null,
       pickedUpTimeText: order.pickedUpAt ? `${thaiTimeOnly.format(order.pickedUpAt)} น.` : undefined,
       pickedUpDateTimeText: order.pickedUpAt ? thaiDateTime.format(order.pickedUpAt) : undefined,
+      shippedAtIso: order.shippedAt ? order.shippedAt.toISOString() : null,
+      shippedTimeText: order.shippedAt ? `${thaiTimeOnly.format(order.shippedAt)} น.` : undefined,
+      shippedDateTimeText: order.shippedAt ? thaiDateTime.format(order.shippedAt) : undefined,
       duplicateSlipOrderNumbers: duplicates.get(order.orderNumber),
     };
   });

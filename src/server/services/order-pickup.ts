@@ -17,7 +17,7 @@ export type UpdateOrderPickupInput = {
 
 export type UpdateOrderPickupResult =
   | { ok: true; pickedUpAt: Date | null }
-  | { ok: false; error: "notFound" | "notVerified" };
+  | { ok: false; error: "notFound" | "notVerified" | "notPickupOrder" };
 
 /**
  * บันทึกการรับเสื้อ (หรือยกเลิกการรับเสื้อ) พร้อมบันทึกประวัติลง admin_logs ใน transaction เดียวกัน
@@ -33,6 +33,7 @@ export async function updateOrderPickup(
     const [order] = await tx
       .select({
         status: orders.status,
+        deliveryMethod: orders.deliveryMethod,
         orderNumber: orders.orderNumber,
         pickedUpAt: orders.pickedUpAt,
       })
@@ -43,6 +44,10 @@ export async function updateOrderPickup(
 
     if (!order) {
       return { ok: false, error: "notFound" };
+    }
+
+    if (order.deliveryMethod !== "pickup") {
+      return { ok: false, error: "notPickupOrder" };
     }
 
     if (order.status !== "verified") {
