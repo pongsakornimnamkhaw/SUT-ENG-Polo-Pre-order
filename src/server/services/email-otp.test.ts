@@ -2,7 +2,14 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/server/db";
 import { users } from "@/server/db/schema";
-import { issueEmailOtp, OTP_MAX_ATTEMPTS, OTP_TTL_MINUTES, verifyEmailOtp } from "@/server/services/email-otp";
+import {
+  getEmailOtpStatus,
+  issueEmailOtp,
+  OTP_MAX_ATTEMPTS,
+  OTP_RESEND_SECONDS,
+  OTP_TTL_MINUTES,
+  verifyEmailOtp,
+} from "@/server/services/email-otp";
 import type { MailMessage } from "@/server/services/mailer";
 import { createTestDb } from "../../../test/helpers/test-db";
 
@@ -85,5 +92,56 @@ describe("email OTP", () => {
     };
     expect(await issueEmailOtp(db, { userId, email: "otp5@example.com", fullName: "ทดสอบ", sendMail: failing, now: t0 })).toEqual({ ok: false, error: "sendFailed" });
     expect(await issueEmailOtp(db, { userId, email: "otp5@example.com", fullName: "ทดสอบ", sendMail: fakeSend, now: new Date(t0.getTime() + 1000) })).toEqual({ ok: true });
+  });
+
+  it("getEmailOtpStatus: คืน cooldown และสถานะรหัสที่ยังใช้ได้ตามจริง", async () => {
+    const userId = await newUser("otp6@example.com");
+    const t0 = new Date("2026-11-20T10:00:00Z");
+    const expectedExpiry1 = new Date(t0.getTime() + OTP_TTL_MINUTES * 60_000);
+
+    // ยังไม่เคยออกรหัส
+    expect(await getEmailOtpStatus(db, userId, t0)).toEqual({
+      hasActiveOtp: false,
+      cooldownSeconds: 0,
+      expiresAt: null,
+    });
+
+    // ออกรหัสแล้ว → ผ่านไป 10 วินาที: ยัง active และเหลือ cooldown 50 วินาที
+    await issueEmailOtp(db, { userId, email: "otp6@example.com", fullName: "ทดสอบ", sendMail: fakeSend, now: t0 });
+    expect(await getEmailOtpStatus(db, userId, new Date(t0.getTime() + 10_000))).toEqual({
+      hasActiveOtp: true,
+      cooldownSeconds: OTP_RESEND_SECONDS - 10,
+      expiresAt: expectedExpiry1,
+    });
+
+    // ผ่านไป 61 วินาที (ยังไม่ถึง 10 นาที): ยัง active และ cooldown = 0
+    expect(await getEmailOtpStatus(db, userId, new Date(t0.getTime() + 61_000))).toEqual({
+      hasActiveOtp: true,
+      cooldownSeconds: 0,
+      expiresAt: expectedExpiry1,
+    });
+
+    // เลย 10 นาที: หมดอายุแล้ว hasActiveOtp = false
+    const afterExpiry = new Date(t0.getTime() + (OTP_TTL_MINUTES * 60 + 1) * 1000);
+    expect(await getEmailOtpStatus(db, userId, afterExpiry)).toEqual({
+      hasActiveOtp: false,
+      cooldownSeconds: 0,
+      expiresAt: expectedExpiry1,
+    });
+
+    // ออกรหัสใหม่แล้วกรอกผิดจนครบ OTP_MAX_ATTEMPTS → hasActiveOtp = false
+    const t2 = new Date(afterExpiry.getTime() + 1000);
+    const expectedExpiry2 = new Date(t2.getTime() + OTP_TTL_MINUTES * 60_000);
+    await issueEmailOtp(db, { userId, email: "otp6@example.com", fullName: "ทดสอบ", sendMail: fakeSend, now: t2 });
+    const code = lastCode();
+    const wrong = code === "000000" ? "111111" : "000000";
+    for (let i = 0; i < OTP_MAX_ATTEMPTS; i++) {
+      await verifyEmailOtp(db, { userId, code: wrong, now: t2 });
+    }
+    expect(await getEmailOtpStatus(db, userId, new Date(t2.getTime() + 15_000))).toEqual({
+      hasActiveOtp: false,
+      cooldownSeconds: OTP_RESEND_SECONDS - 15,
+      expiresAt: expectedExpiry2,
+    });
   });
 });

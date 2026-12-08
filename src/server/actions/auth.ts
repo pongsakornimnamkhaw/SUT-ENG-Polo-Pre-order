@@ -7,9 +7,17 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getDb, schema } from "@/server/db";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { createSession, destroyOtherSessions, destroySession, needsEmailVerification, requireUser } from "@/server/auth/session";
+import {
+  createSession,
+  destroyOtherSessions,
+  destroySession,
+  getCurrentUser,
+  needsEmailVerification,
+  requireUser,
+} from "@/server/auth/session";
 import { isEmailEnabled, sendMail } from "@/server/services/mailer";
-import { issueEmailOtp, verifyEmailOtp } from "@/server/services/email-otp";
+import { getEmailOtpStatus, issueEmailOtp, verifyEmailOtp } from "@/server/services/email-otp";
+import { deleteUnverifiedStudentAccount, registerStudentAccount } from "@/server/services/registration";
 import { clearFailedLogins, isLoginLocked, recordFailedLogin } from "@/server/services/login-throttle";
 import { cleanCode } from "@/lib/clean-input";
 import { getDefaultAdminHome } from "@/lib/permissions";
@@ -50,33 +58,26 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
   if (formData.get("consent") !== "on") return { error: "consent", values };
 
   const db = await getDb();
-  const [existing] = await db
-    .select({ id: schema.users.id })
-    .from(schema.users)
-    .where(or(eq(schema.users.email, email), eq(schema.users.studentId, studentId)))
-    .limit(1);
-  if (existing) return { error: "duplicate", values };
+  const passwordHash = await hashPassword(password);
+  const emailEnabled = isEmailEnabled();
 
-  const [user] = await db
-    .insert(schema.users)
-    .values({
-      fullName,
-      studentId,
-      phone: phone.replace(/[-\s]/g, ""),
-      email,
-      passwordHash: await hashPassword(password),
-      // เปิดระบบส่งอีเมล → ต้องยืนยันด้วย OTP ก่อน / ปิดอยู่ → ถือว่ายืนยันแล้ว (สมัครได้ตามปกติ)
-      emailVerifiedAt: isEmailEnabled() ? null : new Date(),
-    })
-    .returning({ id: schema.users.id });
+  const registered = await registerStudentAccount(db, {
+    fullName,
+    studentId,
+    phone: phone.replace(/[-\s]/g, ""),
+    email,
+    passwordHash,
+    requireEmailVerification: emailEnabled,
+  });
+  if (!registered.ok) return { error: "duplicate", values };
 
-  await createSession(user.id, true);
+  await createSession(registered.userId, true);
   // ให้ทุกหน้า (รวมถึง Header) โหลดข้อมูลผู้ใช้ใหม่
   revalidatePath("/", "layout");
 
-  if (isEmailEnabled()) {
-    // ส่งรหัสทันทีหลังสมัคร (ส่งไม่สำเร็จก็ยังไปหน้ายืนยันได้ และกดขอรหัสใหม่จากหน้านั้น)
-    await issueEmailOtp(db, { userId: user.id, email, fullName, sendMail });
+  if (emailEnabled) {
+    // ส่งรหัสทันทีหลังสมัคร (ถ้าเพิ่งส่งไปไม่ถึง 60 วินาทีบนอีเมลเดิม ก็พาไปหน้ากรอกรหัสพร้อม cooldown จริง)
+    await issueEmailOtp(db, { userId: registered.userId, email, fullName, sendMail });
     redirect({ href: "/verify-email", locale: await getLocale() });
   }
   redirect({ href: "/", locale: await getLocale() });
@@ -100,6 +101,8 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   const [user] = await db
     .select({
       id: schema.users.id,
+      fullName: schema.users.fullName,
+      email: schema.users.email,
       role: schema.users.role,
       adminScope: schema.users.adminScope,
       isSuperAdmin: schema.users.isSuperAdmin,
@@ -121,8 +124,17 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   await clearFailedLogins(db, identifier);
   await createSession(user.id, remember);
   revalidatePath("/", "layout");
-  // สมัครไว้แต่ยังไม่ได้ยืนยันอีเมล → ไปหน้ากรอกรหัส OTP ก่อน
+  // สมัครไว้แต่ยังไม่ได้ยืนยันอีเมล → ถ้า OTP เดิมหมดอายุ/ไม่มีอยู่ ส่งรหัสใหม่ให้ทันทีแล้วไปหน้ากรอกรหัส OTP
   if (needsEmailVerification({ role: user.role, emailVerified: user.emailVerifiedAt !== null })) {
+    const otpStatus = await getEmailOtpStatus(db, user.id);
+    if (!otpStatus.hasActiveOtp && otpStatus.cooldownSeconds === 0) {
+      await issueEmailOtp(db, {
+        userId: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        sendMail,
+      });
+    }
     redirect({ href: "/verify-email", locale: await getLocale() });
   }
   redirect({ href: getDefaultAdminHome(user), locale: await getLocale() });
@@ -147,6 +159,24 @@ export async function resendEmailOtp(): Promise<{ ok: boolean; error?: string; r
   const db = await getDb();
   const result = await issueEmailOtp(db, { userId: user.id, email: user.email, fullName: user.fullName, sendMail });
   return result.ok ? { ok: true } : { ok: false, error: `otp_${result.error}`, retryAfterSeconds: result.retryAfterSeconds };
+}
+
+// ---------- ยกเลิกการสมัครที่ยังไม่ยืนยันอีเมล ----------
+/** ลบบัญชีนักศึกษาที่ยังไม่ยืนยัน OTP (กรณีพิมพ์อีเมลผิด) + ล้าง session แล้วพาไปหน้าสมัครสมาชิกใหม่ */
+export async function cancelUnverifiedRegistration() {
+  const user = await getCurrentUser();
+  const locale = await getLocale();
+  if (!user) {
+    redirect({ href: "/register", locale });
+  }
+  if (!needsEmailVerification(user!)) {
+    redirect({ href: "/", locale });
+  }
+  const db = await getDb();
+  await deleteUnverifiedStudentAccount(db, user!.id);
+  await destroySession();
+  revalidatePath("/", "layout");
+  redirect({ href: "/register", locale });
 }
 
 // ---------- ออกจากระบบ ----------

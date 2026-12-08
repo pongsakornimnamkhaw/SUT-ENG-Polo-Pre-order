@@ -3,7 +3,13 @@
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/Button";
-import { logout, resendEmailOtp, verifyEmail, type AuthFormState } from "@/server/actions/auth";
+import {
+  cancelUnverifiedRegistration,
+  logout,
+  resendEmailOtp,
+  verifyEmail,
+  type AuthFormState,
+} from "@/server/actions/auth";
 
 /** ซ่อนอีเมลบางส่วน: somchai.j@gmail.com → so*****j@gmail.com */
 function maskEmail(email: string) {
@@ -12,15 +18,26 @@ function maskEmail(email: string) {
   return `${name.slice(0, 2)}${"*".repeat(Math.max(3, name.length - 3))}${name.slice(-1)}@${domain}`;
 }
 
-export default function VerifyEmailForm({ email }: { email: string }) {
+export default function VerifyEmailForm({
+  email,
+  initialCooldown,
+  hasActiveOtp,
+}: {
+  email: string;
+  initialCooldown: number;
+  hasActiveOtp: boolean;
+}) {
   const t = useTranslations("VerifyEmail");
   const tError = useTranslations("AuthErrors");
   const [state, formAction, isPending] = useActionState<AuthFormState, FormData>(verifyEmail, {});
   const [resendMessage, setResendMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [cooldown, setCooldown] = useState(60); // เพิ่งส่งรหัสตอนสมัคร → รอ 60 วินาทีก่อนขอใหม่
+  const [cooldown, setCooldown] = useState(initialCooldown);
+  const [otpActive, setOtpActive] = useState(hasActiveOtp);
   const [isResending, startResending] = useTransition();
+  const [isCancelling, startCancelling] = useTransition();
+  const [isLoggingOut, startLoggingOut] = useTransition();
 
-  // นับถอยหลังปุ่ม "ส่งรหัสอีกครั้ง"
+  // นับถอยหลังปุ่ม "ส่งรหัสอีกครั้ง" ตามเวลาที่เหลือจริงจากฐานข้อมูล
   useEffect(() => {
     if (cooldown <= 0) return;
     const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
@@ -32,6 +49,7 @@ export default function VerifyEmailForm({ email }: { email: string }) {
     startResending(async () => {
       const result = await resendEmailOtp();
       if (result.ok) {
+        setOtpActive(true);
         setResendMessage({ ok: true, text: t("resent") });
         setCooldown(60);
       } else {
@@ -54,7 +72,13 @@ export default function VerifyEmailForm({ email }: { email: string }) {
         {t("subtitle")} <span className="font-semibold text-ink">{maskEmail(email)}</span>
       </p>
 
-      <form action={formAction} className="mt-8 flex flex-col gap-5">
+      {!otpActive && !resendMessage && (
+        <p role="status" className="mt-4 rounded-[10px] border border-[#F3D9A8] bg-[#FFF4E0] px-3.5 py-2.5 text-sm font-medium text-[#8A4A12]">
+          {t("expiredHint")}
+        </p>
+      )}
+
+      <form action={formAction} onSubmit={() => setResendMessage(null)} className="mt-8 flex flex-col gap-5">
         <label className="flex flex-col gap-1.5">
           <span className="text-[14px] font-semibold text-ink">{t("codeLabel")}</span>
           <input
@@ -69,13 +93,13 @@ export default function VerifyEmailForm({ email }: { email: string }) {
           />
         </label>
 
-        {state.error && (
+        {state.error && !resendMessage?.ok && (
           <p role="alert" className="rounded-[10px] border border-[#F5C2C0] bg-[#FCE8E6] px-3.5 py-2.5 text-sm font-medium text-[#B42318]">
             {tError(state.error)}
           </p>
         )}
 
-        <Button fullWidth type="submit" label={t("submit")} isLoading={isPending} disabled={isPending} />
+        <Button fullWidth type="submit" label={t("submit")} isLoading={isPending} disabled={isPending || isCancelling || isLoggingOut} />
       </form>
 
       <div className="mt-6 flex flex-col items-center gap-2 border-t border-line pt-6 text-sm">
@@ -83,7 +107,7 @@ export default function VerifyEmailForm({ email }: { email: string }) {
         <button
           type="button"
           onClick={resend}
-          disabled={cooldown > 0 || isResending}
+          disabled={cooldown > 0 || isResending || isCancelling || isLoggingOut}
           className="font-semibold text-burgundy underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-ink-faint disabled:no-underline cursor-pointer"
         >
           {cooldown > 0 ? t("resendIn", { seconds: cooldown }) : t("resend")}
@@ -93,11 +117,24 @@ export default function VerifyEmailForm({ email }: { email: string }) {
             {resendMessage.text}
           </p>
         )}
-        <form action={logout} className="mt-2">
-          <button type="submit" className="text-[13px] text-ink-faint underline-offset-4 hover:underline cursor-pointer">
-            {t("wrongEmail")}
+        <div className="mt-3 flex flex-col items-center gap-1.5">
+          <button
+            type="button"
+            disabled={isCancelling || isLoggingOut || isPending}
+            onClick={() => startCancelling(() => cancelUnverifiedRegistration())}
+            className="text-[13px] font-medium text-[#B42318] underline-offset-4 hover:underline disabled:opacity-50 cursor-pointer"
+          >
+            {isCancelling ? t("cancelling") : t("wrongEmail")}
           </button>
-        </form>
+          <button
+            type="button"
+            disabled={isCancelling || isLoggingOut || isPending}
+            onClick={() => startLoggingOut(() => logout())}
+            className="text-[13px] text-ink-faint underline-offset-4 hover:underline disabled:opacity-50 cursor-pointer"
+          >
+            {t("logoutLater")}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import HtmlLang from "@/components/HtmlLang";
 import { CurrentUserProvider } from "@/components/CurrentUserProvider";
-import { getCurrentUser } from "@/server/auth/session";
+import { getCurrentUser, needsEmailVerification } from "@/server/auth/session";
 
 // ชื่อแท็บและคำอธิบายเว็บ เปลี่ยนตามภาษา
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
@@ -42,6 +42,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         role: user.role,
         adminScope: user.adminScope,
         isSuperAdmin: user.isSuperAdmin,
+        needsEmailVerification: needsEmailVerification(user),
       }
     : null;
 

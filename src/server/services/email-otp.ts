@@ -80,6 +80,43 @@ export async function issueEmailOtp(
   return { ok: true };
 }
 
+export type EmailOtpStatus = {
+  /** true = มีรหัสล่าสุดที่ยังไม่หมดอายุและยังกรอกผิดไม่ครบโควตา */
+  hasActiveOtp: boolean;
+  /** จำนวนวินาทีที่ต้องรอก่อนกด "ส่งรหัสอีกครั้ง" (0 = กดส่งได้ทันที) */
+  cooldownSeconds: number;
+  expiresAt: Date | null;
+};
+
+/** ตรวจสถานะ OTP ล่าสุดของผู้ใช้ (ใช้คำนวณเวลา cooldown จริงและเช็กว่าต้องส่งรหัสใหม่ไหมตอนกลับมาล็อกอิน) */
+export async function getEmailOtpStatus(
+  db: Database,
+  userId: string,
+  now: Date = new Date(),
+): Promise<EmailOtpStatus> {
+  const [latest] = await db
+    .select({
+      createdAt: emailOtps.createdAt,
+      expiresAt: emailOtps.expiresAt,
+      attempts: emailOtps.attempts,
+    })
+    .from(emailOtps)
+    .where(eq(emailOtps.userId, userId))
+    .orderBy(desc(emailOtps.createdAt))
+    .limit(1);
+
+  if (!latest) {
+    return { hasActiveOtp: false, cooldownSeconds: 0, expiresAt: null };
+  }
+
+  const elapsedSeconds = (now.getTime() - latest.createdAt.getTime()) / 1000;
+  const cooldownSeconds = Math.max(0, Math.ceil(OTP_RESEND_SECONDS - elapsedSeconds));
+  const hasActiveOtp =
+    latest.expiresAt.getTime() > now.getTime() && latest.attempts < OTP_MAX_ATTEMPTS;
+
+  return { hasActiveOtp, cooldownSeconds, expiresAt: latest.expiresAt };
+}
+
 export type VerifyOtpResult =
   | { ok: true }
   | { ok: false; error: "invalidCode" | "expired" | "tooManyAttempts" | "noCode" };

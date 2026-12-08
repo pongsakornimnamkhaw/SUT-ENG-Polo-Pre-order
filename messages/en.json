@@ -21,7 +21,10 @@
     "login": "Sign in",
     "logout": "Sign out",
     "changePassword": "Change password",
-    "adminPanel": "Admin Panel"
+    "adminPanel": "Admin Panel",
+    "verifyEmail": "Verify email (OTP)",
+    "verifyBannerText": "Your email is not verified yet. Enter your OTP code to start ordering.",
+    "verifyBannerAction": "Enter OTP"
   },
   "Footer": {
     "title": "Institute of Engineering",
@@ -118,7 +121,10 @@
     "forgot": "Forgot password",
     "submit": "Sign in",
     "noAccount": "Don't have an account?",
-    "register": "Sign up"
+    "register": "Sign up",
+    "verifyRequiredNotice": "Please sign in with the email or student ID you registered with to return to the OTP verification page.",
+    "unverifiedSessionNotice": "You are signed in as {email}, which is not verified yet.",
+    "goToVerify": "Go to OTP verification"
   },
   "Register": {
     "title": "Sign up",
@@ -135,7 +141,9 @@
     "consent": "I agree that this information is used only for delivery and order-related contact",
     "submit": "Sign up",
     "haveAccount": "Already have an account?",
-    "login": "Sign in"
+    "login": "Sign in",
+    "unverifiedSessionNotice": "Your account {email} is waiting for OTP verification — return to enter the code, or register again below to fix your email.",
+    "goToVerify": "Go to OTP verification"
   },
   "Home": {
     "heroTitle1": "Polo Shirt",
@@ -442,6 +450,9 @@
     "resend": "Resend code",
     "resendIn": "Resend code in {seconds}s",
     "resent": "A new code has been sent. Please check your email.",
-    "wrongEmail": "Wrong email? Sign out and register again"
+    "expiredHint": "Your previous code expired or has not been sent yet. Tap “Resend code” below to get a new one.",
+    "wrongEmail": "Wrong email? Cancel this registration and sign up again",
+    "cancelling": "Cancelling...",
+    "logoutLater": "Sign out (verify later)"
   }
 }

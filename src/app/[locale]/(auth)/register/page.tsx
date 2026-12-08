@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import FormField from "@/components/FormField";
 import Button from "@/components/Button";
 import Checkbox from "@/components/Checkbox";
+import { useCurrentUser } from "@/components/CurrentUserProvider";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { register, type AuthFormState } from "@/server/actions/auth";
@@ -12,6 +13,7 @@ import { register, type AuthFormState } from "@/server/actions/auth";
 export default function RegisterPage() {
   const t = useTranslations("Register");
   const tError = useTranslations("AuthErrors");
+  const currentUser = useCurrentUser();
   // ส่งฟอร์มไปให้ register() บนเซิร์ฟเวอร์ ถ้าข้อมูลผิดจะได้ state.error กลับมา
   const [state, formAction, isPending] = useActionState<AuthFormState, FormData>(register, {});
   const values = state.values ?? {};
@@ -22,6 +24,23 @@ export default function RegisterPage() {
         {t("title")}
       </h1>
       <p className="mt-2 text-[15px] leading-[1.6] text-ink-soft">{t("subtitle")}</p>
+
+      {currentUser?.needsEmailVerification && (
+        <div
+          role="status"
+          className="mt-5 flex flex-col gap-2.5 rounded-[12px] border border-[#F3D9A8] bg-[#FFF4E0] px-4 py-3 text-sm text-[#8A4A12]"
+        >
+          <p className="font-medium leading-[1.6]">
+            {t("unverifiedSessionNotice", { email: currentUser.email })}
+          </p>
+          <Link
+            href="/verify-email"
+            className="self-start rounded-[8px] bg-burgundy px-3.5 py-1.5 text-[13px] font-semibold text-white hover:bg-burgundy-hover transition-colors"
+          >
+            {t("goToVerify")}
+          </Link>
+        </div>
+      )}
 
       <form action={formAction} className="mt-8 flex flex-col gap-5">
         <FormField label={t("fullName")} type="text" name="fullName" placeholder={t("fullNamePlaceholder")} defaultValue={values.fullName} required />

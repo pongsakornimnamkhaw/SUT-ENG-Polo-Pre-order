@@ -78,6 +78,7 @@ export default function Header({
   const currentUser = useCurrentUser();
   const showAdminLink = isAdminUser(currentUser);
   const adminHref = getDefaultAdminHome(currentUser);
+  const showVerifyEmail = Boolean(currentUser?.needsEmailVerification);
   const user: UserProfile | null =
     userProp ?? (currentUser ? { name: currentUser.fullName, email: currentUser.email } : null);
   const pathname = usePathname();
@@ -122,6 +123,8 @@ export default function Header({
     // สำหรับเมนูอื่นๆ ต้องตรงกันเป๊ะ หรือเป็นหน้าย่อย (subpath)
     return currentPath === targetPath || currentPath.startsWith(`${targetPath}/`);
   };
+
+  const showVerifyBanner = showVerifyEmail && normalizePath(pathname) !== "/verify-email";
 
   return (
     <header
@@ -268,6 +271,16 @@ export default function Header({
                   <p className="text-[14px] font-semibold text-ink truncate">{user.name}</p>
                   {user.email && <p className="text-[12px] text-ink-faint truncate">{user.email}</p>}
                 </div>
+                {showVerifyEmail && (
+                  <Link
+                    href="/verify-email"
+                    role="menuitem"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="block w-full text-left px-3 py-2 rounded-[8px] text-[14px] font-semibold text-[#8A4A12] bg-[#FFF4E0] hover:bg-[#FDE8C4] mb-1"
+                  >
+                    {t("verifyEmail")}
+                  </Link>
+                )}
                 {showAdminLink && (
                   <Link
                     href={adminHref}
@@ -348,6 +361,24 @@ export default function Header({
         </div>
       </div>
 
+      {/* แถบแจ้งเตือนเมื่อผู้ใช้ล็อกอินอยู่แต่ยังไม่ได้ยืนยันอีเมล OTP */}
+      {showVerifyBanner && (
+        <div
+          role="status"
+          className="border-t border-[#F3D9A8] bg-[#FFF4E0] text-[#8A4A12]"
+        >
+          <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 md:px-10 py-2 flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-[14px]">
+            <p className="font-medium leading-snug">{t("verifyBannerText")}</p>
+            <Link
+              href="/verify-email"
+              className="inline-flex items-center rounded-[8px] bg-burgundy px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-burgundy-hover transition-colors whitespace-nowrap shrink-0"
+            >
+              {t("verifyBannerAction")}
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* 4. Mobile & Tablet Dropdown Menu (< lg) */}
       {isMobileMenuOpen && (
         <div className="lg:hidden absolute top-full left-0 right-0 bg-white border-b border-line shadow-lg px-4 sm:px-6 md:px-10 py-4 flex flex-col gap-3">
@@ -369,6 +400,15 @@ export default function Header({
                 </Link>
               );
             })}
+            {showVerifyEmail && (
+              <Link
+                href="/verify-email"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="px-4 py-3 rounded-[10px] text-[15px] leading-[24px] font-semibold text-[#8A4A12] bg-[#FFF4E0] hover:bg-[#FDE8C4] transition-colors"
+              >
+                {t("verifyEmail")}
+              </Link>
+            )}
             {showAdminLink && (
               <Link
                 href={adminHref}

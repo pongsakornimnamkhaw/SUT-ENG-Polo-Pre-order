@@ -13,6 +13,8 @@ export type CurrentUserInfo = {
   role: "student" | "admin";
   adminScope: AdminScope | null;
   isSuperAdmin: boolean;
+  /** true เมื่อระบบเปิด OTP และผู้ใช้คนนี้ยังไม่ได้ยืนยันอีเมล */
+  needsEmailVerification?: boolean;
 } | null;
 
 const CurrentUserContext = createContext<CurrentUserInfo>(null);
