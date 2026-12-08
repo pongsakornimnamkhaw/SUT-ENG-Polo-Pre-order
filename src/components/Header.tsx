@@ -8,6 +8,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import LanguageToggle from "@/components/LanguageToggle";
 import { useCurrentUser } from "@/components/CurrentUserProvider";
 import { logout } from "@/server/actions/auth";
+import { getDefaultAdminHome, isAdminUser } from "@/lib/permissions";
 
 export interface NavItem {
   id?: string | number;
@@ -75,6 +76,8 @@ export default function Header({
   const navItems = navItemsProp ?? getDefaultNavItems(t);
   // ผู้ใช้ที่ล็อกอินอยู่ (มาจาก CurrentUserProvider ใน [locale]/layout.tsx) — null = ยังไม่ล็อกอิน
   const currentUser = useCurrentUser();
+  const showAdminLink = isAdminUser(currentUser);
+  const adminHref = getDefaultAdminHome(currentUser);
   const user: UserProfile | null =
     userProp ?? (currentUser ? { name: currentUser.fullName, email: currentUser.email } : null);
   const pathname = usePathname();
@@ -173,6 +176,16 @@ export default function Header({
           {/* 3.1 Lang Toggle (แสดงบนแท็บเล็ตและเดสก์ท็อป, มือถือซ่อนไปอยู่ในเมนู) */}
           <div className="hidden sm:block"><LanguageToggle /></div>
 
+          {/* ปุ่มลัดสลับเข้าหน้าระบบหลังบ้าน — แสดงเฉพาะผู้มีสิทธิ์ระดับ admin ขึ้นไปเท่านั้น */}
+          {showAdminLink && (
+            <Link
+              href={adminHref}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-[10px] border border-burgundy/25 bg-burgundy-tint px-3 py-[7px] font-heading text-[13px] font-semibold text-burgundy hover:bg-burgundy hover:text-white transition-colors whitespace-nowrap"
+            >
+              {t("adminPanel")}
+            </Link>
+          )}
+
           {/* 3.2 User Pill (ยังไม่ล็อกอิน = ปุ่มเข้าสู่ระบบ / ล็อกอินแล้ว = ชื่อ + เมนูออกจากระบบ) */}
           {!user ? (
             <Link
@@ -255,6 +268,16 @@ export default function Header({
                   <p className="text-[14px] font-semibold text-ink truncate">{user.name}</p>
                   {user.email && <p className="text-[12px] text-ink-faint truncate">{user.email}</p>}
                 </div>
+                {showAdminLink && (
+                  <Link
+                    href={adminHref}
+                    role="menuitem"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="block w-full text-left px-3 py-2 rounded-[8px] text-[14px] font-semibold text-burgundy hover:bg-burgundy-tint"
+                  >
+                    {t("adminPanel")}
+                  </Link>
+                )}
                 <Link
                   href="/account/password"
                   role="menuitem"
@@ -346,6 +369,15 @@ export default function Header({
                 </Link>
               );
             })}
+            {showAdminLink && (
+              <Link
+                href={adminHref}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="px-4 py-3 rounded-[10px] text-[15px] leading-[24px] font-semibold text-burgundy bg-burgundy-tint/60 hover:bg-burgundy-tint transition-colors"
+              >
+                {t("adminPanel")}
+              </Link>
+            )}
           </nav>
 
           {/* แถบเปลี่ยนภาษาและชื่อผู้ใช้สำหรับหน้าจอมือถือขนาดเล็ก (< sm) */}

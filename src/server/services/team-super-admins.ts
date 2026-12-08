@@ -29,6 +29,7 @@ export async function syncTeamSuperAdmins(db: Database, team: TeamSuperAdmin[]):
           fullName: member.fullName,
           passwordHash: member.passwordHash,
           role: "admin",
+          adminScope: null,
           isSuperAdmin: true,
           mustChangePassword: true,
           emailVerifiedAt: new Date(), // บัญชีทีมไม่ต้องยืนยันอีเมลด้วย OTP
@@ -38,7 +39,12 @@ export async function syncTeamSuperAdmins(db: Database, team: TeamSuperAdmin[]):
         // มีบัญชีอยู่แล้ว (เช่น สมัครเองไว้ก่อน) → ให้สิทธิ์ super admin โดยไม่แตะรหัสผ่าน
         await tx
           .update(users)
-          .set({ role: "admin", isSuperAdmin: true, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+          .set({
+            role: "admin",
+            adminScope: null,
+            isSuperAdmin: true,
+            emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())`,
+          })
           .where(eq(users.id, existing.id));
         result.promoted.push(member.email);
       }
@@ -48,7 +54,10 @@ export async function syncTeamSuperAdmins(db: Database, team: TeamSuperAdmin[]):
     const emails = members.map((m) => m.email);
     const revoked = await tx
       .update(users)
-      .set({ isSuperAdmin: false })
+      .set({
+        isSuperAdmin: false,
+        adminScope: sql`coalesce(${users.adminScope}, 'finance')`,
+      })
       .where(
         emails.length
           ? and(eq(users.isSuperAdmin, true), notInArray(users.email, emails))

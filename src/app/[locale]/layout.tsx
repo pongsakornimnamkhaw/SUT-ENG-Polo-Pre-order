@@ -40,6 +40,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         studentId: user.studentId,
         phone: user.phone ?? null,
         role: user.role,
+        adminScope: user.adminScope,
+        isSuperAdmin: user.isSuperAdmin,
       }
     : null;
 

@@ -19,6 +19,7 @@ const ADMIN: SessionUser = {
   email: "staff@example.com",
   studentId: null,
   role: "admin",
+  adminScope: "finance",
   isSuperAdmin: false,
   mustChangePassword: false,
   emailVerified: true,
@@ -94,5 +95,23 @@ describe("GET /api/admin/orders/export", () => {
   it("แอดมินที่ยังไม่ได้เปลี่ยนรหัสเริ่มต้น → 403", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ ...ADMIN!, mustChangePassword: true });
     expect((await GET(new Request(URL_BASE))).status).toBe(403);
+  });
+
+  it("Pickup Admin → 403 (ไม่มีสิทธิ์ส่งออก Excel)", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      ...ADMIN!,
+      adminScope: "pickup",
+      isSuperAdmin: false,
+    });
+    expect((await GET(new Request(URL_BASE))).status).toBe(403);
+  });
+
+  it("Super Admin → 200", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      ...ADMIN!,
+      adminScope: null,
+      isSuperAdmin: true,
+    });
+    expect((await GET(new Request(URL_BASE))).status).toBe(200);
   });
 });

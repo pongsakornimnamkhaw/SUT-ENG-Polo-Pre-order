@@ -12,6 +12,7 @@ import { isEmailEnabled, sendMail } from "@/server/services/mailer";
 import { issueEmailOtp, verifyEmailOtp } from "@/server/services/email-otp";
 import { clearFailedLogins, isLoginLocked, recordFailedLogin } from "@/server/services/login-throttle";
 import { cleanCode } from "@/lib/clean-input";
+import { getDefaultAdminHome } from "@/lib/permissions";
 
 /**
  * ผลลัพธ์ที่ส่งกลับไปให้ฟอร์มแสดง
@@ -100,6 +101,8 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
     .select({
       id: schema.users.id,
       role: schema.users.role,
+      adminScope: schema.users.adminScope,
+      isSuperAdmin: schema.users.isSuperAdmin,
       passwordHash: schema.users.passwordHash,
       emailVerifiedAt: schema.users.emailVerifiedAt,
     })
@@ -122,7 +125,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   if (needsEmailVerification({ role: user.role, emailVerified: user.emailVerifiedAt !== null })) {
     redirect({ href: "/verify-email", locale: await getLocale() });
   }
-  redirect({ href: user.role === "admin" ? "/admin" : "/", locale: await getLocale() });
+  redirect({ href: getDefaultAdminHome(user), locale: await getLocale() });
   return {};
 }
 
@@ -188,7 +191,7 @@ export async function changePassword(_prev: AuthFormState, formData: FormData): 
 
   revalidatePath("/", "layout");
   if (user.mustChangePassword) {
-    redirect({ href: "/admin", locale: await getLocale() });
+    redirect({ href: getDefaultAdminHome(user), locale: await getLocale() });
   }
   return { ok: true };
 }

@@ -10,6 +10,13 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getDb, schema } from "@/server/db";
 import { isEmailEnabled } from "@/server/services/mailer";
+import {
+  canAccessAdminOverview,
+  canAccessAdminPickup,
+  canAccessSuperAdmin,
+  getDefaultAdminHome,
+  type AdminScope,
+} from "@/lib/permissions";
 
 const COOKIE_NAME = "polo_session";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -22,6 +29,8 @@ export type CurrentUser = {
   studentId: string | null;
   phone?: string | null;
   role: "student" | "admin";
+  /** ขอบเขตสิทธิ์ของแอดมินทั่วไป: finance หรือ pickup (null สำหรับ student และ super admin) */
+  adminScope: AdminScope | null;
   /** true = super admin (จัดการแอดมิน ดูประวัติ แก้ไขคำสั่งซื้อ) — มีความหมายเฉพาะเมื่อ role = "admin" */
   isSuperAdmin: boolean;
   /** true = ต้องเปลี่ยนรหัสผ่านก่อนเข้าหน้าแอดมิน (บัญชีที่ super admin สร้างพร้อมรหัสเริ่มต้น) */
@@ -106,6 +115,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       studentId: schema.users.studentId,
       phone: schema.users.phone,
       role: schema.users.role,
+      adminScope: schema.users.adminScope,
       isSuperAdmin: schema.users.isSuperAdmin,
       mustChangePassword: schema.users.mustChangePassword,
       emailVerifiedAt: schema.users.emailVerifiedAt,
@@ -154,11 +164,29 @@ export async function requireAdmin(): Promise<CurrentUser> {
   return user;
 }
 
-/** ใช้ในหน้า/ฟังก์ชันของ super admin: ต้องเป็นแอดมินที่มีสิทธิ์ super admin ไม่งั้นพากลับหน้าแอดมิน */
+/** ใช้ในหน้าภาพรวม /admin และอนุมัติ/ปฏิเสธสลิป: เฉพาะ Finance Admin และ Super Admin */
+export async function requireFinanceAdmin(): Promise<CurrentUser> {
+  const user = await requireAdmin();
+  if (!canAccessAdminOverview(user)) {
+    redirect({ href: getDefaultAdminHome(user), locale: await getLocale() });
+  }
+  return user;
+}
+
+/** ใช้ในหน้ารับเสื้อ /admin/pickup และบันทึกรับเสื้อ/จัดส่ง: เฉพาะ Pickup Admin และ Super Admin */
+export async function requirePickupAdmin(): Promise<CurrentUser> {
+  const user = await requireAdmin();
+  if (!canAccessAdminPickup(user)) {
+    redirect({ href: getDefaultAdminHome(user), locale: await getLocale() });
+  }
+  return user;
+}
+
+/** ใช้ในหน้า/ฟังก์ชันของ super admin: ต้องเป็นแอดมินที่มีสิทธิ์ super admin ไม่งั้นพากลับหน้าแอดมินของตัวเอง */
 export async function requireSuperAdmin(): Promise<CurrentUser> {
   const user = await requireAdmin();
-  if (!user.isSuperAdmin) {
-    redirect({ href: "/admin", locale: await getLocale() });
+  if (!canAccessSuperAdmin(user)) {
+    redirect({ href: getDefaultAdminHome(user), locale: await getLocale() });
   }
   return user;
 }

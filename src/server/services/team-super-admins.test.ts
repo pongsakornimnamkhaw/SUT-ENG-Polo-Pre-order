@@ -32,11 +32,11 @@ describe("syncTeamSuperAdmins", () => {
     expect(result).toEqual({ created: ["new.dev@example.com"], promoted: ["somchai@example.com"], revoked: 0 });
 
     const [created] = await db.select().from(users).where(eq(users.email, "new.dev@example.com"));
-    expect(created).toMatchObject({ role: "admin", isSuperAdmin: true, mustChangePassword: true });
+    expect(created).toMatchObject({ role: "admin", adminScope: null, isSuperAdmin: true, mustChangePassword: true });
     expect(await verifyPassword("initial-pass-1", created.passwordHash!)).toBe(true);
 
     const [promoted] = await db.select().from(users).where(eq(users.email, "somchai@example.com"));
-    expect(promoted).toMatchObject({ role: "admin", isSuperAdmin: true, mustChangePassword: false });
+    expect(promoted).toMatchObject({ role: "admin", adminScope: null, isSuperAdmin: true, mustChangePassword: false });
     expect(promoted.passwordHash).toBe(before.passwordHash);
   });
 
@@ -51,10 +51,10 @@ describe("syncTeamSuperAdmins", () => {
     expect(row.passwordHash).toBe("changed");
   });
 
-  it("เอาออกจากรายชื่อ → ถอนสิทธิ์ super admin (ยังเป็นแอดมิน)", async () => {
+  it("เอาออกจากรายชื่อ → ถอนสิทธิ์ super admin (ยังเป็น Finance Admin)", async () => {
     const result = await syncTeamSuperAdmins(db, [{ email: "new.dev@example.com", fullName: "Dev ใหม่", passwordHash: HASH }]);
     expect(result.revoked).toBe(1);
     const [row] = await db.select().from(users).where(eq(users.email, "somchai@example.com"));
-    expect(row).toMatchObject({ role: "admin", isSuperAdmin: false });
+    expect(row).toMatchObject({ role: "admin", adminScope: "finance", isSuperAdmin: false });
   });
 });

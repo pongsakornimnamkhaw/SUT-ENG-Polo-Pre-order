@@ -4,7 +4,7 @@
 
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
-import { requireAdmin, requireUser } from "@/server/auth/session";
+import { requireFinanceAdmin, requirePickupAdmin, requireUser } from "@/server/auth/session";
 import { formatOrderNumber, MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
 import {
   calculateTotal,
@@ -79,8 +79,8 @@ export async function setOrderStatus(
   rejectionReason?: string,
   expectedSlipId?: string | null
 ): Promise<SetOrderStatusResult> {
-  // อยู่นอก try เพราะ requireAdmin() redirect ด้วยการ throw — ถ้าจับไว้ redirect จะไม่ทำงาน
-  const admin = await requireAdmin();
+  // อยู่นอก try เพราะ requireFinanceAdmin() redirect ด้วยการ throw — ถ้าจับไว้ redirect จะไม่ทำงาน
+  const admin = await requireFinanceAdmin();
   if (status !== "verified" && status !== "rejected") {
     return { ok: false, error: "invalidStatus" };
   }
@@ -124,7 +124,7 @@ export async function setOrderPickupStatus(
   orderId: string,
   pickedUp: boolean
 ): Promise<SetOrderPickupResult> {
-  const admin = await requireAdmin();
+  const admin = await requirePickupAdmin();
   if (typeof pickedUp !== "boolean") {
     return { ok: false };
   }
@@ -171,7 +171,7 @@ export async function setOrderShippingStatus(
   shipped: boolean,
   trackingNumber?: string | null
 ): Promise<SetOrderShippingResult> {
-  const admin = await requireAdmin();
+  const admin = await requirePickupAdmin();
   if (typeof shipped !== "boolean") {
     return { ok: false };
   }

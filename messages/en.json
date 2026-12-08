@@ -20,7 +20,8 @@
     "mainMenu": "Main menu",
     "login": "Sign in",
     "logout": "Sign out",
-    "changePassword": "Change password"
+    "changePassword": "Change password",
+    "adminPanel": "Admin Panel"
   },
   "Footer": {
     "title": "Institute of Engineering",

@@ -124,10 +124,11 @@ server {
 1. เจ้าหน้าที่สมัครสมาชิกผ่านหน้าเว็บตามปกติ (`/th/register`)
 2. ผู้ดูแลเซิร์ฟเวอร์รันคำสั่ง:
    ```bash
-   npm run admin:make -- อีเมลของเจ้าหน้าที่
+   npm run admin:make -- อีเมลของเจ้าหน้าที่ --finance   # Finance Admin (หน้าภาพรวม + Excel)
+   npm run admin:make -- อีเมลของเจ้าหน้าที่ --pickup    # Pickup Admin (หน้ารับเสื้อ / จัดส่ง)
    ```
-   หรือใช้ SQL: `UPDATE users SET role = 'admin' WHERE email = 'อีเมล';`
-3. เจ้าหน้าที่ออกจากระบบแล้วเข้าใหม่ จะเข้าหน้า `/th/admin` ได้
+   หรือใช้ SQL: `UPDATE users SET role = 'admin', admin_scope = 'finance' WHERE email = 'อีเมล';`
+3. เจ้าหน้าที่ออกจากระบบแล้วเข้าใหม่ จะเข้าหน้าหลังบ้านตามสิทธิ์ของตัวเอง (`/th/admin` หรือ `/th/admin/pickup`) ได้
 
 ถอนสิทธิ์: `npm run admin:make -- อีเมล --remove`
 
@@ -163,7 +164,7 @@ sudo systemctl restart polo-preorder
 
 | ตาราง | เก็บอะไร |
 |---|---|
-| `users` | นักศึกษาและเจ้าหน้าที่ (รหัสผ่านเก็บแบบเข้ารหัส scrypt, รองรับ `is_super_admin`, ยืนยันอีเมล OTP) |
+| `users` | นักศึกษาและเจ้าหน้าที่ (รหัสผ่านเก็บแบบเข้ารหัส scrypt, สิทธิ์ 4 ระดับผ่าน `role`/`admin_scope`/`is_super_admin`, ยืนยันอีเมล OTP) |
 | `sessions` | การล็อกอินที่ยังไม่หมดอายุ (เก็บค่า hash ของ token ไม่ใช่ token จริง) |
 | `orders` | คำสั่งซื้อ เลข ENG-xxxxxx ออกจาก sequence `order_number_seq` รวมข้อมูลวิธีจัดส่ง (`pickup`/`shipping`), ค่าจัดส่ง, ที่อยู่ผู้รับ และเลขพัสดุ |
 | `slips` | สลิปการโอน รวมตัวไฟล์ (คอลัมน์ `file_data`) |

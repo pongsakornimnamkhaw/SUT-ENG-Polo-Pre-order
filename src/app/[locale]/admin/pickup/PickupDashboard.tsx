@@ -2,10 +2,14 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
-import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS, withSuperAdminItem } from "@/components/AdminNav";
+import AdminNav, { getAdminNavItemsForRole } from "@/components/AdminNav";
+import type { UserPermissionRole } from "@/lib/permissions";
 import AdminCard from "@/components/AdminCard";
 import PickupOrderTable, {
   isOrderFulfilled,
+  isReadyForPickup,
+  isReadyForShipping,
+  type PickupFilterTab,
   type PickupOrderRecord,
 } from "@/components/PickupOrderTable";
 import PickupDetail from "@/components/PickupDetail";
@@ -15,7 +19,6 @@ import { setOrderPickupStatus, setOrderShippingStatus } from "@/server/actions/o
 import { logout } from "@/server/actions/auth";
 
 export type PoloSize = Size;
-type ChannelFilter = "all" | "pickup" | "shipping";
 
 interface SizePickupProgressItem {
   size: PoloSize;
@@ -101,15 +104,16 @@ function formatBaht(val: string | number) {
 
 type PickupDashboardProps = {
   initialOrders: PickupOrderRecord[];
-  admin: { name: string; email: string; isSuperAdmin?: boolean };
+  admin: { name: string; email: string; permissionRole: UserPermissionRole };
 };
 
 export default function PickupDashboard({ initialOrders, admin }: PickupDashboardProps) {
   const [orders, setOrders] = useState<PickupOrderRecord[]>(initialOrders);
-  const [channelFilter, setChannelFilter] = useState<ChannelFilter>("all");
+  const [activeTab, setActiveTab] = useState<PickupFilterTab>("ready_pickup");
   const firstReadyOrder = useMemo(
     () =>
-      initialOrders.find((o) => o.status === "verified" && !isOrderFulfilled(o)) ??
+      initialOrders.find((o) => isReadyForPickup(o)) ??
+      initialOrders.find((o) => isReadyForShipping(o)) ??
       initialOrders[0] ??
       null,
     [initialOrders]
@@ -124,40 +128,21 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const [, startTransition] = useTransition();
 
-  const channelCounts = useMemo(() => {
-    const valid = orders.filter((o) => o.status !== "rejected" && o.status !== "cancelled");
-    return {
-      all: valid.length,
-      pickup: valid.filter((o) => o.deliveryMethod !== "shipping").length,
-      shipping: valid.filter((o) => o.deliveryMethod === "shipping").length,
-    };
-  }, [orders]);
-
-  const channelOrders = useMemo(() => {
-    if (channelFilter === "pickup") {
-      return orders.filter((o) => o.deliveryMethod !== "shipping");
-    }
-    if (channelFilter === "shipping") {
-      return orders.filter((o) => o.deliveryMethod === "shipping");
-    }
-    return orders;
-  }, [orders, channelFilter]);
-
-  // คำนวณสถิติรวมสำหรับการ์ด KPI 4 ใบ (อิงตามช่องทางที่เลือก) และ Badge บน Sidebar (ทั้งระบบ)
+  // คำนวณสถิติรวมสำหรับการ์ด KPI 5 ใบ และ Badge บน Sidebar
   const stats = useMemo(() => {
-    const allReadyCount = orders.filter(
-      (o) => o.status === "verified" && !isOrderFulfilled(o)
-    ).length;
     const pendingSlipCount = orders.filter((o) => o.status === "pending").length;
 
-    const eligibleOrders = channelOrders.filter((o) => o.status === "verified");
+    const eligibleOrders = orders.filter((o) => o.status === "verified");
     const eligibleCount = eligibleOrders.length;
     const eligibleShirts = eligibleOrders.reduce(
       (sum, o) => sum + parseOrderSizeAndQty(o).qty,
       0
     );
 
-    const readyCount = eligibleOrders.filter((o) => !isOrderFulfilled(o)).length;
+    const readyPickupCount = eligibleOrders.filter((o) => isReadyForPickup(o)).length;
+    const readyShippingCount = eligibleOrders.filter((o) => isReadyForShipping(o)).length;
+    const allReadyCount = readyPickupCount + readyShippingCount;
+
     const fulfilledOrders = eligibleOrders.filter((o) => isOrderFulfilled(o));
     const fulfilledCount = fulfilledOrders.length;
     const fulfilledPercent =
@@ -187,20 +172,21 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
       allReadyCount,
       eligibleCount,
       eligibleShirts,
-      readyCount,
+      readyPickupCount,
+      readyShippingCount,
       fulfilledCount,
       fulfilledPercent,
       fulfilledTodayCount,
       fulfilledLastHourCount,
       pendingSlipCount,
     };
-  }, [orders, channelOrders]);
+  }, [orders]);
 
   // กรองคำสั่งซื้อตามช่องค้นหา (เลขที่คำสั่งซื้อ, ชื่อ, รหัสนักศึกษา, อีเมล, ชื่อ/เบอร์ผู้รับ, เลขพัสดุ)
   const searchedOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return channelOrders;
-    return channelOrders.filter(
+    if (!q) return orders;
+    return orders.filter(
       (o) =>
         o.orderNumber.toLowerCase().includes(q) ||
         o.studentName.toLowerCase().includes(q) ||
@@ -211,34 +197,21 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
         (o.trackingNumber?.toLowerCase().includes(q) ?? false) ||
         (o.shippingPostalCode?.toLowerCase().includes(q) ?? false)
     );
-  }, [channelOrders, searchQuery]);
+  }, [orders, searchQuery]);
 
-  // ยอดส่งมอบ/จัดส่งแยกตามไซซ์ (ตามช่องทางที่เลือก)
-  const sizeProgress = useMemo(
-    () => calculateSizePickupProgress(channelOrders),
-    [channelOrders]
-  );
+  // ยอดส่งมอบ/จัดส่งแยกตามไซซ์
+  const sizeProgress = useMemo(() => calculateSizePickupProgress(orders), [orders]);
 
-  // ซิงค์ตัวเลข Badge บน Sidebar (ภาพรวม = สลิปรอตรวจ, รับเสื้อ / จัดส่ง = รอรับ/รอจัดส่งทั้งระบบ)
+  // ซิงค์ตัวเลข Badge บน Sidebar (แสดงเฉพาะเมนูตามสิทธิ์ของแอดมิน)
   const navItems = useMemo(
     () =>
-      withSuperAdminItem(DEFAULT_ADMIN_NAV_ITEMS, Boolean(admin.isSuperAdmin)).map((item) => {
-        if (item.id === "overview") {
-          return { ...item, badge: stats.pendingSlipCount, isActive: false };
-        }
-        if (item.id === "pickup") {
-          return {
-            ...item,
-            badge: stats.allReadyCount,
-            badgeBgColor: "#F26522",
-            badgeTextColor: "#FFFFFF",
-            isActive: true,
-          };
-        }
-        return item;
+      getAdminNavItemsForRole(admin.permissionRole, {
+        pending: stats.pendingSlipCount,
+        ready: stats.allReadyCount,
       }),
-    [stats.pendingSlipCount, stats.allReadyCount, admin.isSuperAdmin]
+    [stats.pendingSlipCount, stats.allReadyCount, admin.permissionRole]
   );
+  const isSuperAdmin = admin.permissionRole === "super_admin";
 
   const selectedOrder = useMemo(
     () => orders.find((o) => o.id === selectedOrderId) ?? null,
@@ -392,8 +365,9 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
   const adminNav = (
     <AdminNav
       activeId="pickup"
-      adminBadgeText={admin.isSuperAdmin ? "ระบบหลังบ้าน · Super Admin" : "ระบบหลังบ้าน · Admin"}
-      adminBadgeTone={admin.isSuperAdmin ? "gold" : "default"}
+      adminBadgeText={isSuperAdmin ? "ระบบหลังบ้าน · Super Admin" : "ระบบหลังบ้าน · Pickup Admin"}
+      adminBadgeTone={isSuperAdmin ? "gold" : "pickup"}
+      logoHref={isSuperAdmin ? "/admin" : "/admin/pickup"}
       navItems={navItems}
       user={{
         name: admin.name,
@@ -466,8 +440,8 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
                 priority
               />
             </div>
-            <span className={`truncate rounded-[6px] px-2 py-0.5 text-[12px] font-semibold ${admin.isSuperAdmin ? "bg-gold-soft text-gold-deep ring-1 ring-gold/60" : "bg-burgundy-tint text-burgundy"}`}>
-              {admin.isSuperAdmin ? "Super Admin" : "Admin"}
+            <span className={`truncate rounded-[6px] px-2 py-0.5 text-[12px] font-semibold ${isSuperAdmin ? "bg-gold-soft text-gold-deep ring-1 ring-gold/60" : "bg-[#EAF1FB] text-[#1F4E99] ring-1 ring-[#CBDCF3]"}`}>
+              {isSuperAdmin ? "Super Admin" : "Pickup Admin"}
             </span>
           </div>
           <button
@@ -503,71 +477,53 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
               </p>
             </div>
 
-            <ExportExcelButton />
+            {/* ปุ่มส่งออก Excel แสดงเฉพาะผู้ที่มีสิทธิ์ (Super Admin บนหน้านี้ — Pickup Admin ไม่มีสิทธิ์ส่งออก) */}
+            {isSuperAdmin && <ExportExcelButton />}
           </div>
 
-          {/* 1.5 Channel Filter Switcher (ทั้งหมด / รับหน้างาน / จัดส่งพัสดุ) */}
-          <div className="mt-5 flex flex-wrap items-center gap-2" role="tablist" aria-label="กรองตามช่องทางการรับเสื้อ">
-            {(
-              [
-                { id: "all", label: `ทั้งหมด (${channelCounts.all})` },
-                { id: "pickup", label: `รับหน้างาน (${channelCounts.pickup})` },
-                { id: "shipping", label: `จัดส่งพัสดุ (${channelCounts.shipping})` },
-              ] as const
-            ).map((ch) => {
-              const active = channelFilter === ch.id;
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setChannelFilter(ch.id)}
-                  className={`rounded-full px-4 py-1.5 font-sans text-[13px] font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? "bg-burgundy text-white shadow-[0_6px_14px_-8px_rgba(128,0,32,0.7)]"
-                      : "border border-line bg-white text-ink-soft hover:border-burgundy/40 hover:text-burgundy"
-                  }`}
-                >
-                  {ch.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* 2. KPI Summary Row (ใช้ AdminCard เดิมทั้ง 4 การ์ด) */}
-          <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {/* 2. KPI Summary Row (5 การ์ด — แยกรอรับเสื้อกับรอจัดส่งพัสดุชัดเจน และคลิกสลับแท็บในตารางได้) */}
+          <div className="mt-6 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
             <AdminCard
-              title="มีสิทธิ์รับ/จัดส่งทั้งหมด"
+              title="มีสิทธิ์ทั้งหมด"
               value={stats.eligibleCount}
               unit="รายการ"
-              subtext={`ชำระเงินอนุมัติแล้ว (รวม ${stats.eligibleShirts} ตัว)`}
+              subtext={`อนุมัติแล้ว (รวม ${stats.eligibleShirts} ตัว)`}
+              onClick={() => setActiveTab("all")}
+              className="max-w-none xl:px-[18px]"
             />
             <AdminCard
-              title="รอรับ / รอจัดส่ง"
-              value={stats.readyCount}
+              title="รอรับเสื้อ"
+              value={stats.readyPickupCount}
               unit="รายการ"
-              subtext={
-                channelFilter === "shipping"
-                  ? "พร้อมแพ็กจัดส่งพัสดุ"
-                  : channelFilter === "pickup"
-                    ? "พร้อมส่งมอบหน้างาน"
-                    : "รอดำเนินการส่งมอบ"
-              }
+              subtext="พร้อมส่งมอบหน้างาน"
               subtextColor="#A67436"
+              onClick={() => setActiveTab("ready_pickup")}
+              className="max-w-none xl:px-[18px]"
+            />
+            <AdminCard
+              title="รอจัดส่งพัสดุ"
+              value={stats.readyShippingCount}
+              unit="รายการ"
+              subtext="พร้อมแพ็กจัดส่ง"
+              subtextColor="#1F4E99"
+              onClick={() => setActiveTab("ready_shipping")}
+              className="max-w-none xl:px-[18px]"
             />
             <AdminCard
               title="ส่งมอบ / จัดส่งแล้ว"
               value={stats.fulfilledCount}
               unit="รายการ"
-              subtext={`${stats.fulfilledPercent}% ดำเนินการสำเร็จ`}
+              subtext={`${stats.fulfilledPercent}% สำเร็จ`}
               subtextColor="#16794C"
+              onClick={() => setActiveTab("picked_up")}
+              className="max-w-none xl:px-[18px]"
             />
             <AdminCard
               title="ดำเนินการวันนี้"
               value={stats.fulfilledTodayCount}
               unit="รายการ"
-              subtext={`+${stats.fulfilledLastHourCount} รายการในชั่วโมงล่าสุด`}
+              subtext={`+${stats.fulfilledLastHourCount} ในชั่วโมงล่าสุด`}
+              className="max-w-none xl:px-[18px] col-span-2 md:col-span-1"
             />
           </div>
 
@@ -578,6 +534,8 @@ export default function PickupDashboard({ initialOrders, admin }: PickupDashboar
               <PickupOrderTable
                 orders={searchedOrders}
                 selectedOrderId={selectedOrderId ?? undefined}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 onSelectOrder={handleSelectOrder}

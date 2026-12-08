@@ -22,6 +22,9 @@ import {
 /** บทบาทผู้ใช้: นักศึกษา หรือ เจ้าหน้าที่ (แอดมิน) */
 export const userRole = pgEnum("user_role", ["student", "admin"]);
 
+/** ขอบเขตสิทธิ์ของแอดมินทั่วไป: finance = หน้าภาพรวม/การเงิน, pickup = หน้ารับเสื้อ/จัดส่ง */
+export const adminScope = pgEnum("admin_scope", ["finance", "pickup"]);
+
 /**
  * สถานะคำสั่งซื้อ: รอตรวจสอบ / ตรวจสอบเสร็จสิ้น / ข้อมูลไม่ถูกต้อง / ยกเลิกแล้ว
  * cancelled = นักศึกษายกเลิกเอง (ทำได้ก่อนแอดมินอนุมัติ) — ไม่นับเป็นยอดสั่งผลิต แต่เก็บไว้ให้แอดมินดูสลิปเพื่อคืนเงิน
@@ -46,6 +49,8 @@ export const adminAction = pgEnum("admin_action", [
   "admin_created",
   /** super admin ถอนสิทธิ์แอดมิน */
   "admin_removed",
+  /** super admin เปลี่ยนขอบเขตสิทธิ์แอดมิน (finance ↔ pickup) */
+  "admin_role_changed",
   /** super admin แก้ไขคำสั่งซื้อโดยตรง (ไซซ์ จำนวน สถานะ การรับเสื้อ) */
   "order_edited",
   /** super admin ตั้งวันเปิด/ปิดรับจอง */
@@ -77,6 +82,8 @@ export const users = pgTable("users", {
   /** รหัสผ่านที่เข้ารหัสแล้ว (ห้ามเก็บรหัสผ่านจริง) — ใช้ตอนทำระบบ Login */
   passwordHash: text("password_hash"),
   role: userRole("role").notNull().default("student"),
+  /** ขอบเขตสิทธิ์ของแอดมินทั่วไป: finance หรือ pickup (null สำหรับ student และ super admin) */
+  adminScope: adminScope("admin_scope"),
   /**
    * super admin = แอดมินที่จัดการแอดมินคนอื่นได้ ดูประวัติการทำงาน และแก้ไขคำสั่งซื้อได้
    * มีความหมายเฉพาะเมื่อ role = 'admin' (ตั้งค่าด้วย npm run admin:make -- อีเมล --super)
@@ -217,9 +224,13 @@ export type AdminLogDetails = {
   shipped?: boolean;
   /** เลขพัสดุที่บันทึกหรือแก้ไข (มีค่าเมื่อ action = 'order_shipped' และ shipped = true) */
   trackingNumber?: string;
-  /** บัญชีแอดมินที่ถูกสร้าง/ถอนสิทธิ์ (admin_created, admin_removed) — เป็นข้อมูลของเจ้าหน้าที่ ไม่ใช่นักศึกษา */
+  /** บัญชีแอดมินที่ถูกสร้าง/ถอนสิทธิ์/เปลี่ยนสิทธิ์ (admin_created, admin_removed, admin_role_changed) — เป็นข้อมูลของเจ้าหน้าที่ ไม่ใช่นักศึกษา */
   targetName?: string;
   targetEmail?: string;
+  /** ขอบเขตสิทธิ์แอดมินตอนสร้าง (admin_created) หรือตอนเปลี่ยนสิทธิ์ (admin_role_changed) */
+  adminScope?: (typeof adminScope.enumValues)[number];
+  fromScope?: (typeof adminScope.enumValues)[number];
+  toScope?: (typeof adminScope.enumValues)[number];
   /** ค่าที่เปลี่ยนในการแก้ไขคำสั่งซื้อ (order_edited) เช่น { quantity: { from: 1, to: 2 } } */
   changes?: Record<string, { from: string | number | boolean | null; to: string | number | boolean | null }>;
   /** หมายเหตุ/เหตุผลที่ super admin กรอกตอนแก้ไขคำสั่งซื้อ */

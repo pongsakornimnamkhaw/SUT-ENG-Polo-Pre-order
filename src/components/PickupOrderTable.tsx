@@ -3,7 +3,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AdminOrderRecord } from "@/components/AdminOrderTable";
 
-export type PickupFilterTab = "ready" | "picked_up" | "pending" | "all";
+export type PickupFilterTab =
+  | "ready_pickup"
+  | "ready_shipping"
+  | "picked_up"
+  | "pending"
+  | "all";
 
 export interface PickupOrderRecord extends AdminOrderRecord {
   studentEmail?: string;
@@ -23,9 +28,26 @@ export function isOrderFulfilled(order: PickupOrderRecord): boolean {
     : Boolean(order.pickedUpAtIso);
 }
 
+export function isReadyForPickup(order: PickupOrderRecord): boolean {
+  return (
+    order.status === "verified" &&
+    order.deliveryMethod !== "shipping" &&
+    !order.pickedUpAtIso
+  );
+}
+
+export function isReadyForShipping(order: PickupOrderRecord): boolean {
+  return (
+    order.status === "verified" &&
+    order.deliveryMethod === "shipping" &&
+    !order.shippedAtIso
+  );
+}
+
 export interface PickupOrderTableProps {
   orders: PickupOrderRecord[];
   selectedOrderId?: string;
+  activeTab?: PickupFilterTab;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
   onSelectOrder?: (order: PickupOrderRecord) => void;
@@ -95,13 +117,15 @@ const SCROLL_STEP = ROW_HEIGHT * 3;
 export default function PickupOrderTable({
   orders,
   selectedOrderId,
+  activeTab: controlledActiveTab,
   searchQuery = "",
   onSearchChange,
   onSelectOrder,
   onTabChange,
   className = "",
 }: PickupOrderTableProps) {
-  const [activeTab, setActiveTab] = useState<PickupFilterTab>("ready");
+  const [internalActiveTab, setInternalActiveTab] = useState<PickupFilterTab>("ready_pickup");
+  const activeTab = controlledActiveTab ?? internalActiveTab;
   const listRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const [scrollState, setScrollState] = useState({ canUp: false, canDown: false });
@@ -109,7 +133,8 @@ export default function PickupOrderTable({
   const counts = useMemo(() => {
     const validOrders = orders.filter((o) => o.status !== "rejected" && o.status !== "cancelled");
     return {
-      ready: orders.filter((o) => o.status === "verified" && !isOrderFulfilled(o)).length,
+      ready_pickup: orders.filter((o) => isReadyForPickup(o)).length,
+      ready_shipping: orders.filter((o) => isReadyForShipping(o)).length,
       picked_up: orders.filter((o) => o.status === "verified" && isOrderFulfilled(o)).length,
       pending: orders.filter((o) => o.status === "pending").length,
       all: validOrders.length,
@@ -117,7 +142,8 @@ export default function PickupOrderTable({
   }, [orders]);
 
   const filterTabs: { id: PickupFilterTab; label: string }[] = [
-    { id: "ready", label: `รอรับ / รอจัดส่ง (${counts.ready})` },
+    { id: "ready_pickup", label: `รอรับ (${counts.ready_pickup})` },
+    { id: "ready_shipping", label: `รอจัดส่ง (${counts.ready_shipping})` },
     { id: "picked_up", label: `ส่งมอบ / จัดส่งแล้ว (${counts.picked_up})` },
     { id: "pending", label: `รอตรวจสลิป (${counts.pending})` },
     { id: "all", label: `ทั้งหมด (${counts.all})` },
@@ -125,8 +151,10 @@ export default function PickupOrderTable({
 
   const filteredOrders = useMemo(() => {
     switch (activeTab) {
-      case "ready":
-        return orders.filter((o) => o.status === "verified" && !isOrderFulfilled(o));
+      case "ready_pickup":
+        return orders.filter((o) => isReadyForPickup(o));
+      case "ready_shipping":
+        return orders.filter((o) => isReadyForShipping(o));
       case "picked_up":
         return orders.filter((o) => o.status === "verified" && isOrderFulfilled(o));
       case "pending":
@@ -168,7 +196,7 @@ export default function PickupOrderTable({
   };
 
   const handleTabClick = (tab: PickupFilterTab) => {
-    setActiveTab(tab);
+    setInternalActiveTab(tab);
     onTabChange?.(tab);
   };
 
@@ -197,9 +225,9 @@ export default function PickupOrderTable({
     <div
       className={`box-border flex flex-col items-start p-0 w-full bg-white border border-line rounded-[16px] overflow-hidden shadow-card ${className}`}
     >
-      {/* 1. Filter Tabs Toolbar + Search Box */}
-      <div className="box-border flex flex-col sm:flex-row sm:items-center sm:justify-between px-[16px] py-[16px] gap-[10px] w-full min-h-[65px] self-stretch shrink-0">
-        <div className="flex flex-row items-center gap-[6px] overflow-x-auto min-w-0">
+      {/* 1. Filter Tabs Toolbar + Search Box (แถวเดียวกันบนจอใหญ่) */}
+      <div className="box-border flex flex-col lg:flex-row lg:items-center lg:justify-between px-[16px] py-[14px] gap-[10px] w-full self-stretch shrink-0">
+        <div className="flex flex-row items-center gap-[6px] overflow-x-auto min-w-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {filterTabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -207,7 +235,7 @@ export default function PickupOrderTable({
                 key={tab.id}
                 type="button"
                 onClick={() => handleTabClick(tab.id)}
-                className={`box-border flex flex-row items-center px-[12px] py-[6px] h-[33px] rounded-full transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 border-0 ${
+                className={`box-border flex flex-row items-center px-[11px] py-[6px] h-[33px] rounded-full transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 border-0 ${
                   isActive
                     ? "bg-burgundy text-white"
                     : "bg-surface-sunken text-ink-soft hover:bg-line/60"
@@ -221,8 +249,8 @@ export default function PickupOrderTable({
           })}
         </div>
 
-        {/* ช่องค้นหาเลขออเดอร์ / รหัสนักศึกษา / อีเมล */}
-        <div className="relative flex items-center w-full sm:w-[230px] 2xl:w-[260px] shrink-0">
+        {/* ช่องค้นหาเลขออเดอร์ / รหัสนักศึกษา / ชื่อผู้รับ / เลขพัสดุ */}
+        <div className="relative flex items-center w-full lg:w-[220px] xl:w-[230px] 2xl:w-[250px] shrink-0">
           <svg
             width="14"
             height="14"
@@ -242,9 +270,9 @@ export default function PickupOrderTable({
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
-            placeholder="ค้นหาเลขออเดอร์ / รหัส / ชื่อผู้รับ / เลขพัสดุ"
+            placeholder="ค้นหาเลขออเดอร์ / รหัส / เลขพัสดุ"
             aria-label="ค้นหาเลขออเดอร์ รหัสนักศึกษา ชื่อผู้รับ หรือเลขพัสดุ"
-            className="w-full h-[40px] pl-9 pr-3 rounded-[10px] bg-page border border-line font-sans text-[14px] text-ink placeholder:text-muted focus:outline-none focus:bg-white focus:border-burgundy"
+            className="w-full h-[36px] pl-9 pr-3 rounded-[10px] bg-page border border-line font-sans text-[13px] text-ink placeholder:text-muted focus:outline-none focus:bg-white focus:border-burgundy"
           />
         </div>
       </div>

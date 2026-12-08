@@ -7,7 +7,7 @@ import FormField from "@/components/FormField";
 import Button from "@/components/Button";
 import { changePassword, type AuthFormState } from "@/server/actions/auth";
 
-export default function ChangePasswordForm({ forced, isAdmin }: { forced: boolean; isAdmin: boolean }) {
+export default function ChangePasswordForm({ forced, backHref }: { forced: boolean; backHref: string }) {
   const t = useTranslations("ChangePassword");
   const tError = useTranslations("AuthErrors");
   const [state, formAction, isPending] = useActionState<AuthFormState, FormData>(changePassword, {});
@@ -22,7 +22,7 @@ export default function ChangePasswordForm({ forced, isAdmin }: { forced: boolea
           <p role="status" className="rounded-[10px] border border-[#BFE3CC] bg-[#E4F3EA] px-3.5 py-3 text-sm font-medium text-[#1B7A43]">
             {t("success")}
           </p>
-          <Link href={isAdmin ? "/admin" : "/"} className="text-center text-sm font-semibold text-burgundy underline-offset-4 hover:underline">
+          <Link href={backHref} className="text-center text-sm font-semibold text-burgundy underline-offset-4 hover:underline">
             {t("back")}
           </Link>
         </div>
@@ -39,7 +39,7 @@ export default function ChangePasswordForm({ forced, isAdmin }: { forced: boolea
           <Button fullWidth type="submit" label={t("submit")} isLoading={isPending} disabled={isPending} />
           {/* บังคับเปลี่ยน = ห้ามออกจากหน้านี้ก่อน (หน้าแอดมินจะพากลับมาอยู่ดี) */}
           {!forced && (
-            <Link href={isAdmin ? "/admin" : "/"} className="text-center text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">
+            <Link href={backHref} className="text-center text-sm font-semibold text-ink-soft underline-offset-4 hover:underline">
               {t("back")}
             </Link>
           )}

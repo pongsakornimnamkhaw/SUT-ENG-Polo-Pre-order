@@ -20,7 +20,8 @@
     "mainMenu": "เมนูหลัก",
     "login": "เข้าสู่ระบบ",
     "logout": "ออกจากระบบ",
-    "changePassword": "เปลี่ยนรหัสผ่าน"
+    "changePassword": "เปลี่ยนรหัสผ่าน",
+    "adminPanel": "ระบบหลังบ้าน"
   },
   "Footer": {
     "title": "สำนักวิชาวิศวกรรมศาสตร์",

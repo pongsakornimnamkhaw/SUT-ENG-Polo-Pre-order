@@ -4,7 +4,8 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS, withSuperAdminItem } from "@/components/AdminNav";
+import AdminNav, { getAdminNavItemsForRole } from "@/components/AdminNav";
+import type { UserPermissionRole } from "@/lib/permissions";
 import AdminCard from "@/components/AdminCard";
 import AdminOrderTable, {
   type AdminOrderHistoryItem,
@@ -101,7 +102,7 @@ function getOrderSlipMeta(order: AdminOrderRecord) {
 
 type AdminDashboardProps = {
   initialOrders: AdminOrderRecord[];
-  admin: { name: string; email: string; isSuperAdmin?: boolean };
+  admin: { name: string; email: string; permissionRole: UserPermissionRole };
 };
 
 export default function AdminDashboard({ initialOrders, admin }: AdminDashboardProps) {
@@ -178,20 +179,13 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
 
   const navItems = useMemo(
     () =>
-      withSuperAdminItem(DEFAULT_ADMIN_NAV_ITEMS, Boolean(admin.isSuperAdmin)).map((item) => {
-        if (item.id === "overview") return { ...item, badge: stats.pendingCount };
-        if (item.id === "pickup") {
-          return {
-            ...item,
-            badge: readyPickupCount,
-            badgeBgColor: "#F26522",
-            badgeTextColor: "#FFFFFF",
-          };
-        }
-        return item;
+      getAdminNavItemsForRole(admin.permissionRole, {
+        pending: stats.pendingCount,
+        ready: readyPickupCount,
       }),
-    [stats.pendingCount, readyPickupCount, admin.isSuperAdmin]
+    [stats.pendingCount, readyPickupCount, admin.permissionRole]
   );
+  const isSuperAdmin = admin.permissionRole === "super_admin";
 
   // รายการคำสั่งซื้อที่กำลังถูกเลือกแสดงใน AdminDetail
   const selectedOrder = useMemo(
@@ -421,8 +415,8 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
   const adminNav = (
     <AdminNav
       activeId="overview"
-      adminBadgeText={admin.isSuperAdmin ? "ระบบหลังบ้าน · Super Admin" : "ระบบหลังบ้าน · Admin"}
-      adminBadgeTone={admin.isSuperAdmin ? "gold" : "default"}
+      adminBadgeText={isSuperAdmin ? "ระบบหลังบ้าน · Super Admin" : "ระบบหลังบ้าน · Finance Admin"}
+      adminBadgeTone={isSuperAdmin ? "gold" : "default"}
       navItems={navItems}
       user={{ name: admin.name, email: admin.email, avatarInitial: admin.name.charAt(0), avatarBg: "#800020" }}
       // logoutHref ว่าง = ใช้ปุ่มแทนลิงก์ แล้วเรียก logout() บนเซิร์ฟเวอร์
@@ -471,7 +465,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
             <div className="relative h-9 w-[140px] shrink-0">
               <Image src="/ENGi Lettermark-TH-Burgundy.png" alt="สำนักวิชาวิศวกรรมศาสตร์ มทส." fill sizes="140px" className="object-contain object-left" priority />
             </div>
-            <span className={`truncate rounded-[6px] px-2 py-0.5 text-[12px] font-semibold ${admin.isSuperAdmin ? "bg-gold-soft text-gold-deep ring-1 ring-gold/60" : "bg-burgundy-tint text-burgundy"}`}>{admin.isSuperAdmin ? "Super Admin" : "Admin"}</span>
+            <span className={`truncate rounded-[6px] px-2 py-0.5 text-[12px] font-semibold ${isSuperAdmin ? "bg-gold-soft text-gold-deep ring-1 ring-gold/60" : "bg-burgundy-tint text-burgundy"}`}>{isSuperAdmin ? "Super Admin" : "Finance Admin"}</span>
           </div>
           <button
             type="button"
@@ -533,24 +527,27 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
             />
           </div>
 
-          {/* พื้นที่ Master-Detail: ตารางฝั่งซ้าย + แผงตรวจสอบสลิปฝั่งขวา */}
-          <div className="mt-8 flex flex-col xl:flex-row items-start gap-[5px] w-full">
-            {/* ตารางจัดการคำสั่งซื้อ (คลิกเลือกแถวเพื่อเปลี่ยนข้อมูลทางขวา) */}
-            <div className="flex-1 w-full min-w-0">
-              <AdminOrderTable
-                orders={orders}
-                selectedOrderId={selectedOrderId ?? undefined}
-                onSelectOrder={handleSelectOrder}
-              />
+          {/* พื้นที่ Master-Detail: ตารางฝั่งซ้าย + แผงตรวจสอบสลิปฝั่งขวา (ขอบล่างเสมอกันทุกสถานะบนจอ xl) */}
+          <div className="mt-8 flex flex-col xl:flex-row xl:items-stretch xl:min-h-[576px] gap-[5px] w-full">
+            {/* ตารางจัดการคำสั่งซื้อ (บนจอ xl ยืดความสูงให้เท่ากับแผงรายละเอียดด้านขวาพอดี) */}
+            <div className="relative flex-1 w-full min-w-0">
+              <div className="xl:absolute xl:inset-0 flex">
+                <AdminOrderTable
+                  orders={orders}
+                  selectedOrderId={selectedOrderId ?? undefined}
+                  onSelectOrder={handleSelectOrder}
+                  className="xl:h-full"
+                />
+              </div>
             </div>
 
             {/* แผงตรวจสอบสลิปฝั่งขวา (แสดงเฉพาะจอคอมพิวเตอร์ >= 1280px; จอเล็กกว่าใช้ Bottom Sheet ด้านล่าง) */}
             {selectedOrder && selectedMeta ? (
-              <div className="hidden xl:block w-[530px] 2xl:w-[550px] shrink-0 xl:sticky xl:top-6">
+              <div className="hidden xl:flex w-[530px] 2xl:w-[550px] shrink-0">
                 {renderAdminDetail(() => setSelectedOrderId(null))}
               </div>
             ) : (
-              <div className="hidden xl:flex box-border flex-col items-center justify-center p-[24px] gap-[12px] w-[530px] 2xl:w-[550px] min-h-[300px] bg-white border border-line rounded-[16px] text-center shadow-card shrink-0">
+              <div className="hidden xl:flex box-border flex-col items-center justify-center p-[24px] gap-[12px] w-[530px] 2xl:w-[550px] min-h-[576px] bg-white border border-line rounded-[16px] text-center shadow-card shrink-0">
                 <div className="w-12 h-12 rounded-full bg-burgundy-tint text-burgundy flex items-center justify-center">
                   <svg
                     width="22"

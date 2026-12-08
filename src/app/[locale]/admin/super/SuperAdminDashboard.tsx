@@ -4,13 +4,14 @@
 // ข้อมูลมาจาก page.tsx (เซิร์ฟเวอร์) เมื่อบันทึกสำเร็จ server action สั่ง revalidate แล้วหน้าจะได้ข้อมูลใหม่เอง
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import AdminNav, { DEFAULT_ADMIN_NAV_ITEMS, withSuperAdminItem } from "@/components/AdminNav";
+import AdminNav, { getAdminNavItemsForRole } from "@/components/AdminNav";
 import Status from "@/components/Status";
 import Button from "@/components/Button";
 import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
 import { logout } from "@/server/actions/auth";
 import {
+  changeAdminScope,
   createAdmin,
   removeAdmin,
   updateOrderAsSuperAdmin,
@@ -19,6 +20,7 @@ import {
 } from "@/server/actions/super-admin";
 import type { AdminAccountRow, AdminLogRow, EditableOrderRow, SuperAdminData } from "@/server/queries/super-admin";
 import type { AdminAction } from "@/server/db/schema";
+import type { AdminScope } from "@/lib/permissions";
 import { MAX_QUANTITY, MIN_QUANTITY, SIZES, type Size } from "@/lib/pricing";
 import { getOrderWindowState, toBangkokDateTimeLocal, type OrderWindow, type OrderWindowState } from "@/lib/order-window";
 
@@ -40,6 +42,7 @@ const ACTION_LABEL: Record<AdminAction, string> = {
   order_shipped: "จัดส่งพัสดุ",
   admin_created: "สร้างแอดมิน",
   admin_removed: "ถอนสิทธิ์แอดมิน",
+  admin_role_changed: "เปลี่ยนสิทธิ์แอดมิน",
   order_edited: "แก้ไขคำสั่งซื้อ",
   order_window_changed: "ตั้งรอบการจอง",
 };
@@ -51,8 +54,19 @@ const ACTION_TONE: Record<AdminAction, string> = {
   order_shipped: "bg-[#EAF1FB] text-[#1F4E99]",
   admin_created: "bg-burgundy-tint text-burgundy",
   admin_removed: "bg-[#FCE8E6] text-[#B42318]",
+  admin_role_changed: "bg-burgundy-tint text-burgundy",
   order_edited: "bg-[#FFF2D9] text-[#9A5B00]",
   order_window_changed: "bg-[#EAF1FB] text-[#1F4E99]",
+};
+
+const SCOPE_LABEL: Record<AdminScope, string> = {
+  finance: "Finance Admin (ภาพรวม)",
+  pickup: "Pickup Admin (รับเสื้อ/จัดส่ง)",
+};
+
+const SCOPE_SHORT_LABEL: Record<AdminScope, string> = {
+  finance: "Finance Admin",
+  pickup: "Pickup Admin",
 };
 
 const FIELD_LABEL: Record<string, string> = {
@@ -69,6 +83,7 @@ const CREATE_ERROR: Record<NonNullable<CreateAdminFormState["error"]>, string> =
   nameTooLong: "ชื่อยาวเกินไป (ไม่เกิน 100 ตัวอักษร)",
   invalidEmail: "รูปแบบอีเมลไม่ถูกต้อง",
   passwordLength: "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร",
+  invalidScope: "กรุณาเลือกประเภทสิทธิ์แอดมิน",
   emailTaken: "อีเมลนี้มีบัญชีอยู่แล้ว",
   failed: "สร้างบัญชีไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
 };
@@ -126,9 +141,11 @@ function describeLog(log: AdminLogRow): string {
         ? `จัดส่งพัสดุแล้ว (เลขพัสดุ ${d.trackingNumber ?? "—"})`
         : "ยกเลิกสถานะจัดส่งพัสดุ";
     case "admin_created":
-      return `สร้างบัญชี ${d.targetName ?? ""} (${d.targetEmail ?? "—"})`;
+      return `สร้างบัญชี ${d.targetName ?? ""} (${d.targetEmail ?? "—"})${d.adminScope ? ` · ${SCOPE_SHORT_LABEL[d.adminScope]}` : ""}`;
     case "admin_removed":
       return `ถอนสิทธิ์ ${d.targetName ?? ""} (${d.targetEmail ?? "—"})`;
+    case "admin_role_changed":
+      return `เปลี่ยนสิทธิ์ ${d.targetName ?? ""} (${d.targetEmail ?? "—"}): ${d.fromScope ? SCOPE_SHORT_LABEL[d.fromScope] : "—"} → ${d.toScope ? SCOPE_SHORT_LABEL[d.toScope] : "—"}`;
     case "order_edited":
       return Object.entries(d.changes ?? {})
         .map(([field, c]) => `${FIELD_LABEL[field] ?? field}: ${formatChangeValue(field, c.from)} → ${formatChangeValue(field, c.to)}`)
@@ -176,6 +193,8 @@ function AdminsTab({ admins, currentAdminId }: { admins: AdminAccountRow[]; curr
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [isRemoving, startRemoving] = useTransition();
+  const [changingScopeId, setChangingScopeId] = useState<string | null>(null);
+  const [, startChangingScope] = useTransition();
 
   // สร้างสำเร็จ → ล้างฟอร์ม (state เปลี่ยนเป็นออบเจกต์ใหม่ทุกครั้งที่ส่งฟอร์ม)
   useEffect(() => {
@@ -197,6 +216,18 @@ function AdminsTab({ admins, currentAdminId }: { admins: AdminAccountRow[]; curr
     });
   }
 
+  function handleScopeChange(userId: string, nextScope: AdminScope) {
+    setRemoveError(null);
+    setChangingScopeId(userId);
+    startChangingScope(async () => {
+      const result = await changeAdminScope(userId, nextScope);
+      setChangingScopeId(null);
+      if (!result.ok) {
+        setRemoveError(REMOVE_ERROR[result.error] ?? "เปลี่ยนสิทธิ์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+      }
+    });
+  }
+
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[400px_minmax(0,1fr)] gap-6 items-start">
       {/* ฟอร์มสร้างบัญชี */}
@@ -214,6 +245,17 @@ function AdminsTab({ admins, currentAdminId }: { admins: AdminAccountRow[]; curr
           <label className="flex flex-col gap-1.5">
             <span className={labelClass}>อีเมล</span>
             <input name="email" type="email" required defaultValue={state.values?.email} className={inputClass} placeholder="name@sut.ac.th" />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className={labelClass}>ประเภทสิทธิ์แอดมิน</span>
+            <select
+              name="adminScope"
+              defaultValue={state.values?.adminScope ?? "finance"}
+              className={`${inputClass} cursor-pointer`}
+            >
+              <option value="finance">{SCOPE_LABEL.finance}</option>
+              <option value="pickup">{SCOPE_LABEL.pickup}</option>
+            </select>
           </label>
           <div className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between">
@@ -290,8 +332,18 @@ function AdminsTab({ admins, currentAdminId }: { admins: AdminAccountRow[]; curr
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
                       <span className="truncate">{a.fullName}</span>
-                      {a.isSuperAdmin && (
-                        <span className="rounded-full bg-gold-soft px-2 py-0.5 font-heading text-[11px] font-semibold text-gold-deep ring-1 ring-gold/60">Super Admin</span>
+                      {a.isSuperAdmin ? (
+                        <span className="rounded-full bg-gold-soft px-2 py-0.5 font-heading text-[11px] font-semibold text-gold-deep ring-1 ring-gold/60">
+                          Super Admin
+                        </span>
+                      ) : a.adminScope === "pickup" ? (
+                        <span className="rounded-full bg-[#EAF1FB] px-2 py-0.5 font-heading text-[11px] font-semibold text-[#1F4E99] ring-1 ring-[#CBDCF3]">
+                          Pickup Admin
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-burgundy-tint px-2 py-0.5 font-heading text-[11px] font-semibold text-burgundy">
+                          Finance Admin
+                        </span>
                       )}
                       {isSelf && <span className="text-[13px] font-medium text-ink-faint">(คุณ)</span>}
                     </p>
@@ -310,7 +362,7 @@ function AdminsTab({ admins, currentAdminId }: { admins: AdminAccountRow[]; curr
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2 sm:w-[190px] sm:justify-end">
+                <div className="flex flex-wrap shrink-0 items-center gap-2 sm:w-[270px] sm:justify-end">
                   {a.isSuperAdmin || isSelf ? (
                     <span className="text-[13px] text-ink-faint">—</span>
                   ) : isConfirming ? (
@@ -333,13 +385,26 @@ function AdminsTab({ admins, currentAdminId }: { admins: AdminAccountRow[]; curr
                       </button>
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmId(a.id)}
-                      className="h-9 rounded-[8px] border border-line px-3 font-heading text-[13px] font-semibold text-[#B42318] hover:border-[#F5C2C0] hover:bg-[#FCE8E6] cursor-pointer"
-                    >
-                      ถอนสิทธิ์
-                    </button>
+                    <>
+                      <select
+                        aria-label={`เปลี่ยนสิทธิ์ของ ${a.fullName}`}
+                        value={a.adminScope === "pickup" ? "pickup" : "finance"}
+                        disabled={changingScopeId === a.id || isRemoving}
+                        onChange={(e) => handleScopeChange(a.id, e.target.value as AdminScope)}
+                        className="h-9 rounded-[8px] border border-line bg-white px-2.5 text-[13px] font-medium text-ink hover:border-line-strong disabled:opacity-60 cursor-pointer"
+                      >
+                        <option value="finance">Finance Admin</option>
+                        <option value="pickup">Pickup Admin</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmId(a.id)}
+                        disabled={changingScopeId === a.id}
+                        className="h-9 rounded-[8px] border border-line px-3 font-heading text-[13px] font-semibold text-[#B42318] hover:border-[#F5C2C0] hover:bg-[#FCE8E6] disabled:opacity-60 cursor-pointer"
+                      >
+                        ถอนสิทธิ์
+                      </button>
+                    </>
                   )}
                 </div>
               </li>
@@ -918,7 +983,7 @@ export default function SuperAdminDashboard({
       activeId="super"
       adminBadgeText="ระบบหลังบ้าน · Super Admin"
       adminBadgeTone="gold"
-      navItems={withSuperAdminItem(DEFAULT_ADMIN_NAV_ITEMS, true).map((item) => ({ ...item, badge: undefined }))}
+      navItems={getAdminNavItemsForRole("super_admin")}
       user={{ name: admin.name, email: admin.email, avatarInitial: admin.name.charAt(0), avatarBg: "#800020" }}
       logoutHref=""
       onLogout={() => startTransition(() => logout())}

@@ -4,6 +4,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 import { requireSuperAdmin } from "@/server/auth/session";
 import type { AdminAction, AdminLogDetails, Order } from "@/server/db/schema";
+import type { AdminScope } from "@/lib/permissions";
 import { getOrderWindow } from "@/server/services/order-window";
 import type { OrderWindow } from "@/lib/order-window";
 
@@ -14,6 +15,7 @@ export type AdminAccountRow = {
   id: string;
   fullName: string;
   email: string;
+  adminScope: AdminScope | null;
   isSuperAdmin: boolean;
   createdAtIso: string;
   /** จำนวนรายการที่แอดมินคนนี้เคยทำ */
@@ -64,6 +66,7 @@ export async function getSuperAdminData(): Promise<SuperAdminData> {
         id: users.id,
         fullName: users.fullName,
         email: users.email,
+        adminScope: users.adminScope,
         isSuperAdmin: users.isSuperAdmin,
         createdAt: users.createdAt,
         // เขียนชื่อตารางกำกับเอง: query ที่มีตารางเดียว drizzle จะตัดชื่อตารางออกจาก ${users.id}
@@ -117,6 +120,7 @@ export async function getSuperAdminData(): Promise<SuperAdminData> {
       id: a.id,
       fullName: a.fullName,
       email: a.email,
+      adminScope: a.adminScope,
       isSuperAdmin: a.isSuperAdmin,
       createdAtIso: a.createdAt.toISOString(),
       logCount: Number(a.logCount) || 0,

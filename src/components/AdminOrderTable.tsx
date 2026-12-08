@@ -620,8 +620,8 @@ export default function AdminOrderTable({
         </div>
       </div>
 
-      {/* 3. Table Rows Body (Height: 408px พอดี 6 แถว และเลื่อนด้วยลูกกลิ้งเมาส์เมื่อมีเกิน 6 รายการ) */}
-      <div className="flex flex-col w-full flex-1 h-[408px] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-line [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-burgundy/40">
+      {/* 3. Table Rows Body (ยืดเต็มพื้นที่ที่เหลือระหว่างหัวตารางกับท้ายตาราง และเลื่อนด้วยลูกกลิ้งเมาส์เมื่อมีรายการเกินพื้นที่) */}
+      <div className="flex flex-col w-full flex-1 min-h-0 overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-line [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-burgundy/40">
         {filteredOrders.length > 0 ? (
           filteredOrders.map((order) => {
             const isRowHighlighted = activeSelectedId

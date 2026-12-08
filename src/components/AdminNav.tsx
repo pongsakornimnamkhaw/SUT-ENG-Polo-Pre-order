@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
+import type { UserPermissionRole } from "@/lib/permissions";
 
 export interface AdminNavItem {
   id: string;
@@ -34,8 +34,8 @@ export interface AdminNavProps {
 
   /** Badge text below the logo */
   adminBadgeText?: React.ReactNode;
-  /** สีของป้ายบทบาท: "default" = ชมพูเลือดหมู (แอดมิน), "gold" = ทอง (super admin) */
-  adminBadgeTone?: "default" | "gold";
+  /** สีของป้ายบทบาท: "default" = เลือดหมูอ่อน (Finance Admin), "pickup" = น้ำเงินอ่อน (Pickup Admin), "gold" = ทอง (Super Admin) */
+  adminBadgeTone?: "default" | "pickup" | "gold";
 
   /** Navigation items list */
   navItems?: AdminNavItem[];
@@ -160,6 +160,33 @@ export function withSuperAdminItem(items: AdminNavItem[], isSuperAdmin: boolean)
   return isSuperAdmin ? [...items, SUPER_ADMIN_NAV_ITEM] : items;
 }
 
+/** คืนรายการเมนู Sidebar เฉพาะหน้าที่สิทธิ์นั้นเข้าถึงได้ */
+export function getAdminNavItemsForRole(
+  permissionRole: UserPermissionRole,
+  counts: { pending?: number; ready?: number } = {},
+): AdminNavItem[] {
+  const overviewItem: AdminNavItem = {
+    ...DEFAULT_ADMIN_NAV_ITEMS[0],
+    badge: counts.pending,
+    isActive: undefined,
+  };
+  const pickupItem: AdminNavItem = {
+    ...DEFAULT_ADMIN_NAV_ITEMS[1],
+    badge: counts.ready,
+    badgeBgColor: "#F26522",
+    badgeTextColor: "#FFFFFF",
+    isActive: undefined,
+  };
+
+  if (permissionRole === "super_admin") {
+    return [overviewItem, pickupItem, SUPER_ADMIN_NAV_ITEM];
+  }
+  if (permissionRole === "pickup_admin") {
+    return [pickupItem];
+  }
+  return [overviewItem];
+}
+
 // รายการเมนูเริ่มต้น (เหลือเฉพาะ ภาพรวม พร้อม Badge จำนวนสลิป และการรับเสื้อ)
 export const DEFAULT_ADMIN_NAV_ITEMS: AdminNavItem[] = [
   {
@@ -245,15 +272,23 @@ export default function AdminNav({
         )}
 
         {/* Admin Badge Frame (Padding 3px 8px, BG #F7E9EC, Radius 6px) */}
-        {/* ป้ายบทบาท: แอดมินทั่วไป = ชมพูเลือดหมู / super admin = ทอง (ให้รู้ทันทีว่าใช้สิทธิ์สูงสุดอยู่) */}
+        {/* ป้ายบทบาท: Finance Admin = เลือดหมูอ่อน / Pickup Admin = น้ำเงินอ่อน / Super Admin = ทอง */}
         <div
           className={`flex flex-row items-center px-[8px] py-[3px] w-fit h-[26px] rounded-[6px] shrink-0 ${
-            adminBadgeTone === "gold" ? "bg-gold-soft ring-1 ring-gold/60" : "bg-burgundy-tint"
+            adminBadgeTone === "gold"
+              ? "bg-gold-soft ring-1 ring-gold/60"
+              : adminBadgeTone === "pickup"
+                ? "bg-[#EAF1FB] ring-1 ring-[#CBDCF3]"
+                : "bg-burgundy-tint"
           }`}
         >
           <span
             className={`font-sans font-semibold text-[12px] leading-[20px] whitespace-nowrap ${
-              adminBadgeTone === "gold" ? "text-gold-deep" : "text-burgundy"
+              adminBadgeTone === "gold"
+                ? "text-gold-deep"
+                : adminBadgeTone === "pickup"
+                  ? "text-[#1F4E99]"
+                  : "text-burgundy"
             }`}
           >
             {adminBadgeText}
@@ -362,6 +397,21 @@ export default function AdminNav({
           )}
         </div>
       </div>
+
+      {/* สลับไปฝั่งนักศึกษา (สั่งจองเสื้อ / คำสั่งซื้อของฉัน) */}
+      <Link
+        href="/"
+        className="flex flex-row items-center pt-[8px] pl-[12px] gap-[10px] h-[31px] shrink-0 text-ink-soft hover:text-burgundy transition-colors no-underline"
+      >
+        <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center text-current">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V20h14V9.5" />
+            <path d="M9.5 20v-6h5v6" />
+          </svg>
+        </span>
+        <span className="font-sans font-medium text-[14px] leading-[23px] text-current">หน้าสั่งจอง (นักศึกษา)</span>
+      </Link>
 
       {/* เปลี่ยนรหัสผ่าน (เส้นทางเดียวกับหน้าของนักศึกษา) */}
       <Link

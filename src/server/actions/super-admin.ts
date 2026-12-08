@@ -8,9 +8,12 @@ import { requireSuperAdmin } from "@/server/auth/session";
 import {
   createAdminAccount,
   removeAdminAccess,
+  updateAdminScope,
   type CreateAdminError,
   type RemoveAdminResult,
+  type UpdateAdminScopeResult,
 } from "@/server/services/admin-accounts";
+import type { AdminScope } from "@/lib/permissions";
 import { editOrder, type EditOrderInput, type EditOrderResult } from "@/server/services/order-edit";
 import { setOrderWindow } from "@/server/services/order-window";
 import { parseBangkokDateTimeLocal } from "@/lib/order-window";
@@ -19,7 +22,7 @@ export type CreateAdminFormState = {
   ok?: boolean;
   error?: CreateAdminError | "failed";
   /** ค่าที่กรอกไว้ ใส่กลับลงฟอร์มเมื่อมีข้อผิดพลาด (ไม่รวมรหัสผ่าน) */
-  values?: { fullName: string; email: string };
+  values?: { fullName: string; email: string; adminScope: string };
 };
 
 /** สร้างบัญชีแอดมินใหม่ (ใช้กับ useActionState ในฟอร์ม) */
@@ -29,12 +32,15 @@ export async function createAdmin(_prev: CreateAdminFormState, formData: FormDat
   const values = {
     fullName: String(formData.get("fullName") ?? ""),
     email: String(formData.get("email") ?? ""),
+    adminScope: String(formData.get("adminScope") ?? "finance"),
   };
   try {
     const db = await getDb();
     const result = await createAdminAccount(db, {
       actor,
-      ...values,
+      fullName: values.fullName,
+      email: values.email,
+      adminScope: values.adminScope as AdminScope,
       password: String(formData.get("password") ?? ""),
     });
     if (!result.ok) return { error: result.error, values };
@@ -43,6 +49,23 @@ export async function createAdmin(_prev: CreateAdminFormState, formData: FormDat
   } catch (error) {
     console.error("createAdmin failed", error);
     return { error: "failed", values };
+  }
+}
+
+/** เปลี่ยนขอบเขตสิทธิ์ของแอดมินทั่วไป (finance ↔ pickup) */
+export async function changeAdminScope(
+  userId: string,
+  adminScope: AdminScope,
+): Promise<UpdateAdminScopeResult | { ok: false; error: "failed" }> {
+  const actor = await requireSuperAdmin();
+  try {
+    const db = await getDb();
+    const result = await updateAdminScope(db, { actor, userId, adminScope });
+    if (result.ok && result.changed) revalidatePath("/[locale]/admin", "layout");
+    return result;
+  } catch (error) {
+    console.error("changeAdminScope failed", error);
+    return { ok: false, error: "failed" };
   }
 }
 

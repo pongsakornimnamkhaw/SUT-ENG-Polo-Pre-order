@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/server/db";
 import { adminLogs, orders } from "@/server/db/schema";
-import { requireAdmin } from "@/server/auth/session";
+import { requireFinanceAdmin, requirePickupAdmin } from "@/server/auth/session";
 import { MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
 import { SHIPPING_FEE, UNIT_PRICE } from "@/lib/pricing";
 import {
@@ -20,7 +20,12 @@ import {
 } from "../../../test/helpers/test-db";
 
 // orders.ts มีฟังก์ชันที่ต้องล็อกอิน (ใช้ cookie ของ Next.js) จึงใช้ของปลอมแทนในเทสต์
-vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn(), requireAdmin: vi.fn() }));
+vi.mock("@/server/auth/session", () => ({
+  requireUser: vi.fn(),
+  requireAdmin: vi.fn(),
+  requireFinanceAdmin: vi.fn(),
+  requirePickupAdmin: vi.fn(),
+}));
 
 // ให้ Server Action ใช้ฐานข้อมูลเทสต์แทนฐานข้อมูลจริง
 const testDb = vi.hoisted(() => ({ current: undefined as Database | undefined }));
@@ -120,12 +125,24 @@ describe("setOrderStatus", () => {
   }, 30_000);
 
   function loginAs(id: string) {
-    vi.mocked(requireAdmin).mockResolvedValue({
+    vi.mocked(requireFinanceAdmin).mockResolvedValue({
       id,
       fullName: "เจ้าหน้าที่ทดสอบ",
       email: "staff@example.com",
       studentId: null,
       role: "admin",
+      adminScope: "finance",
+      isSuperAdmin: false,
+      mustChangePassword: false,
+      emailVerified: true,
+    });
+    vi.mocked(requirePickupAdmin).mockResolvedValue({
+      id,
+      fullName: "เจ้าหน้าที่ทดสอบ",
+      email: "staff@example.com",
+      studentId: null,
+      role: "admin",
+      adminScope: "pickup",
       isSuperAdmin: false,
       mustChangePassword: false,
       emailVerified: true,
