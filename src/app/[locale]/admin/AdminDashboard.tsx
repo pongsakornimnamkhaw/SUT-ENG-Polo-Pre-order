@@ -486,10 +486,10 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-line">
             <div className="flex flex-col gap-1">
               <h1 className="font-heading font-semibold text-[24px] sm:text-[28px] leading-[32px] sm:leading-[36px] text-ink">
-                หน้าจัดการสำหรับเจ้าหน้าที่
+                ตรวจสลิปและการชำระเงิน
               </h1>
               <p className="font-sans text-[15px] leading-[24px] text-ink-soft">
-                ภาพรวมระบบและการสั่งจองเสื้อโปโล สำนักวิชาวิศวกรรมศาสตร์ มทส.
+                ตรวจสอบหลักฐานการโอนเงิน อนุมัติคำสั่งซื้อ และดูยอดสั่งจองเสื้อโปโล สำนักวิชาวิศวกรรมศาสตร์ มทส.
               </p>
             </div>
 

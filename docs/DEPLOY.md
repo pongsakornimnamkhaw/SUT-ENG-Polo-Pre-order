@@ -124,7 +124,7 @@ server {
 1. เจ้าหน้าที่สมัครสมาชิกผ่านหน้าเว็บตามปกติ (`/th/register`)
 2. ผู้ดูแลเซิร์ฟเวอร์รันคำสั่ง:
    ```bash
-   npm run admin:make -- อีเมลของเจ้าหน้าที่ --finance   # Finance Admin (หน้าภาพรวม + Excel)
+   npm run admin:make -- อีเมลของเจ้าหน้าที่ --finance   # Finance Admin (หน้าตรวจสลิป + Excel)
    npm run admin:make -- อีเมลของเจ้าหน้าที่ --pickup    # Pickup Admin (หน้ารับเสื้อ / จัดส่ง)
    ```
    หรือใช้ SQL: `UPDATE users SET role = 'admin', admin_scope = 'finance' WHERE email = 'อีเมล';`

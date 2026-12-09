@@ -59,8 +59,8 @@ export interface AdminNavProps {
   className?: string;
 }
 
-/** 1. Grid Icon (ภาพรวม) */
-function GridIcon({ className = "w-[20px] h-[20px]" }: { className?: string }) {
+/** 1. Receipt Check Icon (ตรวจสลิป) */
+function ReceiptCheckIcon({ className = "w-[20px] h-[20px]" }: { className?: string }) {
   return (
     <svg
       width="20"
@@ -74,10 +74,9 @@ function GridIcon({ className = "w-[20px] h-[20px]" }: { className?: string }) {
       className={className}
       aria-hidden="true"
     >
-      <rect x="3" y="3" width="7" height="7" rx="1.5" />
-      <rect x="14" y="3" width="7" height="7" rx="1.5" />
-      <rect x="14" y="14" width="7" height="7" rx="1.5" />
-      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      <path d="m9 15 2 2 4-4" />
     </svg>
   );
 }
@@ -187,13 +186,13 @@ export function getAdminNavItemsForRole(
   return [overviewItem];
 }
 
-// รายการเมนูเริ่มต้น (เหลือเฉพาะ ภาพรวม พร้อม Badge จำนวนสลิป และการรับเสื้อ)
+// รายการเมนูเริ่มต้น (ตรวจสลิป พร้อม Badge จำนวนสลิปรอตรวจ และรับเสื้อ / จัดส่ง)
 export const DEFAULT_ADMIN_NAV_ITEMS: AdminNavItem[] = [
   {
     id: "overview",
-    label: "ภาพรวม",
+    label: "ตรวจสลิป",
     href: "/admin",
-    icon: <GridIcon />,
+    icon: <ReceiptCheckIcon />,
     badge: 12,
     badgeBgColor: "#F26522",
     badgeTextColor: "#FFFFFF",

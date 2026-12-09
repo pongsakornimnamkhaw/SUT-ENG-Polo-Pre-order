@@ -60,7 +60,7 @@ const ACTION_TONE: Record<AdminAction, string> = {
 };
 
 const SCOPE_LABEL: Record<AdminScope, string> = {
-  finance: "Finance Admin (ภาพรวม)",
+  finance: "Finance Admin (ตรวจสลิป)",
   pickup: "Pickup Admin (รับเสื้อ/จัดส่ง)",
 };
 
