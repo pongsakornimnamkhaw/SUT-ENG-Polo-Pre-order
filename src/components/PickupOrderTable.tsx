@@ -287,7 +287,7 @@ export default function PickupOrderTable({
           เลขที่
         </div>
         <div className="flex-1 min-w-0 font-sans font-semibold text-[12px] leading-[20px] text-ink-soft">
-          นักศึกษา (รหัส / อีเมล)
+          ผู้สั่งซื้อ (รหัส / อีเมล)
         </div>
         <div className="hidden sm:block w-[68px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-ink-soft">
           ไซซ์

@@ -266,4 +266,16 @@ describe("buildOrdersWorkbook", () => {
     const wb = await load(await buildOrdersWorkbook([row]));
     expect(wb.getWorksheet("คำสั่งซื้อ")!.getRow(2).getCell(16).value).toBe("xyz");
   });
+
+  it("บุคคลภายนอก (studentId = null) → แสดง 'บุคคลภายนอก' ในคอลัมน์รหัสนักศึกษา", async () => {
+    const externalRow: OrderExportRow = {
+      ...verified,
+      orderNumber: "ENG-000099",
+      studentId: null,
+      fullName: "สมศักดิ์ บุคคลภายนอก",
+      email: "guest@gmail.com",
+    };
+    const wb = await load(await buildOrdersWorkbook([externalRow]));
+    expect(wb.getWorksheet("คำสั่งซื้อ")!.getRow(2).getCell(3).value).toBe("บุคคลภายนอก");
+  });
 });

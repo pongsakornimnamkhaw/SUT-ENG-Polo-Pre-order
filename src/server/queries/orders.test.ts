@@ -94,4 +94,47 @@ describe("getMyOrders", () => {
       toStatus: "rejected",
     });
   });
+
+  it("getAllOrdersForAdmin คืน studentId = 'บุคคลภายนอก' และ isExternal = true สำหรับผู้ใช้ที่ไม่มีรหัสนักศึกษา", async () => {
+    const [guest] = await testDb.current!
+      .insert(schema.users)
+      .values({
+        fullName: "สมปอง บุคคลภายนอก",
+        studentId: null,
+        email: "guest-query@gmail.com",
+        emailVerifiedAt: new Date(),
+      })
+      .returning({ id: schema.users.id });
+
+    await testDb.current!.insert(schema.orders).values({
+      orderNumber: "ENG-EXT-001",
+      userId: guest.id,
+      size: "L",
+      quantity: 1,
+      unitPrice: 300,
+      totalAmount: 300,
+    });
+
+    vi.mocked(requireAdmin).mockResolvedValue({
+      id: adminId,
+      fullName: "เจ้าหน้าที่ทดสอบ",
+      email: "staff@example.com",
+      studentId: null,
+      role: "admin",
+      adminScope: "finance",
+      isSuperAdmin: false,
+      mustChangePassword: false,
+      emailVerified: true,
+    });
+
+    const rows = await getAllOrdersForAdmin();
+    const guestOrder = rows.find((r) => r.orderNumber === "ENG-EXT-001");
+    expect(guestOrder).toBeDefined();
+    expect(guestOrder?.studentId).toBe("บุคคลภายนอก");
+    expect(guestOrder?.isExternal).toBe(true);
+    expect(guestOrder?.studentEmail).toBe("guest-query@gmail.com");
+
+    const studentOrder = rows.find((r) => r.orderNumber === "ENG-000001");
+    expect(studentOrder?.isExternal).toBe(false);
+  });
 });

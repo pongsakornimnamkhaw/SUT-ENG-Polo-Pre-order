@@ -32,7 +32,8 @@
     "address": "Institute of Engineering\nAcademic Building 1\nSuranaree University of Technology\n\n111 University Avenue, Suranari Subdistrict\nMueang Nakhon Ratchasima District\nNakhon Ratchasima Province, 30000\nTHAILAND",
     "copyright": "© 2026 Institute of Engineering, SUT",
     "addressTitle": "Address",
-    "menuTitle": "Menu"
+    "menuTitle": "Menu",
+    "privacyNotice": "Privacy Notice (PDPA)"
   },
   "Polo": {
     "name": "Institute of Engineering Polo",
@@ -129,16 +130,23 @@
   "Register": {
     "title": "Sign up",
     "subtitle": "Please fill in your details accurately so we can contact you about pickup",
+    "applicantTypeLabel": "Applicant type",
+    "typeStudent": "SUT Student",
+    "typeExternal": "External / Guest",
+    "externalHint": "For staff, alumni, or guests without a student ID (sign in with your email)",
     "fullName": "Full name",
     "fullNamePlaceholder": "Somchai Jaidee",
     "studentId": "Student ID",
     "phone": "Phone number",
     "email": "Email",
+    "emailPlaceholderExternal": "name@example.com",
     "password": "Password",
     "passwordPlaceholder": "At least 8 characters",
     "confirmPassword": "Confirm password",
     "confirmPlaceholder": "Type your password again",
     "consent": "I agree that this information is used only for delivery and order-related contact",
+    "consentPrefix": "I agree to the collection and use of my personal data for pre-order processing, delivery, and order contact under the",
+    "readPdpa": "Privacy Notice (PDPA)",
     "submit": "Sign up",
     "haveAccount": "Already have an account?",
     "login": "Sign in",
@@ -454,5 +462,12 @@
     "wrongEmail": "Wrong email? Cancel this registration and sign up again",
     "cancelling": "Cancelling...",
     "logoutLater": "Sign out (verify later)"
+  },
+  "PdpaModal": {
+    "close": "Close",
+    "accept": "I understand and accept",
+    "openFullPage": "Open full page",
+    "backToHome": "Back to home",
+    "backToRegister": "Go to sign up"
   }
 }

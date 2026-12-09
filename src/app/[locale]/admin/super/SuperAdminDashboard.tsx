@@ -574,7 +574,7 @@ function EditOrderDialog({ order, onClose }: { order: EditableOrderRow; onClose:
             <h2 id="edit-order-title" className="font-heading text-[22px] font-bold text-burgundy">{order.orderNumber}</h2>
             <p className="mt-0.5 text-[14px] text-ink-soft">
               {order.studentName}
-              {order.studentId && <span className="text-ink-faint"> · {order.studentId}</span>}
+              <span className="text-ink-faint"> · {order.studentId ?? "บุคคลภายนอก"}</span>
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="ปิด" className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface-sunken hover:text-ink cursor-pointer">
@@ -694,7 +694,7 @@ function OrdersTab({ orders }: { orders: EditableOrderRow[] }) {
       (o) =>
         o.orderNumber.toLowerCase().includes(q) ||
         o.studentName.toLowerCase().includes(q) ||
-        (o.studentId ?? "").toLowerCase().includes(q)
+        (o.studentId ?? "บุคคลภายนอก").toLowerCase().includes(q)
     );
   }, [orders, query]);
 
@@ -731,7 +731,7 @@ function OrdersTab({ orders }: { orders: EditableOrderRow[] }) {
                 </div>
                 <p className="mt-1 truncate text-[14px] text-ink">
                   {o.studentName}
-                  {o.studentId && <span className="text-ink-faint"> · {o.studentId}</span>}
+                  <span className="text-ink-faint"> · {o.studentId ?? "บุคคลภายนอก"}</span>
                 </p>
                 <p className="mt-0.5 font-heading text-[13px] text-ink-soft">
                   {o.size} × {o.quantity} · {o.totalAmount.toLocaleString("th-TH")} บาท
@@ -754,7 +754,7 @@ function OrdersTab({ orders }: { orders: EditableOrderRow[] }) {
             <thead className="bg-surface-sunken text-left text-[13px] text-ink-soft">
               <tr>
                 <th scope="col" className="px-5 py-3 font-semibold">คำสั่งซื้อ</th>
-                <th scope="col" className="px-4 py-3 font-semibold">นักศึกษา</th>
+                <th scope="col" className="px-4 py-3 font-semibold">ผู้สั่งซื้อ</th>
                 <th scope="col" className="px-4 py-3 font-semibold">ไซซ์ × จำนวน</th>
                 <th scope="col" className="px-4 py-3 font-semibold text-right">ยอด</th>
                 <th scope="col" className="px-4 py-3 font-semibold">สถานะ</th>
@@ -767,7 +767,7 @@ function OrdersTab({ orders }: { orders: EditableOrderRow[] }) {
                   <td className="px-5 py-3.5 font-heading font-semibold text-ink">{o.orderNumber}</td>
                   <td className="px-4 py-3.5">
                     <p className="text-ink">{o.studentName}</p>
-                    {o.studentId && <p className="text-[12px] text-ink-faint">{o.studentId}</p>}
+                    <p className="text-[12px] text-ink-faint">{o.studentId ?? "บุคคลภายนอก"}</p>
                   </td>
                   <td className="px-4 py-3.5 font-heading text-ink">{o.size} × {o.quantity}</td>
                   <td className="px-4 py-3.5 text-right font-heading text-ink">{o.totalAmount.toLocaleString("th-TH")}</td>

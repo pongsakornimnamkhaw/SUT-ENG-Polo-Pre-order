@@ -137,6 +137,7 @@ export default function PickupDetail({
         studentName={order.studentName}
         studentId={order.studentId}
         studentEmail={order.studentEmail}
+        isExternal={order.isExternal}
       />
 
       {/* 3. Visual Shirt Size Pick Box */}

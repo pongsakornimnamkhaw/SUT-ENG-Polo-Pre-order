@@ -46,11 +46,12 @@ export default function Footer({
   const tNav = useTranslations("Header");
   // ที่อยู่แบ่ง 2 กลุ่มด้วยบรรทัดว่าง: กลุ่มแรก = หน่วยงาน/อาคาร, กลุ่มหลัง = ที่อยู่ไปรษณีย์
   const [orgLines = "", postalLines = ""] = (address ?? t("address")).split("\n\n");
-  // ลิงก์เมนูหลัก (ชุดเดียวกับ Header)
+  // ลิงก์เมนูหลัก (ชุดเดียวกับ Header + ประกาศความเป็นส่วนตัว PDPA)
   const navLinks = [
     { href: "/", label: tNav("home") },
     { href: "/order/size", label: tNav("order") },
     { href: "/orders", label: tNav("myOrders") },
+    { href: "/privacy", label: t("privacyNotice") },
   ];
 
   return (

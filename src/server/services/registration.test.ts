@@ -324,6 +324,104 @@ describe("registerStudentAccount", () => {
     expect(await db.select().from(users).where(eq(users.id, unverifiedRow.id))).toHaveLength(1);
     expect(await db.select().from(users).where(eq(users.id, verifiedRow.id))).toHaveLength(1);
   });
+
+  it("บุคคลภายนอก (studentId = null): สมัครพร้อมกันหลายคนได้ไม่ชน UNIQUE และซ้ำอีเมลที่ยืนยันแล้ว → duplicate", async () => {
+    const now = new Date("2026-12-09T10:00:00Z");
+    const ext1 = await registerStudentAccount(db, {
+      fullName: "บุคคลภายนอก 1",
+      studentId: null,
+      phone: "0890000001",
+      email: "external1@gmail.com",
+      passwordHash: "hash-ext-1",
+      requireEmailVerification: false,
+      now,
+    });
+    const ext2 = await registerStudentAccount(db, {
+      fullName: "บุคคลภายนอก 2",
+      studentId: null,
+      phone: "0890000002",
+      email: "external2@gmail.com",
+      passwordHash: "hash-ext-2",
+      requireEmailVerification: true,
+      now,
+    });
+    expect(ext1.ok).toBe(true);
+    expect(ext2.ok).toBe(true);
+    if (ext1.ok && ext2.ok) {
+      const [u1] = await db.select().from(users).where(eq(users.id, ext1.userId));
+      const [u2] = await db.select().from(users).where(eq(users.id, ext2.userId));
+      expect(u1.studentId).toBeNull();
+      expect(u2.studentId).toBeNull();
+      expect(u1.emailVerifiedAt).toBeInstanceOf(Date);
+      expect(u2.emailVerifiedAt).toBeNull();
+    }
+
+    // สมัครทับอีเมลบุคคลภายนอกที่ยืนยันแล้ว → duplicate
+    const dup = await registerStudentAccount(db, {
+      fullName: "สมัครทับ",
+      studentId: null,
+      phone: "0890000099",
+      email: "external1@gmail.com",
+      passwordHash: "hash-dup",
+      requireEmailVerification: true,
+      now,
+    });
+    expect(dup).toEqual({ ok: false, error: "duplicate" });
+  });
+
+  it("บุคคลภายนอกที่ยังไม่ยืนยัน OTP: สมัครซ้ำอีเมลเดิมอัปเดต in-place คง rate-limit และเปลี่ยนจากนักศึกษา → ภายนอกได้", async () => {
+    const t0 = new Date("2026-12-09T11:00:00Z");
+    const first = await registerStudentAccount(db, {
+      fullName: "ตอนแรกใส่นักศึกษา",
+      studentId: "B6800095",
+      phone: "0890000095",
+      email: "switch95@gmail.com",
+      passwordHash: "hash-old",
+      requireEmailVerification: true,
+      now: t0,
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+
+    await issueEmailOtp(db, {
+      userId: first.userId,
+      email: "switch95@gmail.com",
+      fullName: "ตอนแรกใส่นักศึกษา",
+      sendMail: noopSend,
+      now: t0,
+    });
+
+    // เปลี่ยนใจสมัครใหม่ด้วยอีเมลเดิมเป็นบุคคลภายนอก (studentId = null)
+    const t1 = new Date(t0.getTime() + 10_000);
+    const switched = await registerStudentAccount(db, {
+      fullName: "เปลี่ยนเป็นบุคคลภายนอก",
+      studentId: null,
+      phone: "0890000096",
+      email: "switch95@gmail.com",
+      passwordHash: "hash-new",
+      requireEmailVerification: true,
+      now: t1,
+    });
+    expect(switched).toEqual({ ok: true, userId: first.userId });
+
+    const [u] = await db.select().from(users).where(eq(users.id, first.userId));
+    expect(u.studentId).toBeNull();
+    expect(u.fullName).toBe("เปลี่ยนเป็นบุคคลภายนอก");
+
+    // ยังคง rate-limit OTP 60 วินาที
+    const spam = await issueEmailOtp(db, {
+      userId: first.userId,
+      email: "switch95@gmail.com",
+      fullName: "เปลี่ยนเป็นบุคคลภายนอก",
+      sendMail: noopSend,
+      now: t1,
+    });
+    expect(spam).toMatchObject({ ok: false, error: "tooSoon", retryAfterSeconds: 50 });
+
+    // ยกเลิกบัญชีบุคคลภายนอกที่ยังไม่ยืนยันได้สะอาด
+    expect(await deleteUnverifiedStudentAccount(db, first.userId)).toEqual({ deleted: true });
+    expect(await db.select().from(users).where(eq(users.id, first.userId))).toHaveLength(0);
+  });
 });
 
 describe("deleteUnverifiedStudentAccount", () => {

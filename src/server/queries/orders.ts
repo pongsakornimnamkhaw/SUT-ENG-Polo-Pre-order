@@ -124,6 +124,8 @@ export type AdminOrderRow = {
   studentName: string;
   studentId: string;
   studentEmail?: string;
+  /** true = บุคคลภายนอก (ไม่มีรหัสนักศึกษาในระบบ) */
+  isExternal?: boolean;
   size?: schema.Order["size"];
   quantity?: number;
   sizeText: string;
@@ -320,8 +322,9 @@ export async function getAllOrdersForAdmin(): Promise<AdminOrderRow[]> {
       id: order.id,
       orderNumber: order.orderNumber,
       studentName: order.studentName,
-      studentId: order.studentId ?? order.email,
+      studentId: order.studentId ?? "บุคคลภายนอก",
       studentEmail: order.email,
+      isExternal: order.studentId === null,
       size: order.size,
       quantity: order.quantity,
       sizeText: `${order.size}×${order.quantity}`,

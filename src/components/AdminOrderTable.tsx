@@ -39,6 +39,7 @@ export interface AdminOrderRecord {
   studentName: string;
   studentId: string;
   studentEmail?: string;
+  isExternal?: boolean;
   sizeText: string;
   unitPrice?: number;
   deliveryMethod?: "pickup" | "shipping";
@@ -645,13 +646,17 @@ export default function AdminOrderTable({
                   </span>
                 </div>
 
-                {/* 2. ข้อมูลนักศึกษา (flex-1 min-w-0: ชื่อ + รหัสนักศึกษา) */}
+                {/* 2. ข้อมูลผู้สั่งซื้อ (flex-1 min-w-0: ชื่อ + รหัสนักศึกษา/บุคคลภายนอก) */}
                 <div className="flex flex-col items-start flex-1 min-w-0">
                   <span className="font-sans font-medium text-[14px] sm:text-[16px] leading-[23px] text-ink truncate w-full">
                     {order.studentName}
                   </span>
-                  <span className="font-sans font-normal text-[13px] sm:text-[16px] leading-[20px] text-ink-faint truncate w-full">
-                    {order.studentId}
+                  <span className="font-sans font-normal text-[13px] sm:text-[15px] leading-[20px] text-ink-faint truncate w-full">
+                    {order.isExternal || order.studentId === "บุคคลภายนอก"
+                      ? order.studentEmail
+                        ? `บุคคลภายนอก · ${order.studentEmail}`
+                        : "บุคคลภายนอก"
+                      : order.studentId}
                   </span>
                 </div>
 

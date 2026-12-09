@@ -352,6 +352,7 @@ export default function AdminDashboard({ initialOrders, admin }: AdminDashboardP
         studentName={selectedOrder.studentName}
         studentId={selectedOrder.studentId}
         studentEmail={selectedOrder.studentEmail}
+        isExternal={selectedOrder.isExternal}
         history={selectedOrder.history}
         onPreviewHistorySlip={(item) => {
           setPreviewHistorySlip(item);

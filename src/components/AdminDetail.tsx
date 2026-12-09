@@ -18,6 +18,7 @@ export interface AdminDetailProps {
   studentName?: string;
   studentId?: string;
   studentEmail?: string;
+  isExternal?: boolean;
 
   /** ประวัติการแก้ไขสลิปและการดำเนินการของแอดมิน */
   history?: AdminOrderHistoryItem[];
@@ -136,6 +137,7 @@ export default function AdminDetail({
   studentName,
   studentId,
   studentEmail,
+  isExternal,
   history = [],
   onPreviewHistorySlip,
   slipImageUrl,
@@ -227,6 +229,7 @@ export default function AdminDetail({
           studentName={studentName}
           studentId={studentId}
           studentEmail={studentEmail}
+          isExternal={isExternal}
         />
       )}
 

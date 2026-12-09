@@ -40,17 +40,21 @@ const code = (formData: FormData, key: string) => cleanCode(String(formData.get(
 
 // ---------- สมัครสมาชิก ----------
 export async function register(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const applicantType = formData.get("applicantType") === "external" ? "external" : "student";
   const fullName = text(formData, "fullName");
-  const studentId = code(formData, "studentId").toUpperCase();
+  const rawStudentId = code(formData, "studentId").toUpperCase();
+  const studentId = applicantType === "external" ? null : rawStudentId;
   const phone = code(formData, "phone");
   const email = code(formData, "email").toLowerCase();
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
-  const values = { fullName, studentId, phone, email };
+  const values = { applicantType, fullName, studentId: rawStudentId, phone, email };
 
   // ตรวจข้อมูลบนเซิร์ฟเวอร์เสมอ (ข้ามการตรวจในหน้าเว็บได้ง่าย)
   if (!fullName || fullName.length > 100) return { error: "fullName", values };
-  if (!/^[A-Z]\d{7}$/.test(studentId)) return { error: "studentId", values };
+  if (applicantType === "student" && (!studentId || !/^[A-Z]\d{7}$/.test(studentId))) {
+    return { error: "studentId", values };
+  }
   if (!/^0\d{8,9}$/.test(phone.replace(/[-\s]/g, ""))) return { error: "phone", values };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "email", values };
   if (password.length < 8 || password.length > 200) return { error: "passwordLength", values };

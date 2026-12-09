@@ -153,8 +153,8 @@ export async function buildOrdersWorkbook(rows: OrderExportRow[]): Promise<Array
     orders.addRow({
       orderNumber: row.orderNumber,
       createdAt: formatThaiDateTime(row.createdAt),
-      // ใส่เป็นข้อความ เพื่อไม่ให้ Excel ตัดเลข 0 หน้าเบอร์โทร/รหัสไปรษณีย์ทิ้ง
-      studentId: row.studentId ?? "",
+      // ใส่เป็นข้อความ เพื่อไม่ให้ Excel ตัดเลข 0 หน้าเบอร์โทร/รหัสไปรษณีย์ทิ้ง (บุคคลภายนอกใส่ "บุคคลภายนอก")
+      studentId: row.studentId ?? "บุคคลภายนอก",
       fullName: row.fullName,
       email: row.email,
       phone: row.phone ?? "",

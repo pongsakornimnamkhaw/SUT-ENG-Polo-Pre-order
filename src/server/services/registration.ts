@@ -7,7 +7,8 @@ import { adminLogs, orders, sessions, users } from "@/server/db/schema";
 
 export type RegisterStudentInput = {
   fullName: string;
-  studentId: string;
+  /** null = บุคคลภายนอก / บุคลากร / ศิษย์เก่าที่ไม่มีรหัสนักศึกษา */
+  studentId: string | null;
   phone: string;
   email: string;
   passwordHash: string;
@@ -43,6 +44,11 @@ export async function registerStudentAccount(
 
   try {
     return await db.transaction(async (tx) => {
+      // บุคคลภายนอก (studentId = null) ตรวจชนเฉพาะอีเมลเท่านั้น ไม่ตรวจ student_id
+      const conflictCondition = input.studentId
+        ? or(eq(users.email, input.email), eq(users.studentId, input.studentId))
+        : eq(users.email, input.email);
+
       const conflicts = await tx
         .select({
           id: users.id,
@@ -52,7 +58,7 @@ export async function registerStudentAccount(
           emailVerifiedAt: users.emailVerifiedAt,
         })
         .from(users)
-        .where(or(eq(users.email, input.email), eq(users.studentId, input.studentId)))
+        .where(conflictCondition)
         .for("update");
 
       if (conflicts.length > 0) {
