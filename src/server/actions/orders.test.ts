@@ -37,8 +37,8 @@ afterEach(() => {
 
 describe("getPaymentQr", () => {
   it("ตั้งค่า BILLER_ID + BILLER_REF1 พร้อม orderId → คืนยอดและรูป QR แบบ Bill Payment", async () => {
-    vi.stubEnv("BILLER_ID", "099400028865430");
-    vi.stubEnv("BILLER_REF1", "STATION1");
+    vi.stubEnv("BILLER_ID", "012345678901234");
+    vi.stubEnv("BILLER_REF1", "TESTREF1");
     vi.stubEnv("BILLER_REF2", "");
     vi.stubEnv("PROMPTPAY_ID", "");
 
@@ -61,7 +61,7 @@ describe("getPaymentQr", () => {
   });
 
   it("ตั้งค่า BILLER_ID แต่ขาด BILLER_REF1 หรือ BILLER_ID ผิดรูปแบบ → notConfigured", async () => {
-    vi.stubEnv("BILLER_ID", "099400028865430");
+    vi.stubEnv("BILLER_ID", "012345678901234");
     vi.stubEnv("BILLER_REF1", "");
     expect(await getPaymentQr({ size: "M", quantity: 1, orderId: "ENG-000001" })).toEqual({
       ok: false,
@@ -69,7 +69,7 @@ describe("getPaymentQr", () => {
     });
 
     vi.stubEnv("BILLER_ID", "12345");
-    vi.stubEnv("BILLER_REF1", "STATION1");
+    vi.stubEnv("BILLER_REF1", "TESTREF1");
     expect(await getPaymentQr({ size: "M", quantity: 1, orderId: "ENG-000001" })).toEqual({
       ok: false,
       error: "notConfigured",
@@ -88,14 +88,14 @@ describe("getPaymentQr", () => {
   });
 
   it("ไซซ์ผิด → invalidOrder", async () => {
-    vi.stubEnv("BILLER_ID", "099400028865430");
-    vi.stubEnv("BILLER_REF1", "STATION1");
+    vi.stubEnv("BILLER_ID", "012345678901234");
+    vi.stubEnv("BILLER_REF1", "TESTREF1");
     expect(await getPaymentQr({ size: "XXS", quantity: 1 })).toEqual({ ok: false, error: "invalidOrder" });
   });
 
   it("จำนวนผิด → invalidOrder", async () => {
-    vi.stubEnv("BILLER_ID", "099400028865430");
-    vi.stubEnv("BILLER_REF1", "STATION1");
+    vi.stubEnv("BILLER_ID", "012345678901234");
+    vi.stubEnv("BILLER_REF1", "TESTREF1");
     expect(await getPaymentQr({ size: "M", quantity: 0 })).toEqual({ ok: false, error: "invalidOrder" });
     expect(await getPaymentQr({ size: "M", quantity: 11 })).toEqual({ ok: false, error: "invalidOrder" });
   });

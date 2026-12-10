@@ -12,8 +12,8 @@ import {
 } from "@/server/services/promptpay";
 
 const PHONE = "0812345678";
-const BILLER_ID = "099400028865430";
-const REF1 = "STATION1";
+const BILLER_ID = "012345678901234";
+const REF1 = "TESTREF1";
 
 describe("isValidPromptPayId", () => {
   it("รับเบอร์มือถือ 10 หลัก และเลข 13 หลัก (ขีด/ช่องว่างได้)", () => {
@@ -68,10 +68,10 @@ describe("createPromptPayQrDataUrl", () => {
 });
 
 describe("computeEmvCrc16", () => {
-  it("คำนวณ CRC16 ตรงกับ Raw QR Bill Payment จริง (436D)", () => {
+  it("คำนวณ CRC16 ตรงกับ Raw QR Bill Payment ตัวอย่าง (AF75)", () => {
     const rawWithoutCrc =
-      "00020101021130510016A00000067701011201150994000288654300208STATION153037645802TH6304";
-    expect(computeEmvCrc16(rawWithoutCrc)).toBe("436D");
+      "00020101021130510016A00000067701011201150123456789012340208TESTREF153037645802TH6304";
+    expect(computeEmvCrc16(rawWithoutCrc)).toBe("AF75");
   });
 });
 
@@ -84,7 +84,7 @@ describe("isValidBillerId / isValidBillerRef / normalizeBillerRef", () => {
   });
 
   it("ตรวจ Ref1/Ref2 ตามรูปแบบ A-Z, a-z, 0-9 ไม่เกิน 20 ตัว", () => {
-    expect(isValidBillerRef("STATION1")).toBe(true);
+    expect(isValidBillerRef("TESTREF1")).toBe(true);
     expect(isValidBillerRef("ENG000001")).toBe(true);
     expect(isValidBillerRef("")).toBe(false);
     expect(isValidBillerRef("ENG-000001")).toBe(false);
@@ -102,7 +102,7 @@ describe("buildBillPaymentPayload", () => {
     const payload = buildBillPaymentPayload({ billerId: BILLER_ID, ref1: REF1, ref2: "ENG000001" }, 1050);
 
     expect(payload.startsWith("000201010212")).toBe(true);
-    expect(payload).toContain("30640016A00000067701011201150994000288654300208STATION10309ENG000001");
+    expect(payload).toContain("30640016A00000067701011201150123456789012340208TESTREF10309ENG000001");
     expect(payload).toContain("530376454071050.005802TH");
     expect(payload).toMatch(/6304[0-9A-F]{4}$/);
 
@@ -114,7 +114,7 @@ describe("buildBillPaymentPayload", () => {
 
   it("กรณีไม่ระบุ Ref2 จะไม่ใส่ sub-tag 03 และตรงกับ Tag 30 ยาว 51", () => {
     const payload = buildBillPaymentPayload({ billerId: BILLER_ID, ref1: REF1 }, 350);
-    expect(payload).toContain("30510016A00000067701011201150994000288654300208STATION1");
+    expect(payload).toContain("30510016A00000067701011201150123456789012340208TESTREF1");
     expect(payload).toContain("53037645406350.005802TH");
   });
 
