@@ -11,33 +11,73 @@ import Footer from "@/components/Footer";
 import Button from "@/components/Button";
 import Stepper from "@/components/Stepper";
 import OrderSummary from "@/components/OrderSummary";
-import { calculateTotal, isValidQuantity, isValidSize, UNIT_PRICE } from "@/lib/pricing";
-import { getPaymentQr, type PaymentQrResult } from "@/server/actions/orders";
+import {
+  calculateTotal,
+  getShippingFee,
+  isValidDeliveryMethod,
+  isValidQuantity,
+  isValidSize,
+  UNIT_PRICE,
+  type DeliveryMethod,
+} from "@/lib/pricing";
+import { loadCheckoutDraft } from "@/lib/checkout-draft";
+import type { ShippingAddressInput } from "@/lib/shipping";
+import {
+  getExistingOrderDraft,
+  getPaymentQr,
+  type PaymentQrResult,
+} from "@/server/actions/orders";
 
 export default function PaymentPage() {
   // เลขคำสั่งซื้อมาจาก URL เช่น /th/orders/ENG-000123/payment
   const { orderId } = useParams<{ orderId: string }>();
 
-  // ไซซ์/จำนวนมาจากหน้าเลือกไซซ์ เช่น ?size=XL&qty=3 (ถ้าไม่มีหรือค่าแปลก ใช้ M × 1)
+  // ไซซ์/จำนวน/วิธีจัดส่งมาจากหน้าเลือกไซซ์ เช่น ?size=XL&qty=3&delivery=shipping
   const searchParams = useSearchParams();
   const sizeParam = searchParams.get("size") ?? "";
   const size = isValidSize(sizeParam) ? sizeParam : "M";
   const qtyParam = Number(searchParams.get("qty"));
   const quantity = isValidQuantity(qtyParam) ? qtyParam : 1;
+  const deliveryParam = searchParams.get("delivery") ?? "";
+  const deliveryMethod: DeliveryMethod = isValidDeliveryMethod(deliveryParam)
+    ? deliveryParam
+    : "pickup";
 
   const t = useTranslations("PaymentPage");
   const tc = useTranslations("Common");
   const [copied, setCopied] = useState(false);
   // ข้อความแจ้งผลหลังกดปุ่ม (ว่าง = ยังไม่ได้กด)
   const [notice, setNotice] = useState("");
+  const [shippingInfo, setShippingInfo] = useState<ShippingAddressInput | null>(null);
 
-  // ผล QR จากเซิร์ฟเวอร์ ผูกกับ key ของไซซ์+จำนวน ถ้า key ไม่ตรง = กำลังโหลดของชุดใหม่
-  const qrKey = `${size}-${quantity}`;
+  // ดึงที่อยู่จัดส่งสำหรับแสดงพรีวิวในกล่องสรุป (ไม่ส่ง PII ผ่าน URL)
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve()
+      .then(async () => {
+        const draft = loadCheckoutDraft(orderId);
+        if (draft?.shipping) return draft.shipping;
+        const existing = await getExistingOrderDraft(orderId);
+        return existing?.shipping ?? null;
+      })
+      .then((info) => {
+        if (!cancelled) setShippingInfo(info);
+      })
+      .catch(() => {
+        if (!cancelled) setShippingInfo(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId]);
+
+  // ผล QR จากเซิร์ฟเวอร์ ผูกกับ key ของเลขคำสั่งซื้อ+ไซซ์+จำนวน+วิธีจัดส่ง ถ้า key ไม่ตรง = กำลังโหลดของชุดใหม่
+  const qrKey = `${orderId}-${size}-${quantity}-${deliveryMethod}`;
   const [qr, setQr] = useState<{ key: string; result: PaymentQrResult } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    getPaymentQr({ size, quantity })
+    getPaymentQr({ size, quantity, orderId, deliveryMethod })
       .then((result) => {
         if (!cancelled) setQr({ key: qrKey, result });
       })
@@ -48,11 +88,14 @@ export default function PaymentPage() {
     return () => {
       cancelled = true;
     };
-  }, [size, quantity, qrKey]);
+  }, [orderId, size, quantity, deliveryMethod, qrKey]);
 
   const qrResult = qr?.key === qrKey ? qr.result : null; // null = กำลังโหลด
   // แสดงยอดเดียวกับที่อยู่ใน QR (มาจากเซิร์ฟเวอร์) ระหว่างโหลดใช้ยอดที่คำนวณเอง
-  const total = qrResult?.ok ? qrResult.amount : calculateTotal(quantity);
+  const shippingFee = getShippingFee(deliveryMethod);
+  const total = qrResult?.ok
+    ? qrResult.amount
+    : calculateTotal(quantity, deliveryMethod);
 
   async function copyReference() {
     try {
@@ -83,25 +126,25 @@ export default function PaymentPage() {
     <div className="flex flex-col min-h-screen bg-page">
       <Header />
       <main className="flex-1">
-        <div className="mx-auto max-w-[1440px] px-6 lg:px-[120px] py-8">
+        <div className="mx-auto max-w-[1280px] px-6 sm:px-10 py-8">
           <Stepper current={2} />
 
-          <h1 className="mt-8 font-heading text-[28px] sm:text-[34px] font-semibold">
+          <h1 className="mt-8 font-heading text-[28px] sm:text-[36px] font-bold leading-[1.2] text-ink">
             {t("title")}
           </h1>
-          <p className="mt-2 text-secondary">
+          <p className="mt-2 text-ink-soft">
             {t("subtitle")}
           </p>
 
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_440px]">
             {/* ฝั่งซ้าย: QR */}
-            <div className="flex flex-col items-center rounded-2xl border border-[#E6DDDA] bg-white p-6 sm:p-8 text-center">
-              <span className="rounded-md bg-[#1F4E99] px-3 py-1.5 text-sm font-semibold text-white">
+            <div className="flex flex-col items-center rounded-[20px] border border-line bg-white shadow-card p-6 sm:p-10 text-center">
+              <span className="rounded-[8px] bg-[#1F4E99] px-3 py-1.5 font-heading text-sm font-semibold tracking-wide text-white">
                 {t("promptpay")}
               </span>
 
               {/* รูป QR ที่ใส่ยอดตามจำนวนเสื้อ */}
-              <div className="mt-4 flex size-[172px] items-center justify-center overflow-hidden rounded-xl border border-[#E6DDDA] bg-white text-sm text-burgundy">
+              <div className="mt-5 flex size-[200px] items-center justify-center overflow-hidden rounded-[16px] border-2 border-burgundy bg-white p-2 text-sm text-burgundy shadow-[0_0_0_6px_var(--color-burgundy-tint)]">
                 {qrResult === null && <span role="status">{t("qrLoading")}</span>}
                 {qrResult?.ok === false && <span role="alert" className="px-3">{t("qrError")}</span>}
                 {qrResult?.ok && (
@@ -115,15 +158,15 @@ export default function PaymentPage() {
                 )}
               </div>
 
-              <p className="mt-6 text-sm text-secondary">{t("amountLabel")}</p>
-              <p className="font-heading text-4xl font-semibold text-burgundy">
+              <p className="mt-8 text-sm text-ink-faint">{t("amountLabel")}</p>
+              <p className="mt-1 font-heading text-[40px] font-bold leading-none text-burgundy">
                 {tc("baht", { amount: total.toFixed(2) })}
               </p>
 
-              <p className="mt-4 font-medium">
+              <p className="mt-5 font-heading font-semibold text-ink">
                 {t("accountName")}
               </p>
-              <p className="mt-1 text-sm text-secondary">{t("reference", { id: orderId })}</p>
+              <p className="mt-1 text-sm text-ink-soft">{t("reference", { id: orderId })}</p>
 
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Button
@@ -144,8 +187,8 @@ export default function PaymentPage() {
                 </p>
               )}
 
-              <div className="mt-6 flex w-full gap-2 rounded-xl bg-[#FFF4E0] p-4 text-left text-sm text-[#A0581A]">
-                <span aria-hidden="true">⚠</span>
+              <div className="mt-8 flex w-full gap-2.5 rounded-[12px] border border-[#F3D9A8] bg-[#FFF4E0] p-4 text-left text-sm leading-[1.6] text-[#8A4A12]">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 size-[18px] shrink-0" aria-hidden="true"><path d="M10 3 2 17h16L10 3Z" /><path d="M10 8v4M10 14.5v.01" /></svg>
                 <p>{t("warning")}</p>
               </div>
             </div>
@@ -153,19 +196,27 @@ export default function PaymentPage() {
             {/* ฝั่งขวา: สรุป + วิธีชำระ + ปุ่ม */}
             <div className="flex flex-col gap-6">
               {/* สรุปคำสั่งซื้อ */}
-              <OrderSummary orderId={orderId} size={size} quantity={quantity} price={UNIT_PRICE} />
+              <OrderSummary
+                orderId={orderId}
+                size={size}
+                quantity={quantity}
+                price={UNIT_PRICE}
+                deliveryMethod={deliveryMethod}
+                shippingFee={shippingFee}
+                shippingInfo={shippingInfo}
+              />
               
               {/* ปุ่มย้อนกลับ / ถัดไป */}
               <div className="grid grid-cols-[auto_1fr] gap-3">
                 <Link
                   href="/order/size"
-                  className="inline-flex items-center justify-center rounded-[12px] border-[1.5px] border-burgundy bg-white px-6 py-[14px] font-semibold text-burgundy hover:bg-burgundy/5"
+                  className="inline-flex items-center justify-center rounded-[10px] border-[1.5px] border-burgundy bg-white px-6 py-[12px] font-heading font-semibold text-burgundy transition-colors hover:bg-burgundy-tint"
                 >
                   {t("back")}
                 </Link>
                 <Link
-                  href={`/orders/${orderId}/slip?size=${size}&qty=${quantity}`}
-                  className="inline-flex items-center justify-center rounded-[12px] bg-burgundy px-6 py-[14px] font-semibold text-white hover:bg-[#6e001c]"
+                  href={`/orders/${orderId}/slip?size=${size}&qty=${quantity}&delivery=${deliveryMethod}`}
+                  className="inline-flex items-center justify-center rounded-[10px] bg-burgundy px-6 py-[12px] font-heading font-semibold text-white shadow-[0_8px_18px_-10px_rgba(128,0,32,0.7)] transition-colors hover:bg-burgundy-hover"
                 >
                   {t("next")}
                 </Link>

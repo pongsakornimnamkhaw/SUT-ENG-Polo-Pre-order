@@ -2,13 +2,30 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/server/db";
 import { adminLogs, orders } from "@/server/db/schema";
-import { requireAdmin } from "@/server/auth/session";
+import { requireFinanceAdmin, requirePickupAdmin } from "@/server/auth/session";
 import { MAX_REJECTION_REASON_LENGTH } from "@/lib/product";
-import { getPaymentQr, setOrderStatus } from "@/server/actions/orders";
-import { createTestDb, findOrder, seedAdmin, seedSampleOrders } from "../../../test/helpers/test-db";
+import { SHIPPING_FEE, UNIT_PRICE } from "@/lib/pricing";
+import {
+  getPaymentQr,
+  setOrderPickupStatus,
+  setOrderShippingStatus,
+  setOrderStatus,
+} from "@/server/actions/orders";
+import {
+  createTestDb,
+  findOrder,
+  seedAdmin,
+  seedSampleOrders,
+  seedShippingOrder,
+} from "../../../test/helpers/test-db";
 
 // orders.ts มีฟังก์ชันที่ต้องล็อกอิน (ใช้ cookie ของ Next.js) จึงใช้ของปลอมแทนในเทสต์
-vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn(), requireAdmin: vi.fn() }));
+vi.mock("@/server/auth/session", () => ({
+  requireUser: vi.fn(),
+  requireAdmin: vi.fn(),
+  requireFinanceAdmin: vi.fn(),
+  requirePickupAdmin: vi.fn(),
+}));
 
 // ให้ Server Action ใช้ฐานข้อมูลเทสต์แทนฐานข้อมูลจริง
 const testDb = vi.hoisted(() => ({ current: undefined as Database | undefined }));
@@ -19,32 +36,80 @@ afterEach(() => {
 });
 
 describe("getPaymentQr", () => {
-  it("คืนยอดที่คำนวณฝั่งเซิร์ฟเวอร์ และรูป QR", async () => {
+  it("ตั้งค่า BILLER_ID + BILLER_REF1 พร้อม orderId → คืนยอดและรูป QR แบบ Bill Payment", async () => {
+    vi.stubEnv("BILLER_ID", "099400028865430");
+    vi.stubEnv("BILLER_REF1", "STATION1");
+    vi.stubEnv("BILLER_REF2", "");
+    vi.stubEnv("PROMPTPAY_ID", "");
+
+    const result = await getPaymentQr({ size: "XL", quantity: 3, orderId: "ENG-000001" });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.amount).toBe(UNIT_PRICE * 3);
+    expect(result.qrDataUrl.startsWith("data:image/png;base64,")).toBe(true);
+
+    const shippingResult = await getPaymentQr({
+      size: "XL",
+      quantity: 3,
+      orderId: "ENG-000002",
+      deliveryMethod: "shipping",
+    });
+    expect(shippingResult.ok).toBe(true);
+    if (!shippingResult.ok) return;
+    expect(shippingResult.amount).toBe(UNIT_PRICE * 3 + SHIPPING_FEE);
+    expect(shippingResult.qrDataUrl.startsWith("data:image/png;base64,")).toBe(true);
+  });
+
+  it("ตั้งค่า BILLER_ID แต่ขาด BILLER_REF1 หรือ BILLER_ID ผิดรูปแบบ → notConfigured", async () => {
+    vi.stubEnv("BILLER_ID", "099400028865430");
+    vi.stubEnv("BILLER_REF1", "");
+    expect(await getPaymentQr({ size: "M", quantity: 1, orderId: "ENG-000001" })).toEqual({
+      ok: false,
+      error: "notConfigured",
+    });
+
+    vi.stubEnv("BILLER_ID", "12345");
+    vi.stubEnv("BILLER_REF1", "STATION1");
+    expect(await getPaymentQr({ size: "M", quantity: 1, orderId: "ENG-000001" })).toEqual({
+      ok: false,
+      error: "notConfigured",
+    });
+  });
+
+  it("ไม่มี BILLER_ID แต่ตั้ง PROMPTPAY_ID → คืนยอดที่คำนวณฝั่งเซิร์ฟเวอร์ และรูป QR", async () => {
+    vi.stubEnv("BILLER_ID", "");
+    vi.stubEnv("BILLER_REF1", "");
     vi.stubEnv("PROMPTPAY_ID", "0812345678");
     const result = await getPaymentQr({ size: "XL", quantity: 3 });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.amount).toBe(1050);
+    expect(result.amount).toBe(UNIT_PRICE * 3);
     expect(result.qrDataUrl.startsWith("data:image/png;base64,")).toBe(true);
   });
 
   it("ไซซ์ผิด → invalidOrder", async () => {
-    vi.stubEnv("PROMPTPAY_ID", "0812345678");
-    expect(await getPaymentQr({ size: "XS", quantity: 1 })).toEqual({ ok: false, error: "invalidOrder" });
+    vi.stubEnv("BILLER_ID", "099400028865430");
+    vi.stubEnv("BILLER_REF1", "STATION1");
+    expect(await getPaymentQr({ size: "XXS", quantity: 1 })).toEqual({ ok: false, error: "invalidOrder" });
   });
 
   it("จำนวนผิด → invalidOrder", async () => {
-    vi.stubEnv("PROMPTPAY_ID", "0812345678");
+    vi.stubEnv("BILLER_ID", "099400028865430");
+    vi.stubEnv("BILLER_REF1", "STATION1");
     expect(await getPaymentQr({ size: "M", quantity: 0 })).toEqual({ ok: false, error: "invalidOrder" });
     expect(await getPaymentQr({ size: "M", quantity: 11 })).toEqual({ ok: false, error: "invalidOrder" });
   });
 
-  it("ยังไม่ตั้ง PROMPTPAY_ID → notConfigured", async () => {
+  it("ยังไม่ตั้งทั้ง BILLER_ID และ PROMPTPAY_ID → notConfigured", async () => {
+    vi.stubEnv("BILLER_ID", "");
+    vi.stubEnv("BILLER_REF1", "");
     vi.stubEnv("PROMPTPAY_ID", "");
     expect(await getPaymentQr({ size: "M", quantity: 1 })).toEqual({ ok: false, error: "notConfigured" });
   });
 
   it("PROMPTPAY_ID ผิดรูปแบบ → notConfigured", async () => {
+    vi.stubEnv("BILLER_ID", "");
+    vi.stubEnv("BILLER_REF1", "");
     vi.stubEnv("PROMPTPAY_ID", "12345");
     expect(await getPaymentQr({ size: "M", quantity: 1 })).toEqual({ ok: false, error: "notConfigured" });
   });
@@ -60,12 +125,27 @@ describe("setOrderStatus", () => {
   }, 30_000);
 
   function loginAs(id: string) {
-    vi.mocked(requireAdmin).mockResolvedValue({
+    vi.mocked(requireFinanceAdmin).mockResolvedValue({
       id,
       fullName: "เจ้าหน้าที่ทดสอบ",
       email: "staff@example.com",
       studentId: null,
       role: "admin",
+      adminScope: "finance",
+      isSuperAdmin: false,
+      mustChangePassword: false,
+      emailVerified: true,
+    });
+    vi.mocked(requirePickupAdmin).mockResolvedValue({
+      id,
+      fullName: "เจ้าหน้าที่ทดสอบ",
+      email: "staff@example.com",
+      studentId: null,
+      role: "admin",
+      adminScope: "pickup",
+      isSuperAdmin: false,
+      mustChangePassword: false,
+      emailVerified: true,
     });
   }
 
@@ -163,5 +243,45 @@ describe("setOrderStatus", () => {
     expect((await findOrder(testDb.current!, "ENG-000003")).status).toBe("rejected");
 
     consoleError.mockRestore();
+  });
+
+  it("setOrderPickupStatus: บันทึกรับเสื้อและยกเลิกการรับเสื้อ พร้อมคืน pickedUpAt เป็น ISO string", async () => {
+    loginAs(adminId);
+    const order = await findOrder(testDb.current!, "ENG-000001"); // verified
+
+    const pickupRes = await setOrderPickupStatus(order.id, true);
+    expect(pickupRes.ok).toBe(true);
+    if (!pickupRes.ok) return;
+    expect(typeof pickupRes.pickedUpAt).toBe("string");
+
+    const cancelRes = await setOrderPickupStatus(order.id, false);
+    expect(cancelRes).toEqual({ ok: true, pickedUpAt: null });
+  });
+
+  it("setOrderPickupStatus: คำสั่งซื้อที่ยังไม่อนุมัติ → notVerified", async () => {
+    loginAs(adminId);
+    const rejectedOrder = await findOrder(testDb.current!, "ENG-000003"); // rejected
+
+    expect(await setOrderPickupStatus(rejectedOrder.id, true)).toEqual({
+      ok: false,
+      error: "notVerified",
+    });
+  });
+
+  it("setOrderShippingStatus: บันทึกและยกเลิกการจัดส่งพัสดุ พร้อมคืน shippedAt และ trackingNumber", async () => {
+    loginAs(adminId);
+    const shippingOrderId = await seedShippingOrder(testDb.current!, {
+      orderNumber: "ENG-000080",
+      status: "verified",
+    });
+
+    const shipRes = await setOrderShippingStatus(shippingOrderId, true, "EF987654321TH");
+    expect(shipRes.ok).toBe(true);
+    if (!shipRes.ok) return;
+    expect(typeof shipRes.shippedAt).toBe("string");
+    expect(shipRes.trackingNumber).toBe("EF987654321TH");
+
+    const cancelRes = await setOrderShippingStatus(shippingOrderId, false);
+    expect(cancelRes).toEqual({ ok: true, shippedAt: null, trackingNumber: null });
   });
 });

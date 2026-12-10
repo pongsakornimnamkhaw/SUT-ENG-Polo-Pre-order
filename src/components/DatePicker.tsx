@@ -10,6 +10,8 @@ type DatePickerProps = {
   label: string;
   /** ชื่อช่อง ใช้ตอนส่งฟอร์ม */
   name: string;
+  /** ค่าเริ่มต้นรูปแบบ "2026-11-15" */
+  defaultValue?: string;
   /** เลือกวันหลังวันนี้ไม่ได้ (เช่น วันที่โอนเงิน) */
   disableFuture?: boolean;
   /** ข้อความข้อผิดพลาด (ขอบจะเป็นสีแดง) */
@@ -47,17 +49,18 @@ function compare(a: Ymd, b: Ymd) {
   return utcDate(a).getTime() - utcDate(b).getTime();
 }
 
-export default function DatePicker({ label, name, disableFuture = false, error, onChange }: DatePickerProps) {
+export default function DatePicker({ label, name, defaultValue = "", disableFuture = false, error, onChange }: DatePickerProps) {
   const t = useTranslations("DatePicker");
   const locale = useLocale();
   // ปฏิทินสูงประมาณ 340px (ใช้ตัดสินใจว่าเปิดลงหรือเปิดขึ้น)
   const { wrapperRef, open, setOpen, toggle: togglePopover, placementClass } = usePopover(340);
 
-  const [value, setValue] = useState(""); // "" = ยังไม่เลือก
+  const initialValid = /^\d{4}-\d{2}-\d{2}$/.test(defaultValue) ? defaultValue : "";
+  const [value, setValue] = useState(initialValid); // "" = ยังไม่เลือก
   // เดือนที่กำลังแสดงในปฏิทิน
   const [view, setView] = useState(() => {
-    const today = todayInBangkok();
-    return { year: today.year, month: today.month };
+    const initial = initialValid ? fromValue(initialValid) : todayInBangkok();
+    return { year: initial.year, month: initial.month };
   });
 
   const today = todayInBangkok();
@@ -106,8 +109,8 @@ export default function DatePicker({ label, name, disableFuture = false, error, 
   }
 
   return (
-    <div ref={wrapperRef} className="relative flex flex-col gap-1">
-      <span className="font-medium text-secondary">{label}</span>
+    <div ref={wrapperRef} className="relative flex flex-col gap-1.5">
+      <span className="text-[14px] font-semibold text-ink">{label}</span>
       <input type="hidden" name={name} value={value} />
 
       {/* ช่องที่แสดงวันที่ที่เลือก กดเพื่อเปิดปฏิทิน */}
@@ -116,12 +119,12 @@ export default function DatePicker({ label, name, disableFuture = false, error, 
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`flex h-11 items-center gap-2 rounded-lg border bg-white px-3 text-left transition-colors cursor-pointer ${
+        className={`flex h-12 items-center gap-2 rounded-[10px] border bg-white px-3.5 text-left transition-colors cursor-pointer ${
           error
-            ? "border-red-500"
+            ? "border-[#B42318]"
             : open
               ? "border-burgundy ring-2 ring-burgundy/15"
-              : "border-zinc-200 hover:border-burgundy/40"
+              : "border-line hover:border-burgundy/40"
         }`}
       >
         {/* ไอคอนปฏิทิน */}
@@ -129,10 +132,10 @@ export default function DatePicker({ label, name, disableFuture = false, error, 
           <rect x="3" y="4.5" width="14" height="12.5" rx="2" />
           <path d="M3 8.5h14M7 3v3M13 3v3" />
         </svg>
-        <span className={`flex-1 truncate ${selected ? "font-medium" : "text-zinc-400"}`}>
+        <span className={`flex-1 truncate ${selected ? "font-medium" : "text-ink-faint"}`}>
           {selected ? shortDate.format(utcDate(selected)) : t("placeholder")}
         </span>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`size-4 shrink-0 text-zinc-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`size-4 shrink-0 text-ink-faint transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">
           <path d="M4 6l4 4 4-4" />
         </svg>
       </button>
@@ -142,7 +145,7 @@ export default function DatePicker({ label, name, disableFuture = false, error, 
         <div
           role="dialog"
           aria-label={label}
-          className={`absolute left-0 ${placementClass} z-20 w-full min-w-[248px] max-w-[280px] rounded-2xl border border-[#E6DDDA] bg-white p-3 shadow-lg`}
+          className={`absolute left-0 ${placementClass} z-20 w-full min-w-[248px] max-w-[280px] rounded-2xl border border-line bg-white p-3 shadow-lg`}
         >
           {/* หัวปฏิทิน: เดือนก่อน / ชื่อเดือน / เดือนถัดไป */}
           <div className="flex items-center justify-between">
@@ -150,7 +153,7 @@ export default function DatePicker({ label, name, disableFuture = false, error, 
               type="button"
               onClick={() => moveMonth(-1)}
               aria-label={t("prevMonth")}
-              className="flex size-8 items-center justify-center rounded-full text-burgundy hover:bg-[#F7E9EC] cursor-pointer"
+              className="flex size-8 items-center justify-center rounded-full text-burgundy hover:bg-burgundy-tint cursor-pointer"
             >
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden="true">
                 <path d="M10 4L6 8l4 4" />
@@ -162,7 +165,7 @@ export default function DatePicker({ label, name, disableFuture = false, error, 
               onClick={() => moveMonth(1)}
               disabled={!canGoNext}
               aria-label={t("nextMonth")}
-              className="flex size-8 items-center justify-center rounded-full text-burgundy hover:bg-[#F7E9EC] cursor-pointer disabled:cursor-not-allowed disabled:text-zinc-300 disabled:hover:bg-transparent"
+              className="flex size-8 items-center justify-center rounded-full text-burgundy hover:bg-burgundy-tint cursor-pointer disabled:cursor-not-allowed disabled:text-line-strong disabled:hover:bg-transparent"
             >
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden="true">
                 <path d="M6 4l4 4-4 4" />
@@ -197,8 +200,8 @@ export default function DatePicker({ label, name, disableFuture = false, error, 
                     isSelected
                       ? "bg-burgundy font-semibold text-white"
                       : disabled
-                        ? "cursor-not-allowed text-zinc-300"
-                        : `cursor-pointer hover:bg-[#F7E9EC] ${isToday ? "font-semibold text-burgundy ring-1 ring-burgundy" : ""}`
+                        ? "cursor-not-allowed text-line-strong"
+                        : `cursor-pointer hover:bg-burgundy-tint ${isToday ? "font-semibold text-burgundy ring-1 ring-burgundy" : ""}`
                   }`}
                 >
                   {day}
@@ -208,11 +211,11 @@ export default function DatePicker({ label, name, disableFuture = false, error, 
           </div>
 
           {/* ปุ่มลัด: เลือกวันนี้ */}
-          <div className="mt-2 flex justify-end border-t border-[#E6DDDA] pt-2">
+          <div className="mt-2 flex justify-end border-t border-line pt-2">
             <button
               type="button"
               onClick={() => pick(today)}
-              className="rounded-lg px-3 py-1 text-sm font-semibold text-burgundy hover:bg-[#F7E9EC] cursor-pointer"
+              className="rounded-lg px-3 py-1 text-sm font-semibold text-burgundy hover:bg-burgundy-tint cursor-pointer"
             >
               {t("today")}
             </button>

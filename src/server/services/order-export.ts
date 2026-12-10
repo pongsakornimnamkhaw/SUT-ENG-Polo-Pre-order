@@ -23,8 +23,17 @@ export async function fetchOrdersForExport(
       size: orders.size,
       quantity: orders.quantity,
       unitPrice: orders.unitPrice,
+      deliveryMethod: orders.deliveryMethod,
+      shippingFee: orders.shippingFee,
       totalAmount: orders.totalAmount,
       status: orders.status,
+      pickedUpAt: orders.pickedUpAt,
+      shippedAt: orders.shippedAt,
+      recipientName: orders.recipientName,
+      recipientPhone: orders.recipientPhone,
+      shippingAddress: orders.shippingAddress,
+      shippingPostalCode: orders.shippingPostalCode,
+      trackingNumber: orders.trackingNumber,
     })
     .from(orders)
     .innerJoin(users, eq(orders.userId, users.id))

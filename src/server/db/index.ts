@@ -57,7 +57,20 @@ async function connect(): Promise<Database> {
  */
 export function getDb(): Promise<Database> {
   if (!globalForDb.dbPromise) {
-    globalForDb.dbPromise = connect().catch((error) => {
+    globalForDb.dbPromise = connect()
+      .then(async (db) => {
+        // สร้าง/อัปเดตบัญชี super admin ของทีมตามรายชื่อในโค้ด (ครั้งเดียวต่อการเปิดเว็บ)
+        const [{ syncTeamSuperAdmins }, { TEAM_SUPER_ADMINS }] = await Promise.all([
+          import("@/server/services/team-super-admins"),
+          import("@/server/team-super-admins"),
+        ]);
+        const result = await syncTeamSuperAdmins(db, TEAM_SUPER_ADMINS);
+        if (result.created.length || result.promoted.length || result.revoked) {
+          console.log("[team-super-admins]", result);
+        }
+        return db;
+      })
+      .catch((error) => {
       // เชื่อมต่อไม่สำเร็จ ให้ลองใหม่ได้ในครั้งถัดไป
       globalForDb.dbPromise = undefined;
       throw error;

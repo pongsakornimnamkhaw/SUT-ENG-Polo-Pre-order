@@ -41,11 +41,11 @@ export interface ButtonProps
 
 const VARIANT_STYLES: Record<string, string> = {
   Primary:
-    "bg-burgundy text-[#FFFFFF] border border-transparent hover:bg-[#6e001c] active:bg-[#5a0017]",
+    "bg-burgundy text-white border-[1.5px] border-transparent shadow-[0_8px_18px_-10px_rgba(128,0,32,0.7)] hover:bg-burgundy-hover hover:shadow-[0_12px_24px_-10px_rgba(128,0,32,0.7)] active:bg-burgundy-deep",
   Secondary:
-    "bg-[#FFFFFF] text-[#800020] border-[#800020] border-[1.5px] hover:bg-[#800020]/5 active:bg-[#800020]/10",
+    "bg-white text-burgundy border-burgundy border-[1.5px] hover:bg-burgundy-tint active:bg-burgundy/10",
   Ghost:
-    "bg-transparent text-[#800020] border border-transparent hover:bg-[#800020]/5 active:bg-[#800020]/10",
+    "bg-transparent text-burgundy border-[1.5px] border-transparent hover:bg-burgundy-tint active:bg-burgundy/10",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -79,7 +79,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         disabled={disabled || isLoading}
-        className={`inline-flex items-center justify-center gap-[8px] px-[28px] py-[14px] rounded-[12px] font-sans font-semibold leading-[26.4px] transition-colors duration-200 select-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`inline-flex items-center justify-center gap-[8px] px-[26px] py-[12px] rounded-[10px] font-heading font-semibold text-[16px] leading-[24px] transition-[background-color,box-shadow,border-color,transform] duration-200 active:translate-y-px select-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
           fullWidth ? "w-full" : "w-auto"
         } ${variantStyle} ${className}`}
         {...props}

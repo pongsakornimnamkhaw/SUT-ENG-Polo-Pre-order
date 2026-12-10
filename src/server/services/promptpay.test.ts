@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { buildPromptPayPayload, createPromptPayQrDataUrl, isValidPromptPayId } from "@/server/services/promptpay";
+import {
+  buildBillPaymentPayload,
+  buildPromptPayPayload,
+  computeEmvCrc16,
+  createBillPaymentQrDataUrl,
+  createPromptPayQrDataUrl,
+  isValidBillerId,
+  isValidBillerRef,
+  isValidPromptPayId,
+  normalizeBillerRef,
+} from "@/server/services/promptpay";
 
 const PHONE = "0812345678";
+const BILLER_ID = "099400028865430";
+const REF1 = "STATION1";
 
 describe("isValidPromptPayId", () => {
   it("รับเบอร์มือถือ 10 หลัก และเลข 13 หลัก (ขีด/ช่องว่างได้)", () => {
@@ -51,6 +63,73 @@ describe("buildPromptPayPayload", () => {
 describe("createPromptPayQrDataUrl", () => {
   it("คืนรูป PNG แบบ data URL", async () => {
     const url = await createPromptPayQrDataUrl(PHONE, 350);
+    expect(url.startsWith("data:image/png;base64,")).toBe(true);
+  });
+});
+
+describe("computeEmvCrc16", () => {
+  it("คำนวณ CRC16 ตรงกับ Raw QR Bill Payment จริง (436D)", () => {
+    const rawWithoutCrc =
+      "00020101021130510016A00000067701011201150994000288654300208STATION153037645802TH6304";
+    expect(computeEmvCrc16(rawWithoutCrc)).toBe("436D");
+  });
+});
+
+describe("isValidBillerId / isValidBillerRef / normalizeBillerRef", () => {
+  it("ตรวจ Biller ID 15 หลัก", () => {
+    expect(isValidBillerId(BILLER_ID)).toBe(true);
+    expect(isValidBillerId("0994-000288654-30")).toBe(true);
+    expect(isValidBillerId("0812345678")).toBe(false);
+    expect(isValidBillerId("")).toBe(false);
+  });
+
+  it("ตรวจ Ref1/Ref2 ตามรูปแบบ A-Z, a-z, 0-9 ไม่เกิน 20 ตัว", () => {
+    expect(isValidBillerRef("STATION1")).toBe(true);
+    expect(isValidBillerRef("ENG000001")).toBe(true);
+    expect(isValidBillerRef("")).toBe(false);
+    expect(isValidBillerRef("ENG-000001")).toBe(false);
+    expect(isValidBillerRef("A".repeat(21))).toBe(false);
+  });
+
+  it("normalizeBillerRef ตัดอักขระพิเศษ (เช่น ขีด) และจำกัด 20 ตัว", () => {
+    expect(normalizeBillerRef("ENG-000001")).toBe("ENG000001");
+    expect(normalizeBillerRef("ABC-12345678901234567890")).toBe("ABC12345678901234567");
+  });
+});
+
+describe("buildBillPaymentPayload", () => {
+  it("สร้าง Dynamic QR (tag 01 = 12) พร้อม Tag 30 (AID, Biller ID, Ref1, Ref2)", () => {
+    const payload = buildBillPaymentPayload({ billerId: BILLER_ID, ref1: REF1, ref2: "ENG000001" }, 1050);
+
+    expect(payload.startsWith("000201010212")).toBe(true);
+    expect(payload).toContain("30640016A00000067701011201150994000288654300208STATION10309ENG000001");
+    expect(payload).toContain("530376454071050.005802TH");
+    expect(payload).toMatch(/6304[0-9A-F]{4}$/);
+
+    // ตรวจสอบ CRC ท้ายสตริง
+    const bodyWithCrcTag = payload.slice(0, -4);
+    const crc = payload.slice(-4);
+    expect(computeEmvCrc16(bodyWithCrcTag)).toBe(crc);
+  });
+
+  it("กรณีไม่ระบุ Ref2 จะไม่ใส่ sub-tag 03 และตรงกับ Tag 30 ยาว 51", () => {
+    const payload = buildBillPaymentPayload({ billerId: BILLER_ID, ref1: REF1 }, 350);
+    expect(payload).toContain("30510016A00000067701011201150994000288654300208STATION1");
+    expect(payload).toContain("53037645406350.005802TH");
+  });
+
+  it("ปฏิเสธยอด 0 หรือติดลบ, Biller ID ผิด, หรือ Ref ผิด", () => {
+    expect(() => buildBillPaymentPayload({ billerId: BILLER_ID, ref1: REF1 }, 0)).toThrow(RangeError);
+    expect(() => buildBillPaymentPayload({ billerId: BILLER_ID, ref1: REF1 }, -350)).toThrow(RangeError);
+    expect(() => buildBillPaymentPayload({ billerId: "12345", ref1: REF1 }, 350)).toThrow();
+    expect(() => buildBillPaymentPayload({ billerId: BILLER_ID, ref1: "STATION-1" }, 350)).toThrow();
+    expect(() => buildBillPaymentPayload({ billerId: BILLER_ID, ref1: REF1, ref2: "ENG-001" }, 350)).toThrow();
+  });
+});
+
+describe("createBillPaymentQrDataUrl", () => {
+  it("คืนรูป PNG แบบ data URL", async () => {
+    const url = await createBillPaymentQrDataUrl({ billerId: BILLER_ID, ref1: REF1, ref2: "ENG000001" }, 350);
     expect(url.startsWith("data:image/png;base64,")).toBe(true);
   });
 });

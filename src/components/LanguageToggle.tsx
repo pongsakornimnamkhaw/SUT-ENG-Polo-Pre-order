@@ -26,7 +26,7 @@ export default function LanguageToggle({ className = "" }: { className?: string 
     <div
       role="group"
       aria-label={t("label")}
-      className={`flex items-center p-[3px] gap-[2px] rounded-full bg-[#F3EEEC] ${isPending ? "opacity-60" : ""} ${className}`}
+      className={`flex items-center p-[3px] gap-[2px] rounded-full bg-surface-sunken ${isPending ? "opacity-60" : ""} ${className}`}
     >
       {routing.locales.map((code) => {
         const isSelected = code === locale;
@@ -37,10 +37,10 @@ export default function LanguageToggle({ className = "" }: { className?: string 
             onClick={() => changeLocale(code)}
             aria-pressed={isSelected}
             lang={code}
-            className={`px-[12px] py-[5px] rounded-full text-[13px] leading-[21.45px] font-semibold transition-colors cursor-pointer ${
+            className={`px-[12px] py-[5px] rounded-full font-heading text-[13px] leading-[21px] font-semibold transition-colors cursor-pointer ${
               isSelected
-                ? "bg-[#800020] text-white"
-                : "bg-transparent text-[#625B5D] hover:text-[#1E1A1B]"
+                ? "bg-burgundy text-white shadow-sm"
+                : "bg-transparent text-ink-soft hover:text-ink"
             }`}
           >
             {code.toUpperCase()}

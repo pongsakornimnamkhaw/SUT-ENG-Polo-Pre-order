@@ -10,6 +10,7 @@ export type StatusType =
   | "pending"
   | "verified"
   | "rejected"
+  | "cancelled"
   | "รอตรวจสอบ"
   | "ตรวจสอบเสร็จสิ้น"
   | "ข้อมูลไม่ถูกต้อง";
@@ -72,6 +73,13 @@ const STATUS_CONFIGS: Record<string, StatusStyleConfig> = {
     colorClass: "text-[#B42318]",
     dotColorClass: "bg-[#B42318]",
   },
+  // นักศึกษายกเลิกเอง: สีเทาหิน (ไม่ใช่ข้อผิดพลาด แค่จบไปแล้ว)
+  cancelled: {
+    defaultLabel: "ยกเลิกแล้ว",
+    bgClass: "bg-surface-sunken",
+    colorClass: "text-ink-soft",
+    dotColorClass: "bg-ink-faint",
+  },
 };
 
 // แมปสถานะภาษาไทยหรือคำสะกดอื่นๆ เข้ากับคีย์มาตรฐาน
@@ -106,7 +114,7 @@ export default function Status({
   const resolvedKey = STATUS_CONFIGS[key] ? key : "pending";
   const config = STATUS_CONFIGS[resolvedKey];
   // ข้อความสถานะเปลี่ยนตามภาษา (pending / verified / rejected)
-  const displayLabel = label ?? t(resolvedKey as "pending" | "verified" | "rejected");
+  const displayLabel = label ?? t(resolvedKey as "pending" | "verified" | "rejected" | "cancelled");
 
   return (
     <div

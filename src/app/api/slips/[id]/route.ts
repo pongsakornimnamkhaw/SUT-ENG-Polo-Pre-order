@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 import { getCurrentUser } from "@/server/auth/session";
+import { canViewAnyOrderSlip } from "@/lib/permissions";
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/slips/[id]">) {
   const user = await getCurrentUser();
@@ -25,7 +26,8 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/slip
     .where(eq(schema.slips.id, id))
     .limit(1);
 
-  if (!slip || (user.role !== "admin" && slip.ownerId !== user.id)) {
+  const isAllowedAdmin = canViewAnyOrderSlip(user) && !user.mustChangePassword;
+  if (!slip || (!isAllowedAdmin && slip.ownerId !== user.id)) {
     return new Response("Not found", { status: 404 });
   }
 

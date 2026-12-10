@@ -1,27 +1,72 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { UNIT_PRICE } from "@/lib/pricing";
 
-export type AdminOrderStatus = "pending" | "verified" | "rejected";
+export type AdminOrderStatus = "pending" | "verified" | "rejected" | "cancelled";
+
+export type AdminOrderHistoryItem =
+  | {
+      id: string;
+      kind: "slip";
+      createdAtText: string;
+      timestampMs: number;
+      amountText: string;
+      bankName: string;
+      transferDateTime: string;
+      slipUrl: string;
+      slipMimeType: string;
+      isLatest: boolean;
+    }
+  | {
+      id: string;
+      kind: "admin";
+      createdAtText: string;
+      timestampMs: number;
+      adminName: string;
+      /** order_edited = super admin แก้ไขคำสั่งซื้อโดยตรง */
+      action: "order_status_changed" | "order_picked_up" | "order_shipped" | "order_edited";
+      fromStatus?: AdminOrderStatus;
+      toStatus?: AdminOrderStatus;
+      pickedUp?: boolean;
+      shipped?: boolean;
+      trackingNumber?: string;
+    };
 
 export interface AdminOrderRecord {
   id: string;
   orderNumber: string;
   studentName: string;
   studentId: string;
+  studentEmail?: string;
+  isExternal?: boolean;
   sizeText: string;
+  unitPrice?: number;
+  deliveryMethod?: "pickup" | "shipping";
+  shippingFee?: number;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  shippingAddress?: string | null;
+  shippingPostalCode?: string | null;
+  trackingNumber?: string | null;
+  pickedUpAtIso?: string | null;
+  shippedAtIso?: string | null;
   amount: number | string;
   enteredAmount?: number | string;
   transferDateTime?: string;
   bankName?: string;
   isAmountMatched?: boolean;
   hasSlip?: boolean;
+  latestSlipId?: string;
   slipUrl?: string;
   /** ชนิดไฟล์สลิป เช่น image/png หรือ application/pdf */
   slipMimeType?: string;
   status: AdminOrderStatus;
   statusLabel?: string;
   rejectionReason?: string | null;
+  /** คำสั่งซื้ออื่นที่สลิปหน้าตาเหมือนกัน (มี = ควรตรวจละเอียด) */
+  duplicateSlipOrderNumbers?: string[];
+  history?: AdminOrderHistoryItem[];
   isHighlighted?: boolean;
 }
 
@@ -46,6 +91,9 @@ export interface AdminOrderTableProps {
   className?: string;
 }
 
+/** ยอดเงินของข้อมูลจำลอง = ราคาต่อตัว × จำนวน (+ ส่วนต่าง ใช้จำลองกรณียอดโอนไม่ตรง) */
+const mockTotal = (quantity: number, diff = 0) => String(UNIT_PRICE * quantity + diff);
+
 // ข้อมูลจำลองทั้งหมด 30 รายการ: รอตรวจสอบ 17, ตรวจสอบเสร็จสิ้น 11, ข้อมูลไม่ถูกต้อง 2
 export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
   // --- กลุ่มที่ 1: รอตรวจสอบ (Pending) 17 รายการ ---
@@ -55,8 +103,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "สมชาย ใจดี",
     studentId: "B6512345",
     sizeText: "M×1",
-    amount: "350",
-    enteredAmount: "350",
+    amount: mockTotal(1),
+    enteredAmount: mockTotal(1),
     transferDateTime: "07/11/2569 14:32",
     bankName: "กสิกรไทย",
     isAmountMatched: true,
@@ -71,8 +119,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "กมลชนก แสงทอง",
     studentId: "B6609871",
     sizeText: "S×2",
-    amount: "700",
-    enteredAmount: "700",
+    amount: mockTotal(2),
+    enteredAmount: mockTotal(2),
     transferDateTime: "07/11/2569 13:18",
     bankName: "ไทยพาณิชย์",
     isAmountMatched: true,
@@ -86,8 +134,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "ธนพล วงศ์ใหญ่",
     studentId: "B6403312",
     sizeText: "XL×1",
-    amount: "350",
-    enteredAmount: "350",
+    amount: mockTotal(1),
+    enteredAmount: mockTotal(1),
     transferDateTime: "07/11/2569 11:05",
     bankName: "กรุงไทย",
     isAmountMatched: true,
@@ -101,8 +149,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "วรเมธ ศิริวัฒน์",
     studentId: "B6520119",
     sizeText: "L×2",
-    amount: "700",
-    enteredAmount: "650",
+    amount: mockTotal(2),
+    enteredAmount: mockTotal(2, -50),
     transferDateTime: "06/11/2569 20:45",
     bankName: "กรุงเทพ",
     isAmountMatched: false,
@@ -116,8 +164,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "ชลธิชา มั่นคง",
     studentId: "B6615432",
     sizeText: "M×1",
-    amount: "350",
-    enteredAmount: "350",
+    amount: mockTotal(1),
+    enteredAmount: mockTotal(1),
     transferDateTime: "06/11/2569 17:12",
     bankName: "กสิกรไทย",
     isAmountMatched: true,
@@ -131,8 +179,8 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "กิตติศักดิ์ บุญช่วย",
     studentId: "B6408765",
     sizeText: "2XL×1",
-    amount: "370",
-    enteredAmount: "370",
+    amount: mockTotal(1),
+    enteredAmount: mockTotal(1),
     transferDateTime: "06/11/2569 15:30",
     bankName: "กรุงศรี",
     isAmountMatched: true,
@@ -146,7 +194,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "นภัสสร รักษ์ดี",
     studentId: "B6504321",
     sizeText: "S×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -157,7 +205,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "ศุภกร แก้ววิเชียร",
     studentId: "B6623456",
     sizeText: "3XL×1",
-    amount: "390",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -168,7 +216,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "พิมพาพร ยอดรักษ์",
     studentId: "B6311223",
     sizeText: "M×2",
-    amount: "700",
+    amount: mockTotal(2),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -179,7 +227,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "ธีรพงศ์ สุขประเสริฐ",
     studentId: "B6509988",
     sizeText: "L×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -190,7 +238,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "กมลรัตน์ จินดามณี",
     studentId: "B6605544",
     sizeText: "S×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -201,7 +249,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "เอกชัย สุวรรณ",
     studentId: "B6412390",
     sizeText: "XL×2",
-    amount: "700",
+    amount: mockTotal(2),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -212,7 +260,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "อนันต์ ศรีสุขสวัสดิ์",
     studentId: "B6503344",
     sizeText: "M×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -223,7 +271,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "สุรีย์พร แสงจันทร์",
     studentId: "B6619988",
     sizeText: "L×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -234,7 +282,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "วีรศักดิ์ มีสุข",
     studentId: "B6421100",
     sizeText: "2XL×2",
-    amount: "740",
+    amount: mockTotal(2),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -245,7 +293,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "กานดา สว่างวงศ์",
     studentId: "B6517766",
     sizeText: "S×2",
-    amount: "700",
+    amount: mockTotal(2),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -256,7 +304,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "จิรวัฒน์ บรรจงกิจ",
     studentId: "B6601122",
     sizeText: "XL×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "pending",
     statusLabel: "รอตรวจสอบ",
@@ -270,7 +318,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "ปวีณา ศรีสุข",
     studentId: "B6511120",
     sizeText: "L×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -281,7 +329,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "พงศ์ศธร สมหมาย",
     studentId: "B6508821",
     sizeText: "M×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -292,7 +340,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "นริศรา เพิ่มพูน",
     studentId: "B6612233",
     sizeText: "S×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -303,7 +351,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "ภูริทัต มงคล",
     studentId: "B6409911",
     sizeText: "2XL×1",
-    amount: "370",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -314,7 +362,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "สุนิสา เกิดผล",
     studentId: "B6514455",
     sizeText: "L×2",
-    amount: "700",
+    amount: mockTotal(2),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -325,7 +373,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "อภิสิทธิ์ เจริญพร",
     studentId: "B6607788",
     sizeText: "M×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -336,7 +384,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "ดวงใจ รักสงบ",
     studentId: "B6415566",
     sizeText: "S×2",
-    amount: "700",
+    amount: mockTotal(2),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -347,7 +395,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "ชัยวัฒน์ อัศวเดช",
     studentId: "B6506677",
     sizeText: "XL×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -360,7 +408,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "ณัฐวุฒิ ทองดี",
     studentId: "B6302245",
     sizeText: "XL×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -371,7 +419,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "สุดารัตน์ พรหมมา",
     studentId: "B6401199",
     sizeText: "M×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -382,7 +430,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "เกียรติศักดิ์ เสนา",
     studentId: "B6523311",
     sizeText: "L×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "verified",
     statusLabel: "ตรวจสอบเสร็จสิ้น",
@@ -395,7 +443,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "อรอุมา ใจงาม",
     studentId: "B6610045",
     sizeText: "S×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "rejected",
     statusLabel: "ข้อมูลไม่ถูกต้อง",
@@ -407,7 +455,7 @@ export const DEFAULT_MOCK_ADMIN_ORDERS: AdminOrderRecord[] = [
     studentName: "ธนดล เจริญสุข",
     studentId: "B6502211",
     sizeText: "M×1",
-    amount: "350",
+    amount: mockTotal(1),
     hasSlip: true,
     status: "rejected",
     statusLabel: "ข้อมูลไม่ถูกต้อง",
@@ -429,6 +477,7 @@ function StatusBadge({ status, label }: { status: AdminOrderStatus; label?: stri
     pending: { bg: "bg-[#FFF2D9]", color: "text-[#9A5B00]", dot: "#9A5B00", defaultLabel: "รอตรวจสอบ" },
     verified: { bg: "bg-[#E4F3EA]", color: "text-[#1B7A43]", dot: "#1B7A43", defaultLabel: "ตรวจสอบเสร็จสิ้น" },
     rejected: { bg: "bg-[#FCE8E6]", color: "text-[#B42318]", dot: "#B42318", defaultLabel: "ข้อมูลไม่ถูกต้อง" },
+    cancelled: { bg: "bg-surface-sunken", color: "text-ink-soft", dot: "#877E80", defaultLabel: "ยกเลิกแล้ว" },
   };
 
   const config = configs[status] || configs.pending;
@@ -479,6 +528,7 @@ export default function AdminOrderTable({
       pending: orders.filter((o) => o.status === "pending").length,
       verified: orders.filter((o) => o.status === "verified").length,
       rejected: orders.filter((o) => o.status === "rejected").length,
+      cancelled: orders.filter((o) => o.status === "cancelled").length,
       all: orders.length,
     };
   }, [orders]);
@@ -488,6 +538,8 @@ export default function AdminOrderTable({
     { id: "pending", label: `รอตรวจสอบ (${counts.pending})` },
     { id: "verified", label: `ตรวจสอบเสร็จสิ้น (${counts.verified})` },
     { id: "rejected", label: `ข้อมูลไม่ถูกต้อง (${counts.rejected})` },
+    // นักศึกษายกเลิกเอง — แอดมินดูสลิปเพื่อคืนเงินได้
+    { id: "cancelled", label: `ยกเลิกแล้ว (${counts.cancelled})` },
     { id: "all", label: "ทั้งหมด" },
   ];
 
@@ -513,7 +565,7 @@ export default function AdminOrderTable({
 
   return (
     <div
-      className={`box-border flex flex-col items-start p-0 w-full max-w-[605px] h-[576px] bg-[#FFFFFF] border border-[#E6DDDA] rounded-[16px] overflow-hidden shadow-sm ${className}`}
+      className={`box-border flex flex-col items-start p-0 w-full h-[576px] bg-white border border-line rounded-[16px] overflow-hidden shadow-card ${className}`}
     >
       {/* 1. Header Filter Tabs Frame (Height: 65px, Padding: 16px, Gap: 6px) */}
       <div className="box-border flex flex-row items-center px-[16px] py-[16px] gap-[6px] w-full h-[65px] self-stretch shrink-0 border-b border-transparent overflow-x-auto">
@@ -525,8 +577,8 @@ export default function AdminOrderTable({
               type="button"
               onClick={() => handleTabClick(tab.id)}
               className={`box-border flex flex-row items-center px-[12px] py-[6px] h-[33px] rounded-full transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 border-0 ${isActive
-                  ? "bg-[#800020] text-[#FFFFFF]"
-                  : "bg-[#F3EEEC] text-[#625B5D] hover:bg-[#E6DDDA]/60"
+                  ? "bg-burgundy text-white"
+                  : "bg-surface-sunken text-ink-soft hover:bg-line/60"
                 }`}
             >
               <span className="font-sans font-semibold text-[13px] leading-[21px]">
@@ -539,38 +591,38 @@ export default function AdminOrderTable({
 
       {/* 2. Table Column Headers Frame (Height: 40px, Padding: 10px 16px, Gap: 10px, BG: #F3EEEC) */}
       <div
-        className={`box-border flex flex-row items-center py-[10px] pl-[16px] gap-[10px] w-full h-[40px] bg-[#F3EEEC] self-stretch shrink-0 select-none ${
+        className={`box-border flex flex-row items-center py-[10px] pl-[16px] gap-[10px] w-full h-[40px] bg-surface-sunken self-stretch shrink-0 select-none ${
           hasScroll ? "pr-[22px]" : "pr-[16px]"
         }`}
       >
         {/* คอลัมน์ 1: เลขที่ (96px) */}
-        <div className="w-[84px] sm:w-[96px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
+        <div className="w-[84px] sm:w-[96px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-ink-soft">
           เลขที่
         </div>
 
         {/* คอลัมน์ 2: นักศึกษา (flex-1 min-w-0) */}
-        <div className="flex-1 min-w-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
+        <div className="flex-1 min-w-0 font-sans font-semibold text-[12px] leading-[20px] text-ink-soft">
           นักศึกษา
         </div>
 
         {/* คอลัมน์ 3: ไซซ์ (52px) */}
-        <div className="hidden sm:block w-[52px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
+        <div className="hidden sm:block w-[52px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-ink-soft">
           ไซซ์
         </div>
 
         {/* คอลัมน์ 4: ยอด (56px) */}
-        <div className="hidden sm:block w-[56px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
+        <div className="hidden sm:block w-[56px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-ink-soft">
           ยอด
         </div>
 
         {/* คอลัมน์ 5: สถานะ (106px) */}
-        <div className="w-[106px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-[#625B5D]">
+        <div className="w-[106px] shrink-0 font-sans font-semibold text-[12px] leading-[20px] text-ink-soft">
           สถานะ
         </div>
       </div>
 
-      {/* 3. Table Rows Body (Height: 408px พอดี 6 แถว และเลื่อนด้วยลูกกลิ้งเมาส์เมื่อมีเกิน 6 รายการ) */}
-      <div className="flex flex-col w-full flex-1 h-[408px] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#E6DDDA] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#800020]/40">
+      {/* 3. Table Rows Body (ยืดเต็มพื้นที่ที่เหลือระหว่างหัวตารางกับท้ายตาราง และเลื่อนด้วยลูกกลิ้งเมาส์เมื่อมีรายการเกินพื้นที่) */}
+      <div className="flex flex-col w-full flex-1 min-h-0 overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-line [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-burgundy/40">
         {filteredOrders.length > 0 ? (
           filteredOrders.map((order) => {
             const isRowHighlighted = activeSelectedId
@@ -581,39 +633,43 @@ export default function AdminOrderTable({
               <div
                 key={order.id}
                 onClick={() => handleRowClick(order)}
-                className={`box-border flex flex-row items-center px-[16px] py-[12px] gap-[10px] w-full min-h-[68px] shrink-0 border-t border-[#E6DDDA] transition-colors self-stretch cursor-pointer ${
+                className={`box-border flex flex-row items-center px-[16px] py-[12px] gap-[10px] w-full min-h-[68px] shrink-0 border-t border-line transition-colors self-stretch cursor-pointer ${
                   isRowHighlighted
-                    ? "bg-[#F7E9EC]"
-                    : "bg-[#FFFFFF] hover:bg-[#FAF7F5]"
+                    ? "bg-burgundy-tint"
+                    : "bg-white hover:bg-page"
                 }`}
               >
                 {/* 1. เลขที่คำสั่งซื้อ (96px) */}
                 <div className="w-[84px] sm:w-[96px] shrink-0">
-                  <span className="font-sans font-semibold text-[14px] leading-[23px] text-[#1E1A1B]">
+                  <span className="font-sans font-semibold text-[14px] leading-[23px] text-ink">
                     {order.orderNumber}
                   </span>
                 </div>
 
-                {/* 2. ข้อมูลนักศึกษา (flex-1 min-w-0: ชื่อ + รหัสนักศึกษา) */}
+                {/* 2. ข้อมูลผู้สั่งซื้อ (flex-1 min-w-0: ชื่อ + รหัสนักศึกษา/บุคคลภายนอก) */}
                 <div className="flex flex-col items-start flex-1 min-w-0">
-                  <span className="font-sans font-medium text-[14px] sm:text-[16px] leading-[23px] text-[#1E1A1B] truncate w-full">
+                  <span className="font-sans font-medium text-[14px] sm:text-[16px] leading-[23px] text-ink truncate w-full">
                     {order.studentName}
                   </span>
-                  <span className="font-sans font-normal text-[13px] sm:text-[16px] leading-[20px] text-[#8E8688] truncate w-full">
-                    {order.studentId}
+                  <span className="font-sans font-normal text-[13px] sm:text-[15px] leading-[20px] text-ink-faint truncate w-full">
+                    {order.isExternal || order.studentId === "บุคคลภายนอก"
+                      ? order.studentEmail
+                        ? `บุคคลภายนอก · ${order.studentEmail}`
+                        : "บุคคลภายนอก"
+                      : order.studentId}
                   </span>
                 </div>
 
                 {/* 3. ไซซ์และจำนวน (52px) */}
                 <div className="hidden sm:block w-[52px] shrink-0">
-                  <span className="font-sans font-normal text-[14px] leading-[23px] text-[#1E1A1B]">
+                  <span className="font-sans font-normal text-[14px] leading-[23px] text-ink">
                     {order.sizeText}
                   </span>
                 </div>
 
                 {/* 4. ยอดเงิน (56px) */}
                 <div className="hidden sm:block w-[56px] shrink-0">
-                  <span className="font-sans font-normal text-[14px] leading-[23px] text-[#1E1A1B]">
+                  <span className="font-sans font-normal text-[14px] leading-[23px] text-ink">
                     {order.amount}
                   </span>
                 </div>
@@ -626,23 +682,23 @@ export default function AdminOrderTable({
             );
           })
         ) : (
-          <div className="flex flex-col items-center justify-center p-12 text-[#8E8688] flex-1">
+          <div className="flex flex-col items-center justify-center p-12 text-ink-faint flex-1">
             <span className="font-sans text-[14px]">ไม่พบรายการคำสั่งซื้อในหมวดนี้</span>
           </div>
         )}
       </div>
 
       {/* 4. Footer Frame (Height: 61px, Padding: 14px 16px, Border-top: 1px #E6DDDA) */}
-      <div className="box-border flex flex-row justify-between items-center px-[16px] py-[14px] w-full h-[61px] border-t border-[#E6DDDA] shrink-0 bg-[#FFFFFF]">
+      <div className="box-border flex flex-row justify-between items-center px-[16px] py-[14px] w-full h-[61px] border-t border-line shrink-0 bg-white">
         {/* ข้อความแสดงจำนวนรายการ */}
-        <span className="font-sans font-normal text-[13px] leading-[21px] text-[#625B5D]">
+        <span className="font-sans font-normal text-[13px] leading-[21px] text-ink-soft">
           แสดงทั้งหมด {filteredOrders.length} รายการ
           {activeTab !== "all" && ` (จาก ${orders.length} รายการ)`}
         </span>
 
         {/* คำแนะนำการเลื่อนเมื่อมีรายการเกิน 6 แถว */}
         {hasScroll && (
-          <div className="flex flex-row items-center gap-[6px] text-[#8E8688]">
+          <div className="flex flex-row items-center gap-[6px] text-ink-faint">
             <svg
               width="14"
               height="14"

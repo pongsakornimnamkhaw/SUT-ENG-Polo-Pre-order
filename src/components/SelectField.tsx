@@ -12,6 +12,8 @@ type SelectFieldProps = {
     options: { value: string; label: string }[];
     /** ชื่อช่อง ใช้ตอนส่งฟอร์ม */
     name?: string;
+    /** ค่าเริ่มต้น */
+    defaultValue?: string;
     /** ไอคอนหน้าช่อง (ไม่ใส่ก็ได้) */
     icon?: React.ReactNode;
     /** ข้อความข้อผิดพลาด (ขอบจะเป็นสีแดง) */
@@ -19,10 +21,10 @@ type SelectFieldProps = {
     onChange?: (value: string) => void;
 };
 
-export default function SelectField({ label, placeholder, options, name, icon, error, onChange }: SelectFieldProps) {
+export default function SelectField({ label, placeholder, options, name, defaultValue = "", icon, error, onChange }: SelectFieldProps) {
     // รายการสูงสุดประมาณ 230px (ใช้ตัดสินใจว่าเปิดลงหรือเปิดขึ้น)
     const { wrapperRef, open, setOpen, toggle, placementClass } = usePopover(230);
-    const [value, setValue] = useState("");
+    const [value, setValue] = useState(defaultValue);
     const selected = options.find((option) => option.value === value);
 
     function pick(next: string) {
@@ -32,8 +34,8 @@ export default function SelectField({ label, placeholder, options, name, icon, e
     }
 
     return (
-        <div ref={wrapperRef} className="relative flex flex-col gap-1">
-            <span className="font-medium text-secondary">{label}</span>
+        <div ref={wrapperRef} className="relative flex flex-col gap-1.5">
+            <span className="text-[14px] font-semibold text-ink">{label}</span>
             <input type="hidden" name={name} value={value} />
 
             {/* ช่องที่แสดงค่าที่เลือก กดเพื่อเปิดรายการ */}
@@ -42,19 +44,19 @@ export default function SelectField({ label, placeholder, options, name, icon, e
                 onClick={toggle}
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                className={`flex h-11 items-center gap-2 rounded-lg border bg-white px-3 text-left transition-colors cursor-pointer ${
+                className={`flex h-12 items-center gap-2 rounded-[10px] border bg-white px-3.5 text-left transition-colors cursor-pointer ${
                     error
-                        ? "border-red-500"
+                        ? "border-[#B42318]"
                         : open
                           ? "border-burgundy ring-2 ring-burgundy/15"
-                          : "border-zinc-200 hover:border-burgundy/40"
+                          : "border-line hover:border-burgundy/40"
                 }`}
             >
                 {icon}
-                <span className={`flex-1 truncate ${selected ? "font-medium" : "text-zinc-400"}`}>
+                <span className={`flex-1 truncate ${selected ? "font-medium" : "text-ink-faint"}`}>
                     {selected ? selected.label : placeholder}
                 </span>
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`size-4 shrink-0 text-zinc-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`size-4 shrink-0 text-ink-faint transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">
                     <path d="M4 6l4 4 4-4" />
                 </svg>
             </button>
@@ -64,7 +66,7 @@ export default function SelectField({ label, placeholder, options, name, icon, e
                 <div
                     role="listbox"
                     aria-label={label}
-                    className={`absolute left-0 right-0 ${placementClass} z-20 max-h-56 overflow-y-auto overscroll-contain [scrollbar-width:thin] rounded-2xl border border-[#E6DDDA] bg-white p-2 shadow-lg`}
+                    className={`absolute left-0 right-0 ${placementClass} z-20 max-h-56 overflow-y-auto overscroll-contain [scrollbar-width:thin] rounded-2xl border border-line bg-white p-2 shadow-lg`}
                 >
                     {options.map((option) => {
                         const isSelected = option.value === value;
@@ -76,7 +78,7 @@ export default function SelectField({ label, placeholder, options, name, icon, e
                                 aria-selected={isSelected}
                                 onClick={() => pick(option.value)}
                                 className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors cursor-pointer ${
-                                    isSelected ? "bg-burgundy font-semibold text-white" : "hover:bg-[#F7E9EC]"
+                                    isSelected ? "bg-burgundy font-semibold text-white" : "hover:bg-burgundy-tint"
                                 }`}
                             >
                                 {option.label}

@@ -36,6 +36,55 @@
       "when": 1794817043003,
       "tag": "0004_sticky_smasher",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794839007747,
+      "tag": "0005_kind_marauders",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794910792852,
+      "tag": "0006_far_dreaming_celestial",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794995033638,
+      "tag": "0007_flaky_firebrand",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794997433648,
+      "tag": "0008_heavy_agent_zero",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795009839598,
+      "tag": "0009_unknown_hitman",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796679724248,
+      "tag": "0010_nice_spencer_smythe",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796715677964,
+      "tag": "0011_short_black_cat",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import Button from "@/components/Button";
+import { UNIT_PRICE } from "@/lib/pricing";
 
 export interface ProductCardProps {
   /** Image URL or path */
@@ -51,7 +52,7 @@ export default function ProductCard({
   title: titleProp,
   subtitle = "SUT Engineering Polo Shirt",
   description,
-  price = "350",
+  price = UNIT_PRICE,
   originalPrice,
   badgeText = "Pre-Order",
   customBadge,
@@ -71,12 +72,12 @@ export default function ProductCard({
   const cardContent = (
     <div
       onClick={onClick}
-      className={`group flex flex-col w-[300px] rounded-[16px] bg-white border border-[#E6DDDA] overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 ${
+      className={`group flex flex-col w-[300px] rounded-[20px] bg-white border border-line overflow-hidden shadow-card hover:shadow-card-hover transition-shadow duration-300 ${
         onClick || href ? "cursor-pointer" : ""
       } ${className}`}
     >
       {/* Photo Container (Width: 300px, Height: 380px, BG: #F7E9EC) */}
-      <div className="relative w-[300px] h-[380px] bg-[#F7E9EC] flex items-center justify-center overflow-hidden shrink-0">
+      <div className="relative w-[300px] h-[380px] bg-burgundy-tint flex items-center justify-center overflow-hidden shrink-0">
         {customImage ? (
           customImage
         ) : imageSrc ? (
@@ -88,7 +89,7 @@ export default function ProductCard({
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <div className="flex flex-col items-center justify-center gap-3 text-[#800020]/60 p-6">
+          <div className="flex flex-col items-center justify-center gap-3 text-burgundy/60 p-6">
             <svg
               className="w-24 h-24 stroke-current"
               viewBox="0 0 24 24"
@@ -102,7 +103,7 @@ export default function ProductCard({
               <path d="M12 2v8" />
               <path d="M9 10h6" />
             </svg>
-            <span className="font-sans text-xs font-medium text-[#800020]/75">
+            <span className="font-sans text-xs font-medium text-burgundy/75">
               300 × 380 px
             </span>
           </div>
@@ -114,7 +115,7 @@ export default function ProductCard({
             {customBadge ? (
               customBadge
             ) : (
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#800020] text-white shadow-sm">
+              <span className="inline-flex items-center px-3 py-1 rounded-full font-heading text-[12px] font-semibold tracking-wide bg-white/95 text-burgundy shadow-sm">
                 {badgeText}
               </span>
             )}
@@ -123,38 +124,38 @@ export default function ProductCard({
       </div>
 
       {/* Content Section */}
-      <div className="flex flex-col p-5 gap-3 flex-1 justify-between bg-white">
+      <div className="flex flex-col px-5 pt-4 pb-5 gap-3 flex-1 justify-between bg-white">
         <div className="flex flex-col gap-1">
           {/* Subtitle / Category */}
           {subtitle && (
-            <p className="font-sans text-xs text-[#6D6E70] line-clamp-1">
+            <p className="font-sans text-[12px] text-ink-faint line-clamp-1">
               {subtitle}
             </p>
           )}
 
           {/* Title */}
-          <h3 className="font-heading font-semibold text-lg text-[#1E1A1B] leading-tight line-clamp-2">
+          <h3 className="font-heading font-bold text-[18px] text-ink leading-snug line-clamp-2">
             {title}
           </h3>
 
           {/* Description */}
           {description && (
-            <p className="font-sans text-sm text-[#6D6E70] line-clamp-2 mt-1">
+            <p className="font-sans text-sm text-muted line-clamp-2 mt-1">
               {description}
             </p>
           )}
         </div>
 
         {/* Footer: Price & Action */}
-        <div className="flex items-center justify-between pt-2 border-t border-[#F3EEEC] mt-2">
+        <div className="flex items-end justify-between pt-3 border-t border-dashed border-line-strong mt-1">
           <div className="flex flex-col">
-            <span className="text-[11px] text-[#6D6E70]">{t("priceLabel")}</span>
+            <span className="text-[12px] text-ink-faint">{t("priceLabel")}</span>
             <div className="flex items-baseline gap-1.5">
-              <span className="font-heading font-bold text-xl text-[#800020]">
+              <span className="font-heading font-bold text-[26px] leading-none text-burgundy">
                 ฿{price}
               </span>
               {originalPrice && (
-                <span className="font-sans text-xs text-[#6D6E70] line-through">
+                <span className="font-sans text-xs text-muted line-through">
                   ฿{originalPrice}
                 </span>
               )}
@@ -168,7 +169,7 @@ export default function ProductCard({
             <Link
               href={actionHref}
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center justify-center bg-[#800020] text-white hover:bg-[#6e001c] active:bg-[#5a0017] px-4 py-2 text-sm font-semibold rounded-[10px] transition-colors"
+              className="inline-flex items-center justify-center bg-burgundy text-white hover:bg-burgundy-hover active:bg-burgundy-deep px-4 py-2 text-sm font-semibold rounded-[10px] transition-colors"
             >
               {actionLabel}
             </Link>

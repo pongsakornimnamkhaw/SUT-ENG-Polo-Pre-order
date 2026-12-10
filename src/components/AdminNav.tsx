@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
+import type { UserPermissionRole } from "@/lib/permissions";
 
 export interface AdminNavItem {
   id: string;
@@ -34,6 +34,8 @@ export interface AdminNavProps {
 
   /** Badge text below the logo */
   adminBadgeText?: React.ReactNode;
+  /** สีของป้ายบทบาท: "default" = เลือดหมูอ่อน (Finance Admin), "pickup" = น้ำเงินอ่อน (Pickup Admin), "gold" = ทอง (Super Admin) */
+  adminBadgeTone?: "default" | "pickup" | "gold";
 
   /** Navigation items list */
   navItems?: AdminNavItem[];
@@ -57,8 +59,8 @@ export interface AdminNavProps {
   className?: string;
 }
 
-/** 1. Grid Icon (ภาพรวม) */
-function GridIcon({ className = "w-[20px] h-[20px]" }: { className?: string }) {
+/** 1. Receipt Check Icon (ตรวจสลิป) */
+function ReceiptCheckIcon({ className = "w-[20px] h-[20px]" }: { className?: string }) {
   return (
     <svg
       width="20"
@@ -72,10 +74,9 @@ function GridIcon({ className = "w-[20px] h-[20px]" }: { className?: string }) {
       className={className}
       aria-hidden="true"
     >
-      <rect x="3" y="3" width="7" height="7" rx="1.5" />
-      <rect x="14" y="3" width="7" height="7" rx="1.5" />
-      <rect x="14" y="14" width="7" height="7" rx="1.5" />
-      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      <path d="m9 15 2 2 4-4" />
     </svg>
   );
 }
@@ -124,13 +125,74 @@ function LogoutIcon({ className = "w-[18px] h-[18px]" }: { className?: string })
   );
 }
 
-// รายการเมนูเริ่มต้น (เหลือเฉพาะ ภาพรวม พร้อม Badge จำนวนสลิป และการรับเสื้อ)
+/** 4. Shield Icon (Super Admin) */
+function ShieldIcon({ className = "w-[20px] h-[20px]" }: { className?: string }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6L12 3Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+/** เมนู Super Admin — แสดงเฉพาะแอดมินที่มีสิทธิ์ super admin (ใช้กับ withSuperAdminItem) */
+export const SUPER_ADMIN_NAV_ITEM: AdminNavItem = {
+  id: "super",
+  label: "Super Admin",
+  href: "/admin/super",
+  icon: <ShieldIcon />,
+};
+
+/** เพิ่มเมนู Super Admin ต่อท้าย ถ้าผู้ใช้เป็น super admin */
+export function withSuperAdminItem(items: AdminNavItem[], isSuperAdmin: boolean): AdminNavItem[] {
+  return isSuperAdmin ? [...items, SUPER_ADMIN_NAV_ITEM] : items;
+}
+
+/** คืนรายการเมนู Sidebar เฉพาะหน้าที่สิทธิ์นั้นเข้าถึงได้ */
+export function getAdminNavItemsForRole(
+  permissionRole: UserPermissionRole,
+  counts: { pending?: number; ready?: number } = {},
+): AdminNavItem[] {
+  const overviewItem: AdminNavItem = {
+    ...DEFAULT_ADMIN_NAV_ITEMS[0],
+    badge: counts.pending,
+    isActive: undefined,
+  };
+  const pickupItem: AdminNavItem = {
+    ...DEFAULT_ADMIN_NAV_ITEMS[1],
+    badge: counts.ready,
+    badgeBgColor: "#F26522",
+    badgeTextColor: "#FFFFFF",
+    isActive: undefined,
+  };
+
+  if (permissionRole === "super_admin") {
+    return [overviewItem, pickupItem, SUPER_ADMIN_NAV_ITEM];
+  }
+  if (permissionRole === "pickup_admin") {
+    return [pickupItem];
+  }
+  return [overviewItem];
+}
+
+// รายการเมนูเริ่มต้น (ตรวจสลิป พร้อม Badge จำนวนสลิปรอตรวจ และรับเสื้อ / จัดส่ง)
 export const DEFAULT_ADMIN_NAV_ITEMS: AdminNavItem[] = [
   {
     id: "overview",
-    label: "ภาพรวม",
+    label: "ตรวจสลิป",
     href: "/admin",
-    icon: <GridIcon />,
+    icon: <ReceiptCheckIcon />,
     badge: 12,
     badgeBgColor: "#F26522",
     badgeTextColor: "#FFFFFF",
@@ -138,7 +200,7 @@ export const DEFAULT_ADMIN_NAV_ITEMS: AdminNavItem[] = [
   },
   {
     id: "pickup",
-    label: "การรับเสื้อ",
+    label: "รับเสื้อ / จัดส่ง",
     href: "/admin/pickup",
     icon: <BoxIcon />,
   },
@@ -165,6 +227,7 @@ export default function AdminNav({
   logoHref = "/admin",
   customLogo,
   adminBadgeText = "ระบบหลังบ้าน · Admin",
+  adminBadgeTone = "default",
   navItems = DEFAULT_ADMIN_NAV_ITEMS,
   activeId,
   onItemClick,
@@ -184,10 +247,10 @@ export default function AdminNav({
 
   return (
     <aside
-      className={`box-border flex flex-col items-start px-[20px] py-[28px] gap-[8px] w-[225px] h-full min-h-screen bg-[#FFFFFF] border-r border-[#E6DDDA] select-none shrink-0 ${className}`}
+      className={`box-border flex flex-col items-start px-[20px] py-[28px] gap-[8px] w-[225px] h-full min-h-dvh bg-white border-r border-line select-none shrink-0 ${className}`}
     >
       {/* 1. Header Frame (Logo + Admin Badge) */}
-      <div className="flex flex-col items-start pt-0 pr-0 pb-[20px] pl-[8px] gap-[20px] w-full border-b border-[#E6DDDA] mb-[8px] shrink-0">
+      <div className="flex flex-col items-start pt-0 pr-0 pb-[20px] pl-[8px] gap-[20px] w-full border-b border-line mb-[8px] shrink-0">
         {/* Logo */}
         {customLogo ? (
           customLogo
@@ -208,8 +271,25 @@ export default function AdminNav({
         )}
 
         {/* Admin Badge Frame (Padding 3px 8px, BG #F7E9EC, Radius 6px) */}
-        <div className="flex flex-row items-center px-[8px] py-[3px] w-fit h-[26px] bg-[#F7E9EC] rounded-[6px] shrink-0">
-          <span className="font-sans font-semibold text-[12px] leading-[20px] text-[#800020] whitespace-nowrap">
+        {/* ป้ายบทบาท: Finance Admin = เลือดหมูอ่อน / Pickup Admin = น้ำเงินอ่อน / Super Admin = ทอง */}
+        <div
+          className={`flex flex-row items-center px-[8px] py-[3px] w-fit h-[26px] rounded-[6px] shrink-0 ${
+            adminBadgeTone === "gold"
+              ? "bg-gold-soft ring-1 ring-gold/60"
+              : adminBadgeTone === "pickup"
+                ? "bg-[#EAF1FB] ring-1 ring-[#CBDCF3]"
+                : "bg-burgundy-tint"
+          }`}
+        >
+          <span
+            className={`font-sans font-semibold text-[12px] leading-[20px] whitespace-nowrap ${
+              adminBadgeTone === "gold"
+                ? "text-gold-deep"
+                : adminBadgeTone === "pickup"
+                  ? "text-[#1F4E99]"
+                  : "text-burgundy"
+            }`}
+          >
             {adminBadgeText}
           </span>
         </div>
@@ -235,8 +315,8 @@ export default function AdminNav({
                 onItemClick?.(item, e);
               }}
               className={`box-border flex flex-row items-center px-[12px] py-[10px] gap-[12px] w-[184px] h-[45px] rounded-[10px] transition-colors no-underline ${isItemActive
-                ? "bg-[#F7E9EC] text-[#800020]"
-                : "bg-transparent text-[#625B5D] hover:bg-[#F7E9EC]/50 hover:text-[#800020]"
+                ? "bg-burgundy-tint text-burgundy"
+                : "bg-transparent text-ink-soft hover:bg-burgundy-tint/50 hover:text-burgundy"
                 }`}
             >
               {/* Menu Icon (20x20px) */}
@@ -246,7 +326,7 @@ export default function AdminNav({
 
               {/* Menu Label */}
               <span
-                className={`font-sans text-[15px] leading-[25px] flex-1 truncate ${isItemActive ? "font-semibold text-[#800020]" : "font-medium text-[#625B5D]"
+                className={`font-sans text-[15px] leading-[25px] flex-1 truncate ${isItemActive ? "font-semibold text-burgundy" : "font-medium text-ink-soft"
                   }`}
               >
                 {item.label}
@@ -298,7 +378,7 @@ export default function AdminNav({
               className="w-full h-full object-cover"
             />
           ) : (
-            <span className="font-sans font-semibold text-[14px] leading-[23px] text-[#FFFFFF]">
+            <span className="font-sans font-semibold text-[14px] leading-[23px] text-white">
               {user.avatarInitial || user.name.charAt(0) || "จ"}
             </span>
           )}
@@ -306,23 +386,52 @@ export default function AdminNav({
 
         {/* User Info (Name + Email) */}
         <div className="flex flex-col items-start w-[118px] min-w-0">
-          <span className="font-sans font-semibold text-[14px] leading-[23px] text-[#1E1A1B] truncate w-full">
+          <span className="font-sans font-semibold text-[14px] leading-[23px] text-ink truncate w-full">
             {user.name}
           </span>
           {user.email && (
-            <span className="font-sans font-normal text-[12px] leading-[20px] text-[#8E8688] truncate w-full">
+            <span className="font-sans font-normal text-[12px] leading-[20px] text-ink-faint truncate w-full">
               {user.email}
             </span>
           )}
         </div>
       </div>
 
+      {/* สลับไปฝั่งนักศึกษา (สั่งจองเสื้อ / คำสั่งซื้อของฉัน) */}
+      <Link
+        href="/"
+        className="flex flex-row items-center pt-[8px] pl-[12px] gap-[10px] h-[31px] shrink-0 text-ink-soft hover:text-burgundy transition-colors no-underline"
+      >
+        <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center text-current">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V20h14V9.5" />
+            <path d="M9.5 20v-6h5v6" />
+          </svg>
+        </span>
+        <span className="font-sans font-medium text-[14px] leading-[23px] text-current">หน้าสั่งจอง (นักศึกษา)</span>
+      </Link>
+
+      {/* เปลี่ยนรหัสผ่าน (เส้นทางเดียวกับหน้าของนักศึกษา) */}
+      <Link
+        href="/account/password"
+        className="flex flex-row items-center pt-[8px] pl-[12px] gap-[10px] h-[31px] shrink-0 text-ink-soft hover:text-burgundy transition-colors no-underline"
+      >
+        <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center text-current">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </span>
+        <span className="font-sans font-medium text-[14px] leading-[23px] text-current">เปลี่ยนรหัสผ่าน</span>
+      </Link>
+
       {/* 5. Logout Button (Padding 8px 0 0 12px, Gap 10px, Height 31px) */}
       {logoutHref ? (
         <Link
           href={logoutHref}
           onClick={onLogout}
-          className="flex flex-row items-center pt-[8px] pr-0 pb-0 pl-[12px] gap-[10px] w-[120px] h-[31px] shrink-0 text-[#625B5D] hover:text-[#800020] transition-colors no-underline cursor-pointer"
+          className="flex flex-row items-center pt-[8px] pr-0 pb-0 pl-[12px] gap-[10px] w-[120px] h-[31px] shrink-0 text-ink-soft hover:text-burgundy transition-colors no-underline cursor-pointer"
         >
           <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center text-current">
             <LogoutIcon />
@@ -335,7 +444,7 @@ export default function AdminNav({
         <button
           type="button"
           onClick={onLogout}
-          className="flex flex-row items-center pt-[8px] pr-0 pb-0 pl-[12px] gap-[10px] w-[120px] h-[31px] shrink-0 text-[#625B5D] hover:text-[#800020] transition-colors cursor-pointer bg-transparent border-0 p-0"
+          className="flex flex-row items-center pt-[8px] pr-0 pb-0 pl-[12px] gap-[10px] w-[120px] h-[31px] shrink-0 text-ink-soft hover:text-burgundy transition-colors cursor-pointer bg-transparent border-0 p-0"
         >
           <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center text-current">
             <LogoutIcon />

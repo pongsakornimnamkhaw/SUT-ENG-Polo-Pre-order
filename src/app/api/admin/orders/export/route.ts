@@ -2,6 +2,8 @@
 // GET /api/admin/orders/export                  → ทุกสถานะ
 // GET /api/admin/orders/export?status=verified  → เฉพาะสถานะนั้น (pending / verified / rejected)
 import { getDb } from "@/server/db";
+import { getCurrentUser } from "@/server/auth/session";
+import { canExportOrdersExcel } from "@/lib/permissions";
 import { orderStatus, type Order } from "@/server/db/schema";
 import { buildOrdersWorkbook, exportFileName, XLSX_CONTENT_TYPE } from "@/server/services/excel";
 import { fetchOrdersForExport } from "@/server/services/order-export";
@@ -10,12 +12,12 @@ import { fetchOrdersForExport } from "@/server/services/order-export";
 export const dynamic = "force-dynamic";
 
 /**
- * ใครดาวน์โหลดได้บ้าง
- * ตอนนี้ยังไม่มีระบบ Login จึงเปิดให้เฉพาะตอนพัฒนาในเครื่อง (ไฟล์มีอีเมลและเบอร์โทรนักศึกษา)
- * เมื่อทำระบบ Login แล้ว ให้เปลี่ยนเป็นเช็คว่าผู้ใช้ที่ล็อกอินอยู่มี role = "admin"
+ * ใครดาวน์โหลดได้บ้าง: เฉพาะ Finance Admin และ Super Admin ที่ล็อกอินอยู่ (ไฟล์มีอีเมลและเบอร์โทรนักศึกษา)
+ * แอดมินใหม่ที่ยังไม่ได้เปลี่ยนรหัสเริ่มต้น ต้องเปลี่ยนก่อนเหมือนหน้าแอดมินอื่น ๆ
  */
-function canExport(): boolean {
-  return process.env.NODE_ENV !== "production";
+async function canExport(): Promise<boolean> {
+  const user = await getCurrentUser();
+  return Boolean(user && canExportOrdersExcel(user) && !user.mustChangePassword);
 }
 
 function isOrderStatus(value: string): value is Order["status"] {
@@ -23,7 +25,7 @@ function isOrderStatus(value: string): value is Order["status"] {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  if (!canExport()) {
+  if (!(await canExport())) {
     return new Response("Forbidden", { status: 403 });
   }
 

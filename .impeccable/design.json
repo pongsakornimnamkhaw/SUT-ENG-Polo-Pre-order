@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-18T09:00:00Z",
+  "title": "Design System: SUT Engineering Polo Pre-Order",
+  "extensions": {
+    "colorMeta": {
+      "burgundy": { "role": "primary", "displayName": "SUT Burgundy", "canonical": "#800020", "tonalRamp": ["#2E000B", "#4E0014", "#6B001B", "#800020", "#A3354F", "#C77588", "#E6B9C3", "#F8ECEE"] },
+      "burgundy-tint": { "role": "primary", "displayName": "Burgundy Blush", "canonical": "#F8ECEE" },
+      "gold": { "role": "secondary", "displayName": "Faculty Gold", "canonical": "#A67436", "tonalRamp": ["#33230F", "#55391A", "#7D5528", "#A67436", "#BE9560", "#D4B78F", "#E9D9C2", "#F7F0E6"] },
+      "gold-soft": { "role": "secondary", "displayName": "Gold Soft", "canonical": "#E9D9C2" },
+      "orange": { "role": "tertiary", "displayName": "Faculty Orange", "canonical": "#F26522", "tonalRamp": ["#4A1A04", "#7A2C08", "#B4430F", "#F26522", "#F5885A", "#F8AD8D", "#FBD2C0", "#FEEFE8"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#1B1617", "tonalRamp": ["#1B1617", "#3A3335", "#5C5456", "#877E80", "#CEC5C2", "#E7E1DF", "#F0ECEA", "#F5F2F1"] },
+      "ink-soft": { "role": "neutral", "displayName": "Ink Soft", "canonical": "#5C5456" },
+      "ink-faint": { "role": "neutral", "displayName": "Ink Faint", "canonical": "#877E80" },
+      "sut-gray": { "role": "neutral", "displayName": "SUT Gray (brand)", "canonical": "#6D6E70" },
+      "page": { "role": "neutral", "displayName": "Stone Page", "canonical": "#F5F2F1" },
+      "surface": { "role": "neutral", "displayName": "Surface", "canonical": "#FFFFFF" },
+      "surface-sunken": { "role": "neutral", "displayName": "Sunken", "canonical": "#F0ECEA" },
+      "line": { "role": "neutral", "displayName": "Line", "canonical": "#E7E1DF" },
+      "line-strong": { "role": "neutral", "displayName": "Line Strong", "canonical": "#CEC5C2" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display (Bai Jamjuree)", "purpose": "หัวข้อ hero และ Engineering Polo." },
+      "headline": { "displayName": "Headline", "purpose": "หัวข้อหน้าและหัวข้อแต่ละช่วง" },
+      "numeral": { "displayName": "Numeral", "purpose": "ราคา ยอดชำระ เลขขั้นตอน" },
+      "title": { "displayName": "Title", "purpose": "หัวข้อการ์ด" },
+      "body": { "displayName": "Body (IBM Plex Sans Thai)", "purpose": "เนื้อหา" },
+      "label": { "displayName": "Label", "purpose": "label ฟอร์ม ป้ายสถานะ หัวตาราง" },
+      "caption": { "displayName": "Caption", "purpose": "วันที่ หมายเหตุ" }
+    },
+    "shadows": [
+      { "name": "card-rest", "value": "0 1px 2px rgba(27,22,23,0.05), 0 10px 28px -16px rgba(27,22,23,0.18)", "purpose": "การ์ดหลักทุกใบ (shadow-card)" },
+      { "name": "card-hover", "value": "0 2px 4px rgba(27,22,23,0.06), 0 18px 36px -16px rgba(78,0,20,0.22)", "purpose": "การ์ดที่กดได้ตอน hover (shadow-card-hover)" },
+      { "name": "button-lift", "value": "0 8px 18px -10px rgba(128,0,32,0.7)", "purpose": "ปุ่มหลัก ไซซ์ที่เลือก แท็บ active" },
+      { "name": "overlay", "value": "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)", "purpose": "popup dropdown ปฏิทิน" }
+    ],
+    "motion": [
+      { "name": "state-change", "value": "200ms ease", "purpose": "สีปุ่มและ hover" },
+      { "name": "route-draw", "value": "500ms ease", "purpose": "เส้นทองวิ่งบนเส้นทางขั้นตอน และการ์ดสินค้าเอียงกลับตอน hover" }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "การกระทำหลักหนึ่งอย่างต่อพื้นที่",
+      "html": "<button class=\"ds-btn-primary\">สั่งจองเลย</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 26px;border-radius:10px;border:1.5px solid transparent;background:#800020;color:#fff;font-family:'Bai Jamjuree',sans-serif;font-weight:600;font-size:16px;line-height:24px;cursor:pointer;box-shadow:0 8px 18px -10px rgba(128,0,32,.7);transition:background-color .2s,box-shadow .2s,transform .2s}.ds-btn-primary:hover{background:#6B001B;box-shadow:0 12px 24px -10px rgba(128,0,32,.7)}.ds-btn-primary:active{background:#4E0014;transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid #800020;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "การกระทำรอง",
+      "html": "<button class=\"ds-btn-secondary\">บันทึกรูป QR</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;padding:12px 26px;border-radius:10px;border:1.5px solid #800020;background:#fff;color:#800020;font-family:'Bai Jamjuree',sans-serif;font-weight:600;font-size:16px;line-height:24px;cursor:pointer;transition:background-color .2s}.ds-btn-secondary:hover{background:#F8ECEE}.ds-btn-secondary:focus-visible{outline:2px solid #800020;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "ช่องกรอกพร้อม label ด้านบน",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">รหัสนักศึกษา</span><input class=\"ds-input\" placeholder=\"B69XXXXX\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font-family:'IBM Plex Sans Thai',sans-serif}.ds-field-label{font-weight:600;color:#1B1617;font-size:14px}.ds-input{height:48px;padding:0 14px;border-radius:10px;border:1px solid #E7E1DF;background:#fff;color:#1B1617;font:inherit;font-size:15px;transition:border-color .15s}.ds-input::placeholder{color:#877E80}.ds-input:hover{border-color:#CEC5C2}.ds-input:focus-visible{outline:none;border-color:#800020;box-shadow:0 0 0 3px #F8ECEE}"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "status-pending",
+      "description": "สถานะคำสั่งซื้อ 3 แบบ",
+      "html": "<div style=\"display:flex;gap:8px;flex-wrap:wrap\"><span class=\"ds-status ds-status-pending\"><i></i>รอตรวจสอบ</span><span class=\"ds-status ds-status-verified\"><i></i>ตรวจสอบเสร็จสิ้น</span><span class=\"ds-status ds-status-rejected\"><i></i>ข้อมูลไม่ถูกต้อง</span></div>",
+      "css": ".ds-status{display:inline-flex;align-items:center;gap:6px;height:31px;padding:5px 12px;border-radius:999px;font-family:'IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:13px;line-height:21px;white-space:nowrap}.ds-status i{width:8px;height:8px;border-radius:999px;background:currentColor}.ds-status-pending{background:#FFF2D9;color:#9A5B00}.ds-status-verified{background:#E4F3EA;color:#1B7A43}.ds-status-rejected{background:#FCE8E6;color:#B42318}"
+    },
+    {
+      "name": "Size Chips",
+      "kind": "chip",
+      "refersTo": "size-chip",
+      "description": "ป้ายไซซ์แบบป้ายคอเสื้อ และปุ่มเลือกไซซ์",
+      "html": "<div class=\"ds-sizes\"><span class=\"ds-size\">S</span><span class=\"ds-size ds-size-on\">M</span><span class=\"ds-size\">L</span><span class=\"ds-size\">XL</span></div>",
+      "css": ".ds-sizes{display:flex;gap:8px}.ds-size{display:flex;align-items:center;justify-content:center;height:40px;min-width:48px;padding:0 12px;border-radius:8px;border:1px solid #E7E1DF;background:#F5F2F1;font-family:'Bai Jamjuree',sans-serif;font-weight:600;font-size:14px;color:#1B1617}.ds-size-on{background:#800020;border-color:#800020;color:#fff;box-shadow:0 8px 18px -10px rgba(128,0,32,.7)}"
+    },
+    {
+      "name": "Step Route",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "เส้นทางขั้นตอนการสั่งจอง: เลขใหญ่ + ไอคอน + เส้นต่อ",
+      "html": "<ol class=\"ds-route\"><li><div class=\"ds-route-top\"><b>01</b><span class=\"ds-route-ico\">◯</span><i></i></div><h3>เลือกไซซ์</h3><p>เลือกขนาดและจำนวนเสื้อ</p></li><li><div class=\"ds-route-top\"><b>02</b><span class=\"ds-route-ico\">◯</span></div><h3>สแกนจ่าย</h3><p>สแกน QR พร้อมเพย์</p></li></ol>",
+      "css": ".ds-route{display:grid;grid-template-columns:1fr 1fr;gap:32px;list-style:none;margin:0;padding:0;font-family:'IBM Plex Sans Thai',sans-serif}.ds-route-top{display:flex;align-items:center;gap:12px}.ds-route b{font-family:'Bai Jamjuree',sans-serif;font-weight:700;font-size:44px;line-height:1;color:#800020}.ds-route-ico{display:flex;width:40px;height:40px;align-items:center;justify-content:center;border-radius:999px;border:1px solid #E7E1DF;color:#800020;font-size:12px}.ds-route i{flex:1;height:1px;background:#E7E1DF}.ds-route h3{margin:16px 0 6px;font-family:'Bai Jamjuree',sans-serif;font-size:20px;color:#1B1617}.ds-route p{margin:0;font-size:15px;color:#5C5456}"
+    },
+    {
+      "name": "Info Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "การ์ดหลักบนพื้น page",
+      "html": "<aside class=\"ds-card\"><h2 class=\"ds-card-title\">สรุปคำสั่งซื้อ</h2><div class=\"ds-card-row\"><span>หมายเลขคำสั่งซื้อ</span><b>ENG-000068</b></div><div class=\"ds-card-total\"><span>ยอดที่ต้องชำระ</span><strong>350 บาท</strong></div></aside>",
+      "css": ".ds-card{display:flex;flex-direction:column;gap:14px;padding:28px;border-radius:20px;border:1px solid #E7E1DF;background:#fff;box-shadow:0 1px 2px rgba(27,22,23,.05),0 10px 28px -16px rgba(27,22,23,.18);max-width:420px;font-family:'IBM Plex Sans Thai',sans-serif}.ds-card-title{margin:0;font-family:'Bai Jamjuree',sans-serif;font-weight:700;font-size:19px;color:#1B1617}.ds-card-row{display:flex;justify-content:space-between;font-size:14px;color:#5C5456}.ds-card-row b{font-family:'Bai Jamjuree',sans-serif;color:#1B1617}.ds-card-total{display:flex;justify-content:space-between;align-items:baseline;padding-top:14px;border-top:1px dashed #CEC5C2;font-weight:600}.ds-card-total strong{font-family:'Bai Jamjuree',sans-serif;font-size:26px;color:#800020}"
+    },
+    {
+      "name": "Header Nav",
+      "kind": "nav",
+      "refersTo": "nav-link-active",
+      "description": "เมนูหลัก active มีแถบเลือดหมูทับขอบล่าง header",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">หน้าแรก</a><a href=\"#\" class=\"ds-nav-active\">สั่งจองเสื้อ</a><a href=\"#\">คำสั่งซื้อของฉัน</a></nav>",
+      "css": ".ds-nav{display:flex;gap:36px;padding:0 28px;height:64px;align-items:center;background:#fff;border-bottom:1px solid #E7E1DF;font-family:'Bai Jamjuree',sans-serif;font-size:16px}.ds-nav a{position:relative;color:#5C5456;text-decoration:none;font-weight:500;transition:color .15s}.ds-nav a::after{content:'';position:absolute;left:0;right:0;bottom:-20px;height:3px;border-radius:3px 3px 0 0;background:transparent}.ds-nav a:hover{color:#800020}.ds-nav a:focus-visible{outline:2px solid #800020;outline-offset:4px;border-radius:4px}.ds-nav .ds-nav-active{color:#800020;font-weight:600}.ds-nav .ds-nav-active::after{background:#800020}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Faculty Signboard (ป้ายสำนักวิชา)",
+    "overview": "เว็บนี้คือป้ายและเคาน์เตอร์ของสำนักวิชาวิศวกรรมศาสตร์ในรูปแบบออนไลน์ คมชัด มั่นใจ อ่านจากไกลก็รู้เรื่อง เหมือนป้ายบอกทางในอาคารเรียน สีเลือดหมูเป็นเจ้าของพื้นที่ใหญ่ทั้งผืน แถบสีทองเป็นลายเซ็นที่คั่นระหว่างพื้นเลือดหมูกับเนื้อหา ส่วนทำงานอยู่บนการ์ดขาวที่ลอยจากพื้นหินอ่อนสีอุ่นเล็กน้อย\n\nตัวอักษรหัวข้อและตัวเลขใช้ Bai Jamjuree ซึ่งเป็นตัวเหลี่ยม เส้นตรง ให้ความรู้สึกงานวิศวกรรม ส่วนเนื้อหาใช้ IBM Plex Sans Thai ที่อ่านสบาย",
+    "keyCharacteristics": [
+      "สีเลือดหมูครองพื้นที่เป็นผืน ไม่ใช่โรยเป็นจุดเล็ก ๆ ทั่วหน้า",
+      "แถบทองหนา 4–6px ที่ขอบล่างของ hero, ขอบบนของ footer และขอบของแผงหน้าเข้าสู่ระบบ ส่วนหัวข้อของแต่ละช่วงมีแถบทองสั้น 40×3px อยู่ด้านบน",
+      "ตัวเลขใหญ่และหนา (ราคา เลขขั้นตอน 01–04 ยอดรวม) ใช้ Bai Jamjuree และกว้างเท่ากันทุกตัว",
+      "ตัวอักษร \"ENGi\" ขนาดใหญ่จาง ๆ (ทึบแสง 4–5%) เป็นลายพื้นหลังบนพื้นเลือดหมูเท่านั้น",
+      "ไม่มีป้ายเล็กเหนือหัวข้อ (eyebrow) หัวข้อพูดเองได้"
+    ],
+    "rules": [
+      { "name": "The Field Not Freckles Rule", "body": "สีเลือดหมูต้องครองพื้นที่เป็นผืนใหญ่ หรือใช้กับสิ่งที่กดได้และตัวเลขสำคัญเท่านั้น ห้ามโรยเป็นพื้นหลังเล็ก ๆ หลายจุดในหน้าเดียว", "section": "colors" },
+      { "name": "The One Voice Rule", "body": "มีแค่สีเลือดหมูที่บอกว่า \"กดได้\" ห้ามใช้ส้มหรือทองกับปุ่มหรือลิงก์", "section": "colors" },
+      { "name": "The Token Only Rule", "body": "สีทุกตัวมาจาก `globals.css` ห้ามเขียนรหัสสีตรง ๆ ยกเว้นสีของป้ายสถานะและกล่องแจ้งเตือน (เหลือง เขียว แดง น้ำเงิน)", "section": "colors" },
+      { "name": "The Signboard Numeral Rule", "body": "ตัวเลขที่ผู้ใช้ต้องอ่าน เช่น ราคา ยอด ไซซ์ และเลขคำสั่งซื้อ ต้องใช้ `font-heading` ซึ่งตั้งให้ตัวเลขกว้างเท่ากันไว้แล้ว", "section": "typography" },
+      { "name": "The No Eyebrow Rule", "body": "ห้ามใส่ข้อความเล็กตัวพิมพ์ใหญ่เหนือหัวข้อ เช่น \"HOW IT WORKS\" ถ้าต้องการเครื่องหมายนำสายตา ให้ใช้แถบทองสั้นแทน", "section": "typography" },
+      { "name": "The Same Card, Same Size Rule", "body": "การ์ดที่วางคู่กันต้องใช้ขนาดตัวอักษรชุดเดียวกัน", "section": "typography" },
+      { "name": "The Gentle Lift Rule", "body": "มีแค่ 4 ระดับข้างบน การ์ดต้องมีทั้งเส้นขอบและเงา ห้ามสร้างเงาแบบใหม่", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** ใช้สีจากชื่อใน `globals.css` เท่านั้น (`bg-burgundy`, `text-ink`, `border-line` ฯลฯ)",
+      "**Do** ใช้แถบทองเป็นตัวคั่นระหว่างพื้นเลือดหมูกับเนื้อหา และวางแถบสั้น 40×3px เหนือหัวข้อของแต่ละช่วง",
+      "**Do** ใช้ `font-heading` กับตัวเลขทุกตัวที่ผู้ใช้ต้องอ่าน",
+      "**Do** ใช้ไอคอน SVG เส้น 1.8px แทนอักขระพิเศษอย่าง ⚠ ⓘ × − +",
+      "**Do** ตรวจทุกหน้าทั้งภาษาไทยและอังกฤษ ที่ความกว้าง 390px และ 1440px"
+    ],
+    "donts": [
+      "**Don't** เปลี่ยนสีเลือดหมู ส้ม ทอง หรือโลโก้ ENGi",
+      "**Don't** ใส่ข้อความ eyebrow เหนือหัวข้อ",
+      "**Don't** ใช้เทาเย็นของ Tailwind (`zinc`, `gray`) หรือสีแดง/เขียวของ Tailwind (`red-700`, `green-50`) ให้ใช้สีสถานะของระบบแทน",
+      "**Don't** ใช้ฟอนต์ serif ตัวเอียง หรือพื้นสีครีม (ทิศทางเดิมที่เลิกใช้แล้ว)",
+      "**Don't** ซ้อนการ์ดในการ์ด ถ้าต้องจัดกลุ่มภายในการ์ด ให้ใช้เส้นคั่นแทน"
+    ]
+  }
+}

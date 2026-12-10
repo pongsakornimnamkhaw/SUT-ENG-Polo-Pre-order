@@ -4,99 +4,93 @@ import React from "react";
 
 export interface StepCardProps {
   /**
-   * หมายเลขขั้นตอน (ทางเลือก เช่น 1, 2, 3 หรือ "01")
-   * หากระบุ จะนำมาประกอบหน้า title อัตโนมัติ เช่น "1. {title}"
+   * หมายเลขขั้นตอน (ทางเลือก เช่น 1, 2, 3)
+   * แสดงเป็นตัวเลขใหญ่ "01", "02" ด้านบนของขั้นตอน
    */
   stepNumber?: number | string;
 
-  /**
-   * หัวข้อขั้นตอน (เช่น "เลือกไซซ์" หรือ "1. เลือกไซซ์")
-   * @default "1. เลือกไซซ์"
-   */
+  /** หัวข้อขั้นตอน (เช่น "เลือกไซซ์") */
   title?: React.ReactNode;
 
-  /**
-   * ข้อความอธิบายขั้นตอน
-   * @default "เลือกขนาดและจำนวนเสื้อที่ต้องการ"
-   */
+  /** ข้อความอธิบายขั้นตอน */
   description?: React.ReactNode;
 
   /**
-   * ไอคอนกำหนดเองขนาด 24x24px
-   * หากไม่ระบุจะใช้ Default Polo Shirt Icon (stroke: #800020, 1.8px)
+   * ไอคอนกำหนดเอง
+   * หากไม่ระบุจะใช้ไอคอนเสื้อโปโล
    */
   icon?: React.ReactNode;
 
-  /** คลาส CSS เพิ่มเติมสำหรับ Container การ์ด */
+  /** ขั้นตอนสุดท้าย: ไม่ต้องวาดเส้นต่อไปยังขั้นถัดไป */
+  isLast?: boolean;
+
+  /** คลาส CSS เพิ่มเติม */
   className?: string;
 
-  /** Callback เมื่อคลิกการ์ด */
+  /** Callback เมื่อคลิก */
   onClick?: () => void;
 }
 
+/**
+ * ขั้นตอนหนึ่งจุดบน "เส้นทาง" การสั่งจอง (ใช้ภายใน <ol>)
+ * ตัวเลขใหญ่ + เส้นต่อไปยังขั้นถัดไป เหมือนป้ายบอกทางในอาคาร
+ */
 export default function StepCard({
   stepNumber,
-  title = "1. เลือกไซซ์",
+  title = "เลือกไซซ์",
   description = "เลือกขนาดและจำนวนเสื้อที่ต้องการ",
   icon,
+  isLast = false,
   className = "",
   onClick,
 }: StepCardProps) {
-  // หากมีการส่ง stepNumber เข้ามา และ title เป็น string ที่ยังไม่มีตัวเลขนำหน้า
-  const displayTitle =
-    stepNumber !== undefined && typeof title === "string" && !title.startsWith(`${stepNumber}.`)
-      ? `${stepNumber}. ${title}`
-      : title;
+  const number =
+    typeof stepNumber === "number" ? String(stepNumber).padStart(2, "0") : stepNumber;
 
   return (
-    <div
+    <li
       onClick={onClick}
-      className={`box-border flex flex-col items-start p-6 sm:p-[28px] gap-[12px] w-full h-full min-h-[180px] sm:min-h-[206px] bg-white border border-[#E6DDDA] rounded-[16px] transition-all duration-200 ${
-        onClick ? "cursor-pointer hover:shadow-md hover:border-[#800020]/30" : ""
-      } ${className}`}
+      className={`group relative flex flex-col items-start gap-4 ${onClick ? "cursor-pointer" : ""} ${className}`}
     >
-      {/* 1. Icon Container Box (48x48px, Radius: 12px, BG: #F7E9EC) */}
-      <div className="flex items-center justify-center w-[48px] h-[48px] bg-[#F7E9EC] rounded-[12px] shrink-0">
-        {icon ? (
-          icon
-        ) : (
-          /* Default Polo Shirt Icon (24x24px, Stroke: #800020, StrokeWidth: 1.8) */
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="w-[24px] h-[24px] text-[#800020]"
-            aria-hidden="true"
-          >
-            <path
-              d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"
+      {/* แถวบน: ตัวเลข + ไอคอน + เส้นต่อ */}
+      <div className="flex w-full items-center gap-3">
+        {number !== undefined && (
+          <span className="font-heading font-bold text-[44px] leading-none text-burgundy">
+            {number}
+          </span>
+        )}
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-burgundy transition-colors duration-300 group-hover:bg-burgundy group-hover:border-burgundy group-hover:text-white">
+          {icon ?? (
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
               stroke="currentColor"
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
-            />
-            <path
-              d="M12 2v6"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
+              className="w-[22px] h-[22px]"
+              aria-hidden="true"
+            >
+              <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+            </svg>
+          )}
+        </span>
+        {/* เส้นต่อไปยังขั้นถัดไป (แสดงเฉพาะจอใหญ่ที่เรียง 4 ขั้นในแถวเดียว) */}
+        {!isLast && (
+          <span className="hidden xl:block h-px flex-1 bg-line" aria-hidden="true">
+            <span className="block h-px w-0 bg-gold transition-all duration-500 group-hover:w-full" />
+          </span>
         )}
       </div>
 
-      {/* 2. Step Title (Kanit 600 SemiBold, 20px, Line-height: 30px, Color: #1E1A1B) */}
-      <h3 className="font-heading font-semibold text-[18px] sm:text-[20px] leading-[28px] sm:leading-[30px] text-[#1E1A1B]">
-        {displayTitle}
-      </h3>
-
-      {/* 3. Step Description (IBM Plex Sans Thai 400 Regular, 15px, Line-height: 150%, Color: #625B5D) */}
-      <p className="font-sans font-normal text-[15px] leading-[150%] text-[#625B5D] w-full">
-        {description}
-      </p>
-    </div>
+      <div className="flex flex-col gap-2 w-full">
+        <h3 className="font-heading font-semibold text-[19px] sm:text-[20px] leading-[1.4] text-ink">
+          {title}
+        </h3>
+        <p className="font-sans text-[15px] leading-[1.65] text-ink-soft max-w-[32ch]">
+          {description}
+        </p>
+      </div>
+    </li>
   );
 }
-
